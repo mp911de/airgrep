@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <atomic>
+#include <bit>
 #include <cstdarg>
 #include <cstdio>
 
@@ -24,6 +25,12 @@
 #ifdef HWTEST_BENCHMARKS
 #include "benchmark.hpp"
 #include "conflicts/conflicts.hpp"
+#endif
+#ifdef HWTEST_RENDER
+#include "display/display.hpp"
+#include "esp_app_desc.h"
+#include "render_benchmark.hpp"
+#include "render_buffer_study.hpp"
 #endif
 
 namespace hwtest {
@@ -239,6 +246,230 @@ void cycle(Output& output) {
 }
 #endif
 
+#ifdef HWTEST_RENDER
+bool valid_render_mask(unsigned mask) {
+	constexpr unsigned geometry =
+		RENDER_STUDY_GEOMETRY | RENDER_STUDY_GEOMETRY_EXTREME;
+	constexpr unsigned grid =
+		RENDER_STUDY_GRID_CACHE | RENDER_STUDY_SPARSE_GRID;
+	constexpr unsigned drawing =
+		RENDER_STUDY_DRAW | RENDER_STUDY_DRAW_EXTREME | RENDER_STUDY_DRAW_FINE |
+		RENDER_STUDY_DRAW_TEN | RENDER_STUDY_DRAW_TEN_BOUNDED;
+	constexpr unsigned all = geometry | RENDER_STUDY_RECOVERY_VARIANTS |
+							 drawing | RENDER_STUDY_INTERNAL_BUFFER |
+							 RENDER_STUDY_INVALIDATION | grid |
+							 RENDER_STUDY_GENERATIONS | RENDER_STUDY_TEXT_CACHE;
+	if ((mask & ~all) || ((mask & RENDER_STUDY_RECOVERY_CROPPED_BANKS) &&
+						  !(mask & RENDER_STUDY_RECOVERY_PREPARED_BATCH))) {
+		return false;
+	}
+	const unsigned recovery = mask & RENDER_STUDY_RECOVERY_VARIANTS;
+	constexpr unsigned prepared_crop = RENDER_STUDY_RECOVERY_PREPARED_BATCH |
+									   RENDER_STUDY_RECOVERY_CROPPED_BANKS;
+	return std::popcount(mask & geometry) <= 1 &&
+		   std::popcount(mask & grid) <= 1 &&
+		   std::popcount(mask & drawing) <= 1 &&
+		   (std::popcount(recovery) <= 1 || recovery == prepared_crop);
+}
+
+void render_memory(Output& output, const char* phase) {
+	multi_heap_info_t internal{};
+	heap_caps_get_info(&internal, MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT);
+	output.print(
+		"%s: internal free %u B, largest block %u B, low %u B, "
+		"PSRAM free %u B, hwtest stack low %u B\n",
+		phase, (unsigned)internal.total_free_bytes,
+		(unsigned)internal.largest_free_block,
+		(unsigned)internal.minimum_free_bytes,
+		(unsigned)heap_caps_get_free_size(MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT),
+		(unsigned)uxTaskGetStackHighWaterMark(nullptr));
+	if (lv_is_initialized()) {
+		lv_mem_monitor_t heap{};
+		lv_mem_monitor(&heap);
+		output.print(
+			"LVGL heap free %u B, largest block %u B, peak used %u B\n",
+			(unsigned)heap.free_size, (unsigned)heap.free_biggest_size,
+			(unsigned)heap.max_used);
+	}
+}
+
+lv_display_t* render_panel(Output& output) {
+	char sha256[65]{};
+	const auto& digest = esp_app_get_description()->app_elf_sha256;
+	for (size_t i = 0; i < sizeof digest; ++i) {
+		(void)std::snprintf(sha256 + i * 2, 3, "%02x", digest[i]);
+	}
+	output.print(
+#if CONFIG_IDF_TARGET_ESP32P4
+		"Render image ELF %s PSRAM %u MHz L2 cache line %u B, L2 %u KiB\n",
+		sha256, CONFIG_SPIRAM_SPEED, CONFIG_CACHE_L2_CACHE_LINE_SIZE,
+		CONFIG_CACHE_L2_CACHE_SIZE / 1024U);
+#else
+		"Render image ELF %s PSRAM %u MHz cache line %u B, "
+		"D-cache %u KiB\n",
+		sha256, CONFIG_SPIRAM_SPEED, CONFIG_ESP32S3_DATA_CACHE_LINE_SIZE,
+		CONFIG_ESP32S3_DATA_CACHE_SIZE / 1024U);
+	char sha256[65]{};
+	const auto& digest = esp_app_get_description()->app_elf_sha256;
+	for (size_t i = 0; i < sizeof digest; ++i) {
+		(void)std::snprintf(sha256 + i * 2, 3, "%02x", digest[i]);
+	}
+	output.print(
+#if CONFIG_IDF_TARGET_ESP32P4
+		"Render image ELF %s PSRAM %u MHz L2 cache line %u B, L2 %u KiB\n",
+		sha256, CONFIG_SPIRAM_SPEED, CONFIG_CACHE_L2_CACHE_LINE_SIZE,
+		CONFIG_CACHE_L2_CACHE_SIZE / 1024U);
+#else
+		"Render image ELF %s PSRAM %u MHz cache line %u B, "
+		"D-cache %u KiB\n",
+		sha256, CONFIG_SPIRAM_SPEED, CONFIG_ESP32S3_DATA_CACHE_LINE_SIZE,
+		CONFIG_ESP32S3_DATA_CACHE_SIZE / 1024U);
+#endif
+	render_memory(output, "Before render setup");
+	static lv_display_t* panel = nullptr;
+	if (panel) {
+		return panel;
+	}
+	constexpr size_t bytes =
+		display::WIDTH * display::HEIGHT * sizeof(uint16_t);
+	void* pixels = heap_caps_aligned_alloc(LV_DRAW_BUF_ALIGN, bytes,
+										   MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT);
+	if (!pixels) {
+		return nullptr;
+	}
+	lv_init();
+	lv_tick_set_cb(
+		[] { return static_cast<uint32_t>(esp_timer_get_time() / 1000); });
+	panel = lv_display_create(display::WIDTH, display::HEIGHT);
+	if (!panel) {
+		heap_caps_free(pixels);
+		return nullptr;
+	}
+	lv_display_set_color_format(panel, LV_COLOR_FORMAT_RGB565);
+	lv_display_set_buffers(panel, pixels, nullptr, bytes,
+						   LV_DISPLAY_RENDER_MODE_DIRECT);
+	lv_display_set_flush_cb(
+		panel, [](lv_display_t* display, const lv_area_t*, uint8_t*) {
+			lv_display_flush_ready(display);
+		});
+	render_memory(output, "Before UI creation");
+	display::create(panel, {});
+	render_memory(output, "After UI creation");
+	return panel;
+}
+
+void render_periodic(Output& output, unsigned mask, bool scenarios) {
+	const char* test = scenarios ? "render_scenarios" : "render_periodic";
+	if (!valid_render_mask(mask) ||
+		(scenarios && (mask & RENDER_STUDY_INTERNAL_BUFFER))) {
+		output.report(test, false, "unknown or conflicting render variant");
+		return;
+	}
+	if (lv_display_t* panel = render_panel(output)) {
+		const render::StudyBuffer buffer(panel, mask);
+		if (!buffer.valid()) {
+			output.report(test, false, "draw buffer allocation failed");
+			return;
+		}
+		const unsigned previous = airgrep_render_study_flags;
+		airgrep_render_study_flags = mask;
+		output.print("Render study mask %u\n", mask);
+		(scenarios ? render::scenarios : render::periodic)(
+			output, panel, [] { vTaskDelay(1); });
+		render_memory(output, "After periodic run");
+		airgrep_render_study_flags = previous;
+	} else {
+		output.report(test, false, "panel allocation failed");
+	}
+}
+
+void render_single(Output& output) {
+	if (lv_display_t* panel = render_panel(output)) {
+		render::single(output, panel);
+		render_memory(output, "After single render");
+	} else {
+		output.report("render_single", false, "panel allocation failed");
+	}
+}
+
+void render_profile(Output& output) {
+	if (lv_display_t* panel = render_panel(output)) {
+		render::profile(output, panel, [] { vTaskDelay(1); });
+	} else {
+		output.report("render_profile", false, "panel allocation failed");
+	}
+}
+
+void render_study(Output& output, std::optional<unsigned> mask,
+				  bool focused = false) {
+	const char* name = focused ? "render_focus" : "render_study";
+	if (mask && !valid_render_mask(*mask)) {
+		output.report(name, false, "unknown or conflicting render variant");
+		return;
+	}
+	if (lv_display_t* panel = render_panel(output)) {
+		render::study(
+			output, panel, [] { vTaskDelay(1); }, render_memory, mask, focused);
+	} else {
+		output.report(name, false, "panel allocation failed");
+	}
+}
+
+void render_accuracy(Output& output, unsigned mask) {
+	if (!valid_render_mask(mask)) {
+		output.report("render_accuracy", false,
+					  "unknown or conflicting render variant");
+		return;
+	}
+	if (lv_display_t* panel = render_panel(output)) {
+		render::accuracy(output, panel, [] { vTaskDelay(1); }, mask);
+		render_memory(output, "After accuracy run");
+	} else {
+		output.report("render_accuracy", false, "panel allocation failed");
+	}
+}
+
+void render_publications(Output& output, unsigned mask) {
+	if (!valid_render_mask(mask) || (mask & RENDER_STUDY_INTERNAL_BUFFER)) {
+		output.report("render_publications", false,
+					  "requires a valid direct-buffer mask");
+		return;
+	}
+	if (lv_display_t* panel = render_panel(output)) {
+		render::publications(output, panel, [] { vTaskDelay(1); }, mask);
+	} else {
+		output.report("render_publications", false, "panel allocation failed");
+	}
+}
+
+void render_atlas(Output& output, unsigned mask) {
+	if (!valid_render_mask(mask) || (mask & RENDER_STUDY_INTERNAL_BUFFER)) {
+		output.report("render_atlas", false,
+					  "requires a valid direct-buffer mask");
+		return;
+	}
+	if (lv_display_t* panel = render_panel(output)) {
+		render::atlas(output, panel, [] { vTaskDelay(1); }, mask);
+		render_memory(output, "After symbol study");
+	} else {
+		output.report("render_atlas", false, "panel allocation failed");
+	}
+}
+
+void render_recovery(Output& output, unsigned mask) {
+	if (!valid_render_mask(mask) || (mask & RENDER_STUDY_INTERNAL_BUFFER)) {
+		output.report("render_recovery", false,
+					  "requires a valid direct-buffer mask");
+		return;
+	}
+	if (lv_display_t* panel = render_panel(output)) {
+		render::recovery(output, panel, [] { vTaskDelay(1); }, mask);
+	} else {
+		output.report("render_recovery", false, "panel allocation failed");
+	}
+}
+#endif
+
 constexpr Entry kEntries[] = {
 #if CONFIG_AIRGREP_BOARD_PLUS
 	{"charger_identity", "The charger names itself", false, charger_identity},
@@ -264,22 +495,86 @@ constexpr Entry kEntries[] = {
 	{"cycle", "Five detection and guidance cycles with 200 aircraft", true,
 	 cycle},
 #endif
+#ifdef HWTEST_RENDER
+#if CONFIG_AIRGREP_BOARD_P4_NANO
+	{"render_comparison",
+	 "Measure the ten S3 baseline scenes and emit RGB565 frames", true,
+	 [](Output& output) {
+		 if (auto* panel = render_panel(output)) {
+			 render::comparison(output, panel);
+		 } else {
+			 output.report("render_comparison", false,
+						   "panel allocation failed");
+		 }
+	 }},
+#endif
+	{"render_periodic", "Time periodic LVGL rendering, optional study mask",
+	 true,
+	 [](Output& output) {
+		 render_periodic(output, RENDER_STUDY_DEFAULT, false);
+	 },
+	 [](Output& output, unsigned mask) {
+		 render_periodic(output, mask, false);
+	 }},
+	{"render_single",
+	 "Render one full traffic frame with the LVGL timer stopped", true,
+	 render_single},
+	{"render_profile", "Profile full traffic frames with LVGL draw hooks", true,
+	 render_profile},
+	{"render_study", "Compare render variants, optional decimal mask", true,
+	 [](Output& output) { render_study(output, {}); },
+	 [](Output& output, unsigned mask) { render_study(output, mask); }},
+	{"render_focus", "Measure a single mask over six representative redraws",
+	 true,
+	 [](Output& output) { render_study(output, RENDER_STUDY_DEFAULT, true); },
+	 [](Output& output, unsigned mask) { render_study(output, mask, true); }},
+	{"render_accuracy", "Compare native RGB565 frames, optional decimal mask",
+	 true,
+	 [](Output& output) { render_accuracy(output, RENDER_STUDY_DEFAULT); },
+	 render_accuracy},
+	{"render_publications",
+	 "Count whole-radar draws for status, traffic, GNSS and bands", true,
+	 [](Output& output) { render_publications(output, RENDER_STUDY_DEFAULT); },
+	 render_publications},
+	{"render_atlas", "Measure cold and warm aircraft symbol rotations", true,
+	 [](Output& output) { render_atlas(output, RENDER_STUDY_DEFAULT); },
+	 render_atlas},
+	{"render_scenarios",
+	 "Time quiet, little traffic, warning and recovery; check redraws and zoom",
+	 true,
+	 [](Output& output) {
+		 render_periodic(output, RENDER_STUDY_DEFAULT, true);
+	 },
+	 [](Output& output, unsigned mask) {
+		 render_periodic(output, mask, true);
+	 }},
+	{"render_recovery",
+	 "Measure paired recovery outline costs across sector sizes", true,
+	 [](Output& output) { render_recovery(output, RENDER_STUDY_DEFAULT); },
+	 render_recovery},
+#endif
 };
 
 std::atomic_flag running = ATOMIC_FLAG_INIT;
 
 struct Run {
-	Run(const Entry& entry, Output output, SemaphoreHandle_t done)
-		: entry(entry), output(output), done(done) {}
+	Run(const Entry& entry, Output output, SemaphoreHandle_t done,
+		std::optional<unsigned> mask)
+		: entry(entry), output(output), done(done), mask(mask) {}
 
 	const Entry& entry;
 	Output output;
 	SemaphoreHandle_t done;
+	std::optional<unsigned> mask;
 };
 
 void run_task(void* arg) {
 	auto& run = *static_cast<Run*>(arg);
-	run.entry.run(run.output);
+	if (run.mask && run.entry.run_with_mask) {
+		run.entry.run_with_mask(run.output, *run.mask);
+	} else {
+		run.entry.run(run.output);
+	}
 	xSemaphoreGive(run.done);
 	vTaskDelete(nullptr);
 }
@@ -287,12 +582,14 @@ void run_task(void* arg) {
 
 std::span<const Entry> entries() { return kEntries; }
 
-RunResult run(const Entry& entry, std::FILE* stream) {
+RunResult run(const Entry& entry, std::FILE* stream,
+			  std::optional<unsigned> mask) {
 	if (running.test_and_set()) {
 		return RunResult::busy;
 	}
 	StaticSemaphore_t storage;
-	Run request{entry, Output(stream), xSemaphoreCreateBinaryStatic(&storage)};
+	Run request{entry, Output(stream), xSemaphoreCreateBinaryStatic(&storage),
+				mask};
 	// Below everything that keeps the device working, and on one core, so a
 	// run knows which idle task it keeps waiting.
 	auto created =

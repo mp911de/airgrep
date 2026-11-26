@@ -1,6 +1,7 @@
 #pragma once
 
 #include <cstdio>
+#include <optional>
 #include <span>
 
 namespace hwtest {
@@ -16,16 +17,18 @@ class Output {
 };
 
 struct Entry {
-	const char* name;
-	const char* what;
-	bool benchmark;
-	void (*run)(Output& output);
+	const char* name{};
+	const char* what{};
+	bool benchmark{};
+	void (*run)(Output& output){};
+	void (*run_with_mask)(Output&, unsigned){};
 };
 
 std::span<const Entry> entries();
 
 enum class RunResult { done, busy, no_memory };
-RunResult run(const Entry& entry, std::FILE* stream);
+RunResult run(const Entry& entry, std::FILE* stream,
+			  std::optional<unsigned> mask = {});
 
 // Call after starting the loop and initializing the drivers.
 void run_boot_checks();
