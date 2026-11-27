@@ -18,9 +18,9 @@ import sys
 from PIL import Image, ImageDraw
 
 FIRMWARE = Path(__file__).resolve().parents[1]
-DESIGN = FIRMWARE.parent / "docs/ui-design/screens"
-OUTPUT = FIRMWARE / "utility/build/screens"
 DISPLAY = "800x480-touch"
+DESIGN = FIRMWARE.parent / "docs/ui-design/screens" / DISPLAY
+OUTPUT = FIRMWARE / "utility/build/screens"
 DISPLAY_LIBRARY = FIRMWARE / "utility/build/airgrep Utility.app/Contents/Frameworks" / f"display-{DISPLAY}.dylib"
 RENDER = FIRMWARE / "utility/build/test_render"
 # The System page scrolls 360 px: this drag passes its end, so every run rests on the end.
