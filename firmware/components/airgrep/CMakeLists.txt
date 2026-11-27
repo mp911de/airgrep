@@ -1,4 +1,4 @@
-set(service_sources "adsbee/gnss_ingestion.cpp"
+set(service_sources "adsbee/gnss_ingestion.cpp" "brightness/brightness.cpp"
     "tz/tz.cpp" "tz/tz_lookup.c"
     "navigation/great_circle.cpp" "system/device_info.c" "adsbee/adsbee_protocol.cpp"
     "settings/settings.cpp" "settings/settings_model.cpp" "traffic/traffic.cpp"
