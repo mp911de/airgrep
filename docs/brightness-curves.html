@@ -90,6 +90,16 @@ summary { cursor: pointer; color: var(--text-2); font-size: 13px; }
 </section>
 
 <section>
+<h2>Touch Display 2: the steps by hand are a table</h2>
+<p class="note">The backlight of the Raspberry Pi Touch Display 2 takes 31 duty values. Ten steps that each multiply luminance by 1.54 do not fit into them: the three lowest would share one value. On this panel the ten steps by hand are therefore fixed duty values, set by hand. A change of step moves one duty value per pass of the display loop.</p>
+<table>
+<tr><th>Step</th><th>Duty of 31</th><th>Of the brightest</th><th>Gap</th></tr>
+<tr><td>1</td><td>1</td><td>3.2 %</td><td></td></tr><tr><td>2</td><td>3</td><td>9.7 %</td><td>+2</td></tr><tr><td>3</td><td>5</td><td>16.1 %</td><td>+2</td></tr><tr><td>4</td><td>8</td><td>25.8 %</td><td>+3</td></tr><tr><td>5</td><td>11</td><td>35.5 %</td><td>+3</td></tr><tr><td>6</td><td>15</td><td>48.4 %</td><td>+4</td></tr><tr><td>7</td><td>19</td><td>61.3 %</td><td>+4</td></tr><tr><td>8</td><td>23</td><td>74.2 %</td><td>+4</td></tr><tr><td>9</td><td>27</td><td>87.1 %</td><td>+4</td></tr><tr><td>10</td><td>31</td><td>100.0 %</td><td>+4</td></tr>
+</table>
+<p class="note" style="margin-top:12px">The curves on this page describe the controller. In automatic its level is turned into a duty between a configured dimmest value, 1 today, and 31. The percentages assume that duty is linear in luminance, which is not measured.</p>
+</section>
+
+<section>
 <h2>Over time: how automatic follows a change</h2>
 <p class="note">Adjustment step 0. The adapted level stands in for the eye: it follows more light within seconds and less light slowly. The level then moves in steps of at most 2 % per 20 ms.</p>
 <div class="legend">
@@ -103,7 +113,7 @@ summary { cursor: pointer; color: var(--text-2); font-size: 13px; }
 <section>
 <h2>Dials</h2>
 <table id="dials"></table>
-<p class="note" style="margin-top:12px">The ten-step mapping is a proposal and not in the code yet: manual step n of 1 to 10 is <code>manual = (n − 1) / 9</code>, adjustment step n of −4 to +5 is <code>adjustment = n / 5</code>.</p>
+<p class="note" style="margin-top:12px">Adjustment step n of −4 to +5 is <code>adjustment = n / 5</code>, in the code as <code>brightness::adjustment_at</code>. A manual step n of 1 to 10 stands for <code>manual = (n − 1) / 9</code> in the chart above. No panel uses that mapping today: the Touch Display 2 takes its steps from the table.</p>
 </section>
 </main>
 <div id="tip"></div>
