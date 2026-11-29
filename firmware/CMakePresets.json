@@ -31,6 +31,7 @@
 		{
 			"name": "+rpi-1280x720-touch",
 			"hidden": true,
+			"environment": { "KCONFIG_DEFAULTS_POLICY": "kconfig" },
 			"cacheVariables": { "AIRGREP_DISPLAY_CONFIG": "components/display/variants/rpi-1280x720-touch/sdkconfig" }
 		},
 		{

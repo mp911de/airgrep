@@ -103,6 +103,7 @@ void blank_backlight() {
 	ESP_ERROR_CHECK_WITHOUT_ABORT(write_panel_reg(kBacklightRegister, 0));
 }
 
+constexpr uint32_t kPanelStartDelayMs = 150;
 constexpr uint32_t kInstallScreenMs = 1000;
 constexpr uint32_t kStartupScreenMs = 2000;
 std::atomic<bool> panel_running, install_requested;
@@ -335,6 +336,7 @@ esp_err_t init_panel() {
 }  // namespace
 
 static void run_display(void*) {
+	vTaskDelay(pdMS_TO_TICKS(kPanelStartDelayMs));
 	if (init_panel() != ESP_OK) {
 		vTaskDelete(nullptr);
 		return;
