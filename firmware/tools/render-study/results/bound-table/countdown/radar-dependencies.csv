@@ -1,0 +1,15 @@
+event,radar_draw_passes,row_title,row_countdown
+first,1,FIRST,9 s
+unchanged,0,FIRST,9 s
+callsign only,0,SECOND,9 s
+countdown only,0,SECOND,8 s
+trusted traffic revision identical geometry,1,SECOND,8 s
+forced resync identical geometry,1,SECOND,8 s
+absent revisions identical geometry,1,SECOND,8 s
+absent revisions identical geometry again,1,SECOND,8 s
+trusted resumes identical geometry,1,SECOND,8 s
+trusted stable again,0,SECOND,8 s
+replaced target while swipe locked,0,SECOND,8 s
+after swipe unlocked same model and revision,0,THIRD,8 s
+direct identical records,0,,
+direct identical fields different padding,1,,

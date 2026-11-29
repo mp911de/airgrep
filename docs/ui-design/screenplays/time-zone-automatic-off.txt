@@ -1,0 +1,16 @@
+# Switching Automatic off keeps the zone in use: the time in the header does not jump, the row keeps Berlin.
+# The steps and the places as in device-settings-saved.txt.
+
+# System: Automatic, Berlin detected, 15:32 CET
+tap:100,32
+wait:1500
+
+# Automatic off: still Berlin and 15:32 CET
+tap:350,192
+wait:2500
+
+# The choice, then UTC: 14:32 UTC
+tap:200,256
+wait:1000
+tap:200,192
+wait:2500

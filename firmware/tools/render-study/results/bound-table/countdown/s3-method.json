@@ -1,0 +1,17 @@
+{
+  "clock_mhz": 240,
+  "psram_mhz": 80,
+  "dcache_bytes": 65536,
+  "dcache_line_bytes": 64,
+  "installed_app_sha256": "e7a6690fb4827e30632447d7e02a858b47ce399e2f1666129d53a9d3baec6ef4",
+  "installed_elf_sha256": "319ce0df43ad7f1aa914a3370e458e3273967f8969cf112d9d664a1471553df5",
+  "timing": {
+    "untimed_previous": "Restore previous model and full refresh before each timed row",
+    "order": "rotate modes 0,1,2 by sample, 18 samples balanced per mode",
+    "untraced": "steady_clock elapsed across fixture update, following refresh timer callback, or both. Timestamp sampled after update and after refresh. LVGL draw events timed separately. CRC read outside timer.",
+    "trace": "9 separate samples per mode, S3 cycle clock divided by 240 cycles per microsecond. Times nested: display_update contains table, radar and generation; table contains alignment, radar contains target setter and memcmp.",
+    "visible_pixels": "headless RGB565 800x480 memory, no physical LCD measured",
+    "controls": "stock, only realign on visibility transition, remove countdown alignment; every mode keeps source-change observer alignment. Instrumentation and fast mode automatically disabled at test completion and stock at boot.",
+    "deltas": "Stock minus candidate paired by identical input step. Percentile bands use 2,500 fixed-seed resamples of the 18 within-step differences, reported alongside min, max and sign count."
+  }
+}

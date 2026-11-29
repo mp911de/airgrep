@@ -1,0 +1,46 @@
+fixture,power_mode,action,areas,pixels,changed
+14-startup,0,no update,0,0,0
+14-startup,0,repeat show_mode,2,18804,0
+14-startup,0,repeat model update,2,18804,0
+14-startup,0,no update,0,0,0
+14-startup,0,repeat show_mode,2,18804,0
+14-startup,0,repeat model update,2,18804,0
+14-startup,0,no update,0,0,0
+14-startup,0,repeat show_mode,2,18804,0
+14-startup,0,repeat model update,2,18804,0
+15-charger,2,no update,0,0,0
+15-charger,2,repeat show_mode,1,5472,0
+15-charger,2,repeat model update,1,5472,0
+15-charger,2,no update,0,0,0
+15-charger,2,repeat show_mode,1,5472,0
+15-charger,2,repeat model update,1,5472,0
+15-charger,2,no update,0,0,0
+15-charger,2,repeat show_mode,1,8550,0
+15-charger,2,repeat model update,1,8550,0
+15-charger,2,no update,0,0,0
+15-charger,2,repeat show_mode,1,8550,0
+15-charger,2,repeat model update,1,8550,0
+15-charger,2,no update,0,0,0
+15-charger,2,repeat show_mode,1,8550,0
+15-charger,2,repeat model update,1,8550,0
+15-charger,2,no update,0,0,0
+15-charger,2,repeat show_mode,1,8550,0
+15-charger,2,repeat model update,1,8550,0
+15-charger,2,no update,0,0,0
+15-charger,2,repeat show_mode,1,8550,0
+15-charger,2,repeat model update,1,8550,0
+15-charger,2,no update,0,0,0
+15-charger,2,repeat show_mode,1,8550,0
+15-charger,2,repeat model update,1,8550,0
+15-charger,2,no update,0,0,0
+15-charger,2,repeat show_mode,1,8550,0
+15-charger,2,repeat model update,1,8550,0
+15-charger,2,no update,0,0,0
+15-charger,2,repeat show_mode,1,8550,0
+15-charger,2,repeat model update,1,8550,0
+15-charger,2,no update,0,0,0
+15-charger,2,repeat show_mode,1,8550,0
+15-charger,2,repeat model update,1,8550,0
+15-charger,2,no update,0,0,0
+15-charger,2,repeat show_mode,1,8550,0
+15-charger,2,repeat model update,1,8550,0

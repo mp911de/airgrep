@@ -1,0 +1,6 @@
+mode,mask,reference_mask,frames,max_changed_pixels,max_dirty_vs_full,failed_events,pass
+all-off,0,0,315,0,0,,1
+default,default,99617,315,0,0,,1
+selected,99329,99617,315,0,0,,1
+rings,101377,99617,315,0,0,,1
+prewarmed,99329,99617,315,0,0,,1

@@ -1,0 +1,44 @@
+{
+  "binary_sha256": {
+    "study.dylib": "6d5d46dc5a006ed6f375eb8ee122e4509154a702aed662b2d248a7e0b386d11c",
+    "moving": "27c8eba014495377ddec4836163f1d8572190a2dc6ead215047ff383cf76c2df",
+    "generations": "f1cea32486e6995ac1bacf83cd75abdffcf6d776c6c00e8dc8330aa45bdc21f1",
+    "recovery-stress": "8da1379155425c067e0d515b4a5ac863bd9ed8906ae5b3a665cf7eca515ef5d4",
+    "atlas-stress": "083c61b2f4c4d81108e2a6afce281731c66f4ff151325848626d29f7852b0686"
+  },
+  "renderer_source_sha256": {
+    "components/display/ui/widgets/radar/radar_symbol_atlas.c": "b8c5adbd3a8f6f1e0f06011d8a32e5e8800ac1d253be2c9681c573cc6ab40da2",
+    "components/display/ui/widgets/radar/radar_outline.c": "a678f472bd84932b9e832ad6b792bf0eeabc30fadf2ab6909518488d8562d8fe",
+    "components/display/ui/widgets/radar/radar.c": "1a7228596554ec7e9b4e5818d950cbbe545e42f8ecf750849ecba0dc0edbf80a",
+    "components/display/include/display/render_study.h": "601fa7b867a629491d7365b2019f50f201f602570e5320a755506fe9abeda99c",
+    "components/display/include/display/view_state.hpp": "9b111062e493a18cf8a1f00a130ec22f0bd48ce65ed52f9fb30b831920a9d603",
+    "components/display/variants/800x480-touch/screen.cpp": "fa101c1e5f5ab98bfbd03d794a0a06f5c9422a407de4579e9cae6fcc17d142ed",
+    "utility/remote/view.cpp": "e80e71a587a1882144f2cd3999e4a4d00819d4c7e533cd23f40d4ffb458e11b5",
+    "utility/remote/radar_publication.hpp": "c55379044a6b92535a2d0dfc8d989c170d655af9f50c2a9f5ed985be44892343",
+    "components/hwtest/render_benchmark.cpp": "a8cb80291ce80dc1a948e69689926e4f652c406a215a9cec09f5f005cd359270"
+  },
+  "baseline_rgb888_sha256": "1f41eb64b90d104b97bae5e51008cf25ea838037aa8ebde1c8ba94aa46beaf9e",
+  "baseline_snapshots": 256,
+  "prior_mask0_compared": true,
+  "cold_prewarmed_matches": [
+    65536,
+    99617,
+    99370,
+    66849
+  ],
+  "retained_bounded_matches": [
+    [
+      65536,
+      131072
+    ],
+    [
+      99617,
+      165153
+    ]
+  ],
+  "historical_study_dylib_sha256": "057cae49b6819a4b6400c042c3d9dbd314c9b2bad8ae98e6917c5249516d1bc1",
+  "local_binary_archive": "build/render-study-visual/atomic-final",
+  "previous_atomic_dylib_sha256": "0d63e171787087dd0f5e2d41da49bc60a864a833d0d3ddd744b9792667d9216c",
+  "previous_atomic_pixel_comparisons": 4864,
+  "previous_atomic_changed_images": 0
+}

@@ -1,0 +1,10 @@
+case,inputs_per_case,matched_result_digest,previous_great_circle_calls,current_great_circle_calls
+Empty history,64,5918118786298645543,2048,0
+Static history,64,6423846564653159738,100352,0
+Repeated positions,64,8436342520264066229,100352,23040
+Distinct positions,64,10738107924816034785,100352,97792
+"Distinct positions, four output slots",64,9195689493704256398,100352,12224
+"Short histories, four output slots",64,15378511833886988531,32768,768
+"Invalid coordinate, four output slots",64,13959971538372697897,28672,256
+No GNSS,64,4307392458093624266,0,0
+History off,64,13003665478251329614,0,0

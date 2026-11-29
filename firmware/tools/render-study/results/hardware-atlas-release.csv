@@ -1,0 +1,7 @@
+log,elf,psram_mhz,cache_line_bytes,base_mask,mode,masks,pixel_bytes,residual_psram_bytes
+airgrep-study-delivery-40-32-periodic.log,693c0c87b3617dafc095d1f3f8eb1946f01b380f1659d52dfb9787a63775132b,40,32,34081,bounded10,0,0,0
+airgrep-study-delivery-40-32-periodic.log,693c0c87b3617dafc095d1f3f8eb1946f01b380f1659d52dfb9787a63775132b,40,32,34081,lazy10,0,0,0
+airgrep-study-delivery-40-32-periodic.log,693c0c87b3617dafc095d1f3f8eb1946f01b380f1659d52dfb9787a63775132b,40,32,34081,prewarm10,0,0,0
+airgrep-study-delivery-80-64-periodic.log,88e6930672f854ec2d1f0f1746d1c6181e48e5ec02dbfdb1e75ee79d9097629c,80,64,34081,bounded10,0,0,0
+airgrep-study-delivery-80-64-periodic.log,88e6930672f854ec2d1f0f1746d1c6181e48e5ec02dbfdb1e75ee79d9097629c,80,64,34081,lazy10,0,0,0
+airgrep-study-delivery-80-64-periodic.log,88e6930672f854ec2d1f0f1746d1c6181e48e5ec02dbfdb1e75ee79d9097629c,80,64,34081,prewarm10,0,0,0

@@ -1,0 +1,36 @@
+{
+  "renderer_sha256": "e43128b7d16929dcc3d12057ed6a73dba776fe067949350ec18fe76506d9e599",
+  "core_sha256": "908f979c9ea0edd6a00fb6e56dbd70c86220d8de82bef5dafb768a4e253e728e",
+  "test_renderer_sha256": "c0cfd8aa413b5bd89c9dbc1d08c697e3b720d0406d75aac46c694710d0673504",
+  "video": {
+    "codec_name": "h264",
+    "width": 800,
+    "height": 480,
+    "avg_frame_rate": "25/1",
+    "duration": "22.920000",
+    "nb_read_frames": "573",
+    "capture_and_encode_seconds": 3.602,
+    "chapters": [
+      {
+        "name": "Quiet home",
+        "start": 0.0
+      },
+      {
+        "name": "Traffic and history",
+        "start": 2.0
+      },
+      {
+        "name": "Warning",
+        "start": 8.0
+      },
+      {
+        "name": "Recovery",
+        "start": 12.0
+      },
+      {
+        "name": "System, dark theme, home",
+        "start": 16.0
+      }
+    ]
+  }
+}

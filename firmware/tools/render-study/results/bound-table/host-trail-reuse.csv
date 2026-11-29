@@ -1,0 +1,11 @@
+scenario,frames,comparisons,identical_path,identical_segments,identical_masks,max_tight_mask_payload_bytes
+one_turn_4nm,41,40,0,0,0,2112
+three_turn_4nm,41,120,0,0,0,4591
+12_rotate_4nm,41,480,0,0,0,16060
+12_one_moves_4nm,41,480,440,440,440,15759
+three_turn_2_4_8_nm,41,120,0,0,0,6558
+12_rotate_16nm,41,480,0,0,0,2224
+12_repeat_4nm,41,480,480,480,480,14216
+32_rotating,41,1280,0,0,0,42111
+12_radial_translation,41,480,160,323,480,14216
+32_one_moves,41,1280,1240,1240,1240,41857

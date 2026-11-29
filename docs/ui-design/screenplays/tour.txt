@@ -1,0 +1,96 @@
+# A tour of the screens, as a finger on the 800x480 display plays it.
+# One step a line: tap:X,Y  drag:X,Y,X,Y  wait:MS, as firmware/utility/test/gestures.hpp reads them.
+# A line that starts with # is a caption for what follows. No pause reaches the 10 s after which a page returns to Home.
+
+# Home
+wait:2000
+
+# System
+tap:100,32
+wait:1000
+
+# ICAO address
+tap:600,354
+wait:1000
+tap:30,96
+
+# Callsign
+tap:600,291
+wait:1000
+tap:30,96
+
+# Altitude filter
+tap:600,192
+wait:1000
+tap:30,96
+
+# Time zone: Automatic off, the choice, a region, back to System, Automatic on
+tap:340,192
+tap:200,256
+wait:1000
+tap:200,352
+wait:1000
+tap:30,96
+tap:30,96
+tap:340,192
+
+# Theme: Dark, then Light
+tap:735,453
+wait:1500
+tap:650,453
+wait:500
+
+# System, scrolled to its end
+drag:200,460,200,70
+wait:1000
+
+# Conflict Indicator on, then Home with the conflict for 5 s
+tap:745,285
+wait:500
+tap:100,32
+wait:5000
+
+# Simple symbols, then Home
+tap:100,32
+drag:200,460,200,70
+tap:745,221
+wait:500
+tap:100,32
+wait:2500
+
+# Plane symbols again
+tap:100,32
+drag:200,460,200,70
+tap:640,221
+wait:1000
+
+# Licenses
+tap:200,448
+wait:1000
+
+# The text of one license, scrolled, and back to System
+tap:200,192
+drag:200,420,200,160
+wait:1000
+tap:30,96
+tap:30,96
+
+# Home
+tap:100,32
+wait:1000
+
+# Wi-Fi and Battery
+tap:700,32
+wait:1500
+tap:30,96
+
+# A row of the table swiped left, closed by a tap on the radar
+drag:700,128,540,128
+wait:1000
+tap:200,300
+
+# Radar range: out to 8 NM, back to 4 NM
+tap:56,440
+wait:1000
+tap:344,440
+wait:1500

@@ -1,0 +1,4 @@
+mode,lvgl_free_before,after,lifetime_peak,psram_free_before,grid_dense_pixel_bytes,grid_peak_extra_lvgl_block_bytes
+0,708656,5749664,378396,5749664,0,5440
+1,708656,5749664,450088,5749664,127452,132924
+2,708656,5749664,454340,5749664,0,137176

@@ -1,0 +1,7 @@
+scene,redraw,frames_per_release,previous_draw_mean_ms,previous_draw_p95_ms,previous_render_rate,previous_update_ms,previous_tick_wait_ms,previous_other_ms,previous_frame_total_ms,new_draw_mean_ms,new_draw_p95_ms,new_render_rate,new_update_ms,new_tick_wait_ms,new_other_ms,new_frame_total_ms
+quiet,dirty,20,2.57,2.58,25.64,1.97,31.95,2.51,39.0,2.38,2.4,25.62,1.95,32.23,2.47,39.04
+quiet,full,20,42.43,43.19,16.66,2.09,12.97,2.52,60.01,41.58,42.72,16.69,2.06,13.78,2.52,59.93
+traffic,dirty,20,51.49,52.2,14.28,3.44,12.22,2.87,70.01,54.83,95.74,13.58,3.53,12.45,2.84,73.65
+traffic,full,20,84.54,85.94,10.0,3.26,9.28,2.89,99.97,79.96,81.56,10.01,3.54,13.57,2.84,99.92
+recovery,dirty,20,96.78,97.92,9.05,3.43,7.35,2.88,110.44,55.49,56.37,14.23,3.47,8.49,2.83,70.28
+recovery,full,20,129.28,130.41,6.78,3.5,11.89,2.89,147.56,84.76,88.2,10.0,3.43,8.93,2.86,99.99

@@ -1,0 +1,59 @@
+{
+  "scenario_ending_crc_pairs": 6,
+  "zoom_ending_crc_pairs": 5,
+  "clear_divider_crc_pairs": 1,
+  "scenario_cross_command_identical": 5,
+  "scenario_cross_command_differences": [
+    {
+      "scene": "warning",
+      "native": "85f6f0e5",
+      "sparse": "6a8ee4f6"
+    }
+  ],
+  "all_within_command_dirty_full_match": true,
+  "isolated_pixel_comparisons": 42,
+  "isolated_total_reference_pixels": 16128000,
+  "isolated_changed_pixels": 0,
+  "warning_step_21_replay": [
+    {
+      "render_mask": 33653761,
+      "alert_phase": 0,
+      "rgb565_crc32": "85f6f0e5"
+    },
+    {
+      "render_mask": 33653761,
+      "alert_phase": 1,
+      "rgb565_crc32": "6a8ee4f6"
+    },
+    {
+      "render_mask": 167871489,
+      "alert_phase": 0,
+      "rgb565_crc32": "85f6f0e5"
+    },
+    {
+      "render_mask": 167871489,
+      "alert_phase": 1,
+      "rgb565_crc32": "6a8ee4f6"
+    }
+  ],
+  "device": "68:EE:8F:4D:0C:74",
+  "variant": "s3+800x480-touch+debug",
+  "source_sha256": {
+    "components/display/ui/widgets/radar/radar.c": "4d534e95e4542441c8242983c6f2cf70f0f8c3c2d45ce2be525a0d1fc2bde5ef",
+    "components/display/ui/widgets/radar/radar.h": "e7e96205cd21ac170583d8089bc9e08b8aad5fe3a24a29054662448299091347",
+    "components/display/ui/widgets/radar/radar_grid.c": "0d459891254f33765d92e5e8872aec12e8c9a7001e700cf6d218cc8d63a6fbe6",
+    "components/display/ui/widgets/radar/radar_grid.h": "7481bf4ac2ebde91a12e67fd83fa43feb2edcf9dc2a0f67d040bf04ba64b1541",
+    "components/display/include/display/render_study.h": "a2e4c036002005bc294cbfe206b2ebbde78166961896058ca3cbe8abec992062",
+    "components/display/ui/user_config.cmake": "13e2c70ad298053da296392d29dd17992471082dec705785544b045cd1387caa",
+    "components/hwtest/hwtest.cpp": "5bb09453f73eb022df4f32b78369ab2cf7ca888c265b9103d5c8e51cba3cc9ea"
+  },
+  "measurement_elf_sha256": "f0337fe5d7fbe959de9e3f46ed4931accb9885955cb7e186f96838798986e4b8",
+  "measurement_app_sha256": "1467fe3120217b2dc0d4aded15edbfca41ac0dd7ee4c9c907a07c3894a27b2dc",
+  "normal_elf_sha256": "f4829c6e28b9735d1cc1aa2bae3b0e2da5f1942749934b427e69496ffe70a889",
+  "normal_app_sha256": "f3d7e344db62658a3296b728f93d4f8bc8cef16faa57d27eefdb69f24687f1b5",
+  "method": "Unfenced production normal-order full/dirty frames record completed synchronous grid replays. Separate diagnostic fences attribute time to grid submission and completion. Unmodified production binary also runs the built-in grid-only pixel comparison, six complete scenarios/zoom with normal/native flags, and single render and health.",
+  "clock_mhz": 240,
+  "compiler": "Espressif clang 21.1.3 -O2",
+  "native_mask": 33653761,
+  "sparse_default_mask": 167871489
+}

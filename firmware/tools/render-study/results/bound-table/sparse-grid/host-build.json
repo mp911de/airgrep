@@ -1,0 +1,20 @@
+{
+  "revision": "e9c239204eddaf191b2be6df973af5ba815c4f3f",
+  "lvgl_source": "/Users/mark/Library/Caches/Espressif/ComponentManager/service_d92d8f1e/lvgl__lvgl_9.6.0_d5e723db",
+  "binary_sha256": {
+    "RGB565": "fcc5f10d78d551f96ab86bd4fe191baf3e7367a10cf5095053450723c800c449",
+    "A8": "736376805c52e5236e3ec48341e1b254f285fbba0bf5bc754e7b6919401755e4"
+  },
+  "source_sha256": {
+    "lv_draw_sw_fill.c": "deec5d5700daf408872f72cfcc7f054f12f2c7d51b8ef521ea8b99fe621e424f",
+    "radar.c": "9682eaf4fc8980d83b1a0911435a80ac692a5a4c7316ccf7f39319e6c8435e92",
+    "lv_draw.c": "dd8cd790a00f0241c6759b45960cc96f13ebae3798709d0a3ac52f41d7595f54",
+    "radar_grid_sparse.h": "51926ddc4186fe5893c20dd21a970d29915ee2148c8ff1c17d6a2e4f0ab584db",
+    "radar_grid_sparse_hooks.h": "887df0a493890b59194f5b20dd04837378c49235381933c09775798bae06c2ed",
+    "host.cpp": "2d31965598179ead0f0939bb87a277be7584a8723fd1c371f866fa4d2b12516f",
+    "host.py": "031b269d7ab204361bbe360a6e2a9bcdc19b025c2c57c4603bb519c5e699167a",
+    "compare.py": "4b2c3c12b978270b316a3ffe18e65c55a788abde86a2a5bcdc2ea3f1b91147af",
+    "stage.py": "db9619377d30967646cae1cf560e454b4b4ee1fbf625063ac6e2cdb321c19634",
+    "render_benchmark.cpp": "75b2b6a3da9cb403596fcc86fa761223d0dbfd55d142f05e051482bbc3e8b451"
+  }
+}

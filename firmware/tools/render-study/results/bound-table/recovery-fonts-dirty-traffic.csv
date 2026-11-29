@@ -1,0 +1,6 @@
+image_run,repeat,mean_draw_ms,p95_draw_ms
+old_first_postflash,1,56.37,96.67
+old_warm,1,51.49,52.2
+new_first_postflash,1,54.83,95.74
+new_warm,1,52.55,51.79
+new_warm,2,50.17,51.21

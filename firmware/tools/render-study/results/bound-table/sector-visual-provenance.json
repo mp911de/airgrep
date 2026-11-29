@@ -1,0 +1,290 @@
+{
+  "reference": {
+    "render_sources": {
+      "components/display/ui/widgets/radar/radar_symbol_atlas.c": "b8c5adbd3a8f6f1e0f06011d8a32e5e8800ac1d253be2c9681c573cc6ab40da2",
+      "components/display/ui/widgets/radar/radar_outline.c": "a678f472bd84932b9e832ad6b792bf0eeabc30fadf2ab6909518488d8562d8fe",
+      "components/display/ui/widgets/radar/radar.c": "edad1bf46f6caba31c4360cff8df132c0f94ee6157d1c5a7ad3344e4986e513d",
+      "components/display/include/display/render_study.h": "eff0fb8efbe7459951a350d785a30cc85bbab113bae03056a114accb54fa4ec7",
+      "components/display/ui/widgets/radar/render_study.c": "cb36a907d67f2c015c91c8fe8b88067e9992670165b992a2441e5bf54b386b8d",
+      "components/display/ui/widgets/traffic_table/traffic_table.c": "88d39d0dbebe28294fd6a9d00e2a1027624aa7642d9ad9e1916a9deb2940c5c7",
+      "components/display/ui/widgets/traffic_table/traffic_table.h": "892f57196ac9bf83fc3da2b897a0ace7a271dc30576f48e50b0c0436a519cd23",
+      "components/display/include/display/view_state.hpp": "9b111062e493a18cf8a1f00a130ec22f0bd48ce65ed52f9fb30b831920a9d603",
+      "components/display/variants/800x480-touch/screen.cpp": "b8cf8ecc335251d55ddc34b921609a8adc90144f7adba9b21beab06b1deedde0",
+      "utility/remote/view.cpp": "e80e71a587a1882144f2cd3999e4a4d00819d4c7e533cd23f40d4ffb458e11b5",
+      "utility/remote/radar_publication.hpp": "c55379044a6b92535a2d0dfc8d989c170d655af9f50c2a9f5ed985be44892343",
+      "components/hwtest/render_benchmark.cpp": "8b5fd34f2d0da586321d15c43162783f6d76c1dedcbd66dd3ab0a0bf61e8a22c"
+    },
+    "binaries": {
+      "study.dylib": "14e27854a526ea2f703f434db7cea08c350c423f5a6b996f880f8e77edb7b709",
+      "moving": "c0f399608e28e4c5b93cd3b847e57ac1ec5d545eed3d2b08cf44822fd39648d4",
+      "recovery-stress": "f247016d0e42b073f1297e10d147719b69328ffcf9320f3358b6709d783b28bd"
+    }
+  },
+  "candidates": {
+    "render_sources": {
+      "components/display/ui/widgets/radar/radar_symbol_atlas.c": "b8c5adbd3a8f6f1e0f06011d8a32e5e8800ac1d253be2c9681c573cc6ab40da2",
+      "components/display/ui/widgets/radar/radar_outline.c": "a678f472bd84932b9e832ad6b792bf0eeabc30fadf2ab6909518488d8562d8fe",
+      "components/display/ui/widgets/radar/radar.c": "bcb4bf57132cc0f2e7aa681c23eb01d2b841beff56a5ba710d679f3cb86c813d",
+      "components/display/include/display/render_study.h": "3aafc48e3a7b4c97464cec7b5d2f594ecf2976012d0c8156d17c0aaf9d8c28c0",
+      "components/display/ui/widgets/radar/render_study.c": "cb36a907d67f2c015c91c8fe8b88067e9992670165b992a2441e5bf54b386b8d",
+      "components/display/ui/widgets/traffic_table/traffic_table.c": "88d39d0dbebe28294fd6a9d00e2a1027624aa7642d9ad9e1916a9deb2940c5c7",
+      "components/display/ui/widgets/traffic_table/traffic_table.h": "892f57196ac9bf83fc3da2b897a0ace7a271dc30576f48e50b0c0436a519cd23",
+      "components/display/include/display/view_state.hpp": "9b111062e493a18cf8a1f00a130ec22f0bd48ce65ed52f9fb30b831920a9d603",
+      "components/display/variants/800x480-touch/screen.cpp": "b8cf8ecc335251d55ddc34b921609a8adc90144f7adba9b21beab06b1deedde0",
+      "utility/remote/view.cpp": "e80e71a587a1882144f2cd3999e4a4d00819d4c7e533cd23f40d4ffb458e11b5",
+      "utility/remote/radar_publication.hpp": "c55379044a6b92535a2d0dfc8d989c170d655af9f50c2a9f5ed985be44892343",
+      "components/hwtest/render_benchmark.cpp": "5659e0db9181280d8d7f21327baf1eabd37934408abadb346d3d8906691c75ec",
+      "components/display/ui/widgets/radar/radar_recovery_exact.h": "8646f72912665c29773854d923092e4e4f16437e5978f869441012b7d03678b0",
+      "components/display/ui/widgets/radar/radar_recovery_sectors.h": "c4a46cacad216e21c80c7a2675a81742787f40c601444eb2439b98e9e05e5708",
+      "components/display/ui/widgets/radar/radar_recovery_study.h": "d9304dfb50f332211347f0179127e56407dce5c90a2590a24c640d55f197c3d3",
+      "tools/render-study/stress/recovery.cpp": "db4718ebc1914f634af4c3c6f2048f580d0a6752096ed980336ad0f4edee6263",
+      "tools/render-study/stress/sector-geometry.py": "238659e8c4a6aee5f3b37216ef0cd65f6071a1cd2c420a227de9aa284e701f6a"
+    },
+    "binaries": {
+      "study.dylib": "79e8b3788ee9aa7745f50875cce2293379f78c361868e9409ad04002344bcf79",
+      "moving": "3e0e19a0deb9550555a48de03d5ca7855fec66af857638cdf9fe4d24dc7e208b",
+      "recovery-stress": "95963c4e5dedc2dcb6adb1e33361e02a4a7da71e6081ecf97296a1995c2035e5"
+    }
+  },
+  "images": {
+    "reference": {
+      "stress": "ec5b102404678a1f4802ea45028dce79a20dd1029ac707891fbed11702825eeb",
+      "screens": "885d160edddd9f998f57bb37c0d637fc04ff7e0b0500edb6bde27bae54fd05a5",
+      "sectors": "b207130768000decc83f73cae2e8a2a098b5986571dd8580cd3271d1381ccbbd",
+      "moving32": "362fe05a36e3393bc7c9fe431bea5c9c040662dda153a191bb92eb582e56fd3a",
+      "mixed32": "c831e8f82ceb2644137b89e62f04a8649b87cc123d01c9c8847d88fe92c275e7"
+    },
+    "361473": {
+      "stress": "339bf3d7df4c527561a93b8b5ae1108b2e6776843ba44e887b13d9866fd69ed2",
+      "screens": "c7068fc474be7a8c2c5afc8b7072cb3df72e868e55ea5e30a4603aaff0e2da0b",
+      "sectors": "04688341bb7c685d29630fcbb1e044fe3a8fca044bbf00266e705c407ca1b8f1",
+      "moving32": "7ee92e48a6d5672386f194af6c678065af8f5aebb657292c522da159c38de490",
+      "mixed32": "fc4f5c55457adb93f32c43680881d22bf2bb5ed419a8c91c1377baf994c89866"
+    },
+    "1147905": {
+      "stress": "ec5b102404678a1f4802ea45028dce79a20dd1029ac707891fbed11702825eeb",
+      "screens": "885d160edddd9f998f57bb37c0d637fc04ff7e0b0500edb6bde27bae54fd05a5",
+      "sectors": "b207130768000decc83f73cae2e8a2a098b5986571dd8580cd3271d1381ccbbd",
+      "moving32": "362fe05a36e3393bc7c9fe431bea5c9c040662dda153a191bb92eb582e56fd3a",
+      "mixed32": "c831e8f82ceb2644137b89e62f04a8649b87cc123d01c9c8847d88fe92c275e7"
+    },
+    "99333": {
+      "stress": "ec5b102404678a1f4802ea45028dce79a20dd1029ac707891fbed11702825eeb",
+      "screens": "885d160edddd9f998f57bb37c0d637fc04ff7e0b0500edb6bde27bae54fd05a5",
+      "sectors": "b207130768000decc83f73cae2e8a2a098b5986571dd8580cd3271d1381ccbbd",
+      "moving32": "362fe05a36e3393bc7c9fe431bea5c9c040662dda153a191bb92eb582e56fd3a",
+      "mixed32": "c831e8f82ceb2644137b89e62f04a8649b87cc123d01c9c8847d88fe92c275e7"
+    },
+    "99337": {
+      "stress": "d02f2171021afe320c90e4259b19bc851a1b7db72ccc0ab23c3d4e60957de354",
+      "screens": "ba3eb5acfa4d4948ab50116d11c5ab377ce3991058b28758338c58e902d4acf0",
+      "sectors": "846620ac7292b30b80cb09f771d51ffc15b357dc5876422a6ed2f2b27dc24e74",
+      "moving32": "b3494cfed0caa13221221930afe47e1aa735dbf9a017657e6bf1a660f50e1356",
+      "mixed32": "9f94892b0319aa00ae7af25fd3d7314df40f04449d9723bc69a3d3f53cf727d5"
+    },
+    "2196481": {
+      "stress": "339bf3d7df4c527561a93b8b5ae1108b2e6776843ba44e887b13d9866fd69ed2",
+      "screens": "c7068fc474be7a8c2c5afc8b7072cb3df72e868e55ea5e30a4603aaff0e2da0b",
+      "sectors": "04688341bb7c685d29630fcbb1e044fe3a8fca044bbf00266e705c407ca1b8f1",
+      "moving32": "7ee92e48a6d5672386f194af6c678065af8f5aebb657292c522da159c38de490",
+      "mixed32": "fc4f5c55457adb93f32c43680881d22bf2bb5ed419a8c91c1377baf994c89866"
+    },
+    "4293633": {
+      "stress": "b744fb2f77b73bc1db948e55ffa0e7f07a2177244416b84bb8f90703aecbe76b",
+      "screens": "3dca280c9f4f1acaae09b709ede1d81a5fa74f715dbdc0dfc5fee4e63f9756dc",
+      "sectors": "f3ab2c19213c0b140fdf4a41885348905e02233b9fb4aeca71ca3e1fe43b3bd4",
+      "moving32": "c9fec7f160a791046f2f40b1c8335649bace183a230e28551e9cf93ee8ac0e95",
+      "mixed32": "54b5cd0683c27a5ed048c09ecc377441462311af61f588449ff3e35bcc0992c8"
+    },
+    "8487937": {
+      "stress": "4636d172d1c0a3e021731268ac6a535d28c6b78b4c195cb3962d65b288a2b5ac",
+      "screens": "38a082204e6906a249adb94497dc68c2537634b130016cf946e76d6d6934cd0f",
+      "sectors": "7e0acda2fc8cb7daad18c12b301be2fe2ad98fa8df6592bd3d7b9cb50d6cc1e1",
+      "moving32": "f45fbe35996a583518c111b2feb6cb3de84931076ec4f2e62c9cae229bf1b762",
+      "mixed32": "d18facd9fbd39e54d8003fb7e9624a3fbd83f1116a33388b6179372a3595c930"
+    },
+    "16876545": {
+      "stress": "4636d172d1c0a3e021731268ac6a535d28c6b78b4c195cb3962d65b288a2b5ac",
+      "sectors": "7e0acda2fc8cb7daad18c12b301be2fe2ad98fa8df6592bd3d7b9cb50d6cc1e1",
+      "moving32": "2e341ecdd0aaf05a442e556193b3d3ca6d460a64f86564fb97c9aad804fdf27a",
+      "screens": "38a082204e6906a249adb94497dc68c2537634b130016cf946e76d6d6934cd0f",
+      "mixed32": "fe23182691ae6747d886e73919fdee0a67b1d3871ea1dfb04292b77f6a574449"
+    },
+    "33653761": {
+      "stress": "484a63d53be54c984cec49e85abb97475b735fd0761e64d1e9f6643c3a52a57b",
+      "sectors": "9bd3c5a7f6d6c363d14d1f4258426f4c28439dad382b0fd4d0dec9204d5cdf2d",
+      "moving32": "7d34ec03d0082edd945f3939d8ba99e74b8a2e820771be89392d96d5ea2ebf8a",
+      "screens": "39545f409c967f9f11f52d2b1095caf064637682efef8daae839f78e6e132f77",
+      "mixed32": "b33f6cf0c768babf8efec2af3dbbbd91b5441a8d92148370b97f22015dc6b61b"
+    },
+    "83985409": {
+      "stress": "4636d172d1c0a3e021731268ac6a535d28c6b78b4c195cb3962d65b288a2b5ac",
+      "sectors": "7e0acda2fc8cb7daad18c12b301be2fe2ad98fa8df6592bd3d7b9cb50d6cc1e1",
+      "moving32": "2e341ecdd0aaf05a442e556193b3d3ca6d460a64f86564fb97c9aad804fdf27a",
+      "screens": "38a082204e6906a249adb94497dc68c2537634b130016cf946e76d6d6934cd0f",
+      "mixed32": "fe23182691ae6747d886e73919fdee0a67b1d3871ea1dfb04292b77f6a574449"
+    },
+    "67208193": {
+      "stress": "484a63d53be54c984cec49e85abb97475b735fd0761e64d1e9f6643c3a52a57b",
+      "sectors": "9bd3c5a7f6d6c363d14d1f4258426f4c28439dad382b0fd4d0dec9204d5cdf2d",
+      "moving32": "7d34ec03d0082edd945f3939d8ba99e74b8a2e820771be89392d96d5ea2ebf8a",
+      "screens": "39545f409c967f9f11f52d2b1095caf064637682efef8daae839f78e6e132f77",
+      "mixed32": "b33f6cf0c768babf8efec2af3dbbbd91b5441a8d92148370b97f22015dc6b61b"
+    }
+  },
+  "native_moving32_extension": {
+    "render_sources": {
+      "components/display/ui/widgets/radar/radar_symbol_atlas.c": "b8c5adbd3a8f6f1e0f06011d8a32e5e8800ac1d253be2c9681c573cc6ab40da2",
+      "components/display/ui/widgets/radar/radar_outline.c": "a678f472bd84932b9e832ad6b792bf0eeabc30fadf2ab6909518488d8562d8fe",
+      "components/display/ui/widgets/radar/radar.c": "bcb4bf57132cc0f2e7aa681c23eb01d2b841beff56a5ba710d679f3cb86c813d",
+      "components/display/include/display/render_study.h": "e7e1cee8d14db2b7fe1806ae8dbdad596c8921c1ccfdff553b03cd0bc1739446",
+      "components/display/ui/widgets/radar/render_study.c": "cb36a907d67f2c015c91c8fe8b88067e9992670165b992a2441e5bf54b386b8d",
+      "components/display/ui/widgets/traffic_table/traffic_table.c": "88d39d0dbebe28294fd6a9d00e2a1027624aa7642d9ad9e1916a9deb2940c5c7",
+      "components/display/ui/widgets/traffic_table/traffic_table.h": "892f57196ac9bf83fc3da2b897a0ace7a271dc30576f48e50b0c0436a519cd23",
+      "components/display/include/display/view_state.hpp": "9b111062e493a18cf8a1f00a130ec22f0bd48ce65ed52f9fb30b831920a9d603",
+      "components/display/variants/800x480-touch/screen.cpp": "b8cf8ecc335251d55ddc34b921609a8adc90144f7adba9b21beab06b1deedde0",
+      "utility/remote/view.cpp": "e80e71a587a1882144f2cd3999e4a4d00819d4c7e533cd23f40d4ffb458e11b5",
+      "utility/remote/radar_publication.hpp": "c55379044a6b92535a2d0dfc8d989c170d655af9f50c2a9f5ed985be44892343",
+      "components/hwtest/render_benchmark.cpp": "5659e0db9181280d8d7f21327baf1eabd37934408abadb346d3d8906691c75ec",
+      "components/display/ui/widgets/radar/radar_recovery_exact.h": "8646f72912665c29773854d923092e4e4f16437e5978f869441012b7d03678b0",
+      "components/display/ui/widgets/radar/radar_recovery_sectors.h": "c4a46cacad216e21c80c7a2675a81742787f40c601444eb2439b98e9e05e5708",
+      "components/display/ui/widgets/radar/radar_recovery_study.h": "d9304dfb50f332211347f0179127e56407dce5c90a2590a24c640d55f197c3d3",
+      "tools/render-study/stress/recovery.cpp": "f73dfc61b9e8a9b1e408329b239b1596deffcfae0ff3ae2de87b8b7c105a2478",
+      "tools/render-study/stress/sector-geometry.py": "238659e8c4a6aee5f3b37216ef0cd65f6071a1cd2c420a227de9aa284e701f6a"
+    },
+    "binaries": {
+      "recovery-stress": "4538133009fb59b6f3534de850008ee7e2d0f1d3306700400a01b27b63a60f51",
+      "moving": "4178800c5f2c44a3f1bfebd954c1800d5f228938dcc97f3d4109d836fed8b4e5",
+      "study.dylib": "745992b0a042a11c64ff7e3b13a8203621b1837ff5bd50ebf8dcfd4b3a32954e"
+    }
+  },
+  "packed_and_fast_candidates": {
+    "render_sources": {
+      "components/display/ui/widgets/radar/radar_symbol_atlas.c": "b8c5adbd3a8f6f1e0f06011d8a32e5e8800ac1d253be2c9681c573cc6ab40da2",
+      "components/display/ui/widgets/radar/radar_outline.c": "a678f472bd84932b9e832ad6b792bf0eeabc30fadf2ab6909518488d8562d8fe",
+      "components/display/ui/widgets/radar/radar.c": "127c0130debed7365ca9f90687d50670535916faebc13e090f14084369673996",
+      "components/display/include/display/render_study.h": "165cb5d18f8d917ed548556b3922fc9643efd0b00fff012425e61fdd45b55123",
+      "components/display/ui/widgets/radar/render_study.c": "cb36a907d67f2c015c91c8fe8b88067e9992670165b992a2441e5bf54b386b8d",
+      "components/display/ui/widgets/traffic_table/traffic_table.c": "88d39d0dbebe28294fd6a9d00e2a1027624aa7642d9ad9e1916a9deb2940c5c7",
+      "components/display/ui/widgets/traffic_table/traffic_table.h": "892f57196ac9bf83fc3da2b897a0ace7a271dc30576f48e50b0c0436a519cd23",
+      "components/display/include/display/view_state.hpp": "9b111062e493a18cf8a1f00a130ec22f0bd48ce65ed52f9fb30b831920a9d603",
+      "components/display/variants/800x480-touch/screen.cpp": "b8cf8ecc335251d55ddc34b921609a8adc90144f7adba9b21beab06b1deedde0",
+      "utility/remote/view.cpp": "e80e71a587a1882144f2cd3999e4a4d00819d4c7e533cd23f40d4ffb458e11b5",
+      "utility/remote/radar_publication.hpp": "c55379044a6b92535a2d0dfc8d989c170d655af9f50c2a9f5ed985be44892343",
+      "components/hwtest/render_benchmark.cpp": "bd1faee24493ef562a43ff134be91ec7545d4d0e6c109ec1abad06107014f2aa",
+      "components/display/ui/widgets/radar/radar_recovery_atlas.bin": "feef3137be839c6ab8366a3f3e9a18d577b1b3fa2b37a953faa89fb7a717895b",
+      "components/display/ui/widgets/radar/radar_recovery_exact.h": "7144c50756755d950bddb9806ffcd4824240915bb146637007d5e2da9082ff45",
+      "components/display/ui/widgets/radar/radar_recovery_flash.h": "b17d113507d8dbb314efdfac85808cbb0baed39930f748c2b4d5fc1e9670eabc",
+      "components/display/ui/widgets/radar/radar_recovery_sectors.h": "58acf311ae23ee44930596ab6a26455f499be38228e7f8f7d8f6741dab6bc2fc",
+      "components/display/ui/widgets/radar/radar_recovery_study.h": "d9304dfb50f332211347f0179127e56407dce5c90a2590a24c640d55f197c3d3",
+      "tools/render-study/bake-recovery.c": "1dfae9bb1eb3d9a0c552f2d48d497547ea7ba504afeb55fcb38aaca8a689d775",
+      "tools/render-study/bake-recovery.py": "b982fdeb5f4a5e8ada4dbdda570fde55459b5627fc6003a71460602e6ca46bf6",
+      "tools/render-study/stress/recovery.cpp": "f73dfc61b9e8a9b1e408329b239b1596deffcfae0ff3ae2de87b8b7c105a2478",
+      "tools/render-study/stress/sector-geometry.py": "b56fec0323e5587685a8198c88f22685f5b30ef189ca135eba8fc672054cd77d"
+    },
+    "binaries": {
+      "recovery-stress": "96e2c19f8571e24e5bf05ce5a6dbabe38b9dd0aa4d2821fb11afd9fe5f74fcf5",
+      "moving": "7440dd48e8fd13132a0d579db7544ace551781852a60e79bc6054c606548233c",
+      "study.dylib": "7677715d439ef0728618dbe32226059493d45bb09e9771bf3df01ece37fab307"
+    }
+  },
+  "final_source_and_binaries": {
+    "render_sources": {
+      "components/display/ui/widgets/radar/radar_symbol_atlas.c": "b8c5adbd3a8f6f1e0f06011d8a32e5e8800ac1d253be2c9681c573cc6ab40da2",
+      "components/display/ui/widgets/radar/radar_outline.c": "a678f472bd84932b9e832ad6b792bf0eeabc30fadf2ab6909518488d8562d8fe",
+      "components/display/ui/widgets/radar/radar.c": "ba69c0dbf09ed5e1b25e01c3d11c9aa2635332219b9de0d540a731d5e2e545d8",
+      "components/display/include/display/render_study.h": "ae1acff7ba3d88d3874daf1127292dc6f9bdde76549b14de2cc488b6ab740983",
+      "components/display/ui/widgets/radar/render_study.c": "cb36a907d67f2c015c91c8fe8b88067e9992670165b992a2441e5bf54b386b8d",
+      "components/display/ui/widgets/traffic_table/traffic_table.c": "88d39d0dbebe28294fd6a9d00e2a1027624aa7642d9ad9e1916a9deb2940c5c7",
+      "components/display/ui/widgets/traffic_table/traffic_table.h": "892f57196ac9bf83fc3da2b897a0ace7a271dc30576f48e50b0c0436a519cd23",
+      "components/display/include/display/view_state.hpp": "9b111062e493a18cf8a1f00a130ec22f0bd48ce65ed52f9fb30b831920a9d603",
+      "components/display/variants/800x480-touch/screen.cpp": "b8cf8ecc335251d55ddc34b921609a8adc90144f7adba9b21beab06b1deedde0",
+      "utility/remote/view.cpp": "e80e71a587a1882144f2cd3999e4a4d00819d4c7e533cd23f40d4ffb458e11b5",
+      "utility/remote/radar_publication.hpp": "c55379044a6b92535a2d0dfc8d989c170d655af9f50c2a9f5ed985be44892343",
+      "components/hwtest/render_benchmark.cpp": "ee9f3d4b917e32121a6350eb5ce13af3679b97b226950ca207843460f4838ffa",
+      "components/display/ui/widgets/radar/radar_recovery_atlas.bin": "b4a01f8a404322eeca488585a98a5fce1f3887ba5977c8b51b4c6cc9961d21d0",
+      "components/display/ui/widgets/radar/radar_recovery_exact.h": "a50e6beeb08b3992d3bf82e7dff66c45d515c5addfdd1ea3315f7e33af44ebbe",
+      "components/display/ui/widgets/radar/radar_recovery_flash.h": "b30dd522ae06c6f706bcb284828c0a637eecc2b14356e2749e9f59a03f2f008a",
+      "components/display/ui/widgets/radar/radar_recovery_prepared.h": "6745844cc1afbdb8764c5000dadd321795a4a9f58c1c870e60a44778659f5a7d",
+      "components/display/ui/widgets/radar/radar_recovery_rays.bin": "92cbe38c372e150a1a7ca2037eda7d9698c557a029b080e07a9c99a5cb9c7fa1",
+      "components/display/ui/widgets/radar/radar_recovery_sectors.h": "fae08547493f082f90178c3990e97d5e33c98e986c4d354e738827da299eab6a",
+      "components/display/ui/widgets/radar/radar_recovery_study.h": "57a0b62c408a1fd1d2ddd13f26e5c96fae0c5562c3e1075bc128b7f6780da381",
+      "tools/render-study/bake-recovery-rays.py": "e7548559f42d11de1257db412fad26acb743d4c332abb6c8d660d72866c89db5",
+      "tools/render-study/bake-recovery.c": "1dfae9bb1eb3d9a0c552f2d48d497547ea7ba504afeb55fcb38aaca8a689d775",
+      "tools/render-study/bake-recovery.py": "a9ef297ad1634dee33241f99f9fe0159a78381ba9d7900a8b158918cdac89aef",
+      "tools/render-study/stress/recovery.cpp": "b8db5aa32ae95a682d37b0438f12b7b1b3e9e7586b671b8c3b34572b39e9603c",
+      "tools/render-study/stress/sector-geometry.py": "b56fec0323e5587685a8198c88f22685f5b30ef189ca135eba8fc672054cd77d",
+      "components/hwtest/render_recovery_fixture.hpp": "b092436fb980cd46ec73bbec19b64fb7d0b0610f2fab92433da306c8f6d4aa9b",
+      "tools/render-study/stress/verify-mixed.py": "17252dbdcb85418028f3b5b0218e56fc90e66d0372183c58f740254e59420a3d"
+    },
+    "binaries": {
+      "recovery-stress": "6704782887ebd08b2683e7eae50bac44585f0cbcc0a26d164bccb22cd29fe7d7",
+      "moving": "b60aeba6945b91f84cc7d405bd4ac78ba09c062917f666113d70fa184b68eb94",
+      "study.dylib": "8f25924dc073fcad1779a78e27eff0c132d184a547583a3181d4058e892add1e"
+    },
+    "unchanged_control_frame_count": {
+      "99329": 334,
+      "99333": 334,
+      "99337": 334,
+      "361473": 334,
+      "1147905": 334,
+      "2196481": 334,
+      "4293633": 334,
+      "8487937": 334
+    }
+  },
+  "final_cropped_source_and_binaries": {
+    "render_sources": {
+      "components/display/ui/widgets/radar/radar_symbol_atlas.c": "b8c5adbd3a8f6f1e0f06011d8a32e5e8800ac1d253be2c9681c573cc6ab40da2",
+      "components/display/ui/widgets/radar/radar_outline.c": "a678f472bd84932b9e832ad6b792bf0eeabc30fadf2ab6909518488d8562d8fe",
+      "components/display/ui/widgets/radar/radar.c": "b90142d1ecac1a52fffd7c56928d2155cf977e8f18899d8a0bbace96d97bd91c",
+      "components/display/include/display/render_study.h": "fe04fd7e30f79eec50cb3ab5964d155d7dfbe6829294c59a54d0aaac7404c37d",
+      "components/display/ui/widgets/radar/render_study.c": "cb36a907d67f2c015c91c8fe8b88067e9992670165b992a2441e5bf54b386b8d",
+      "components/display/ui/widgets/traffic_table/traffic_table.c": "88d39d0dbebe28294fd6a9d00e2a1027624aa7642d9ad9e1916a9deb2940c5c7",
+      "components/display/ui/widgets/traffic_table/traffic_table.h": "892f57196ac9bf83fc3da2b897a0ace7a271dc30576f48e50b0c0436a519cd23",
+      "components/display/include/display/view_state.hpp": "9b111062e493a18cf8a1f00a130ec22f0bd48ce65ed52f9fb30b831920a9d603",
+      "components/display/variants/800x480-touch/screen.cpp": "b8cf8ecc335251d55ddc34b921609a8adc90144f7adba9b21beab06b1deedde0",
+      "utility/remote/view.cpp": "e80e71a587a1882144f2cd3999e4a4d00819d4c7e533cd23f40d4ffb458e11b5",
+      "utility/remote/radar_publication.hpp": "c55379044a6b92535a2d0dfc8d989c170d655af9f50c2a9f5ed985be44892343",
+      "components/hwtest/render_benchmark.cpp": "ee9f3d4b917e32121a6350eb5ce13af3679b97b226950ca207843460f4838ffa",
+      "components/display/ui/widgets/radar/radar_recovery_atlas.bin": "b4a01f8a404322eeca488585a98a5fce1f3887ba5977c8b51b4c6cc9961d21d0",
+      "components/display/ui/widgets/radar/radar_recovery_disk.h": "90c16d706ee15a4114a75948fb98f3b30e811ba57c1f0a14a96f9a7bb63c5be8",
+      "components/display/ui/widgets/radar/radar_recovery_exact.h": "3c6808c0222b1df34facb4bfc0c9fcc4425a88dad3672d8bb3fddea53e164b0b",
+      "components/display/ui/widgets/radar/radar_recovery_flash.h": "5df5cdc5c788fbf16d8a92dc0f4ecc87d049c1e1ecb61fa155ddccb673afd780",
+      "components/display/ui/widgets/radar/radar_recovery_prepared.h": "6d6457c880c1d5a56b642ff2d1591897ae671266c7cf609067dbe15ce4ca6e94",
+      "components/display/ui/widgets/radar/radar_recovery_rays.bin": "92cbe38c372e150a1a7ca2037eda7d9698c557a029b080e07a9c99a5cb9c7fa1",
+      "components/display/ui/widgets/radar/radar_recovery_sectors.h": "d68e6f69847609a062770b4fbe9e786226b2ff7e3546e8bb0d510293d4fef980",
+      "components/display/ui/widgets/radar/radar_recovery_study.h": "57a0b62c408a1fd1d2ddd13f26e5c96fae0c5562c3e1075bc128b7f6780da381",
+      "tools/render-study/bake-recovery-rays.py": "e7548559f42d11de1257db412fad26acb743d4c332abb6c8d660d72866c89db5",
+      "tools/render-study/bake-recovery.c": "1dfae9bb1eb3d9a0c552f2d48d497547ea7ba504afeb55fcb38aaca8a689d775",
+      "tools/render-study/bake-recovery.py": "a9ef297ad1634dee33241f99f9fe0159a78381ba9d7900a8b158918cdac89aef",
+      "tools/render-study/stress/recovery.cpp": "b8db5aa32ae95a682d37b0438f12b7b1b3e9e7586b671b8c3b34572b39e9603c",
+      "tools/render-study/stress/sector-geometry.py": "b56fec0323e5587685a8198c88f22685f5b30ef189ca135eba8fc672054cd77d",
+      "components/hwtest/render_recovery_fixture.hpp": "b092436fb980cd46ec73bbec19b64fb7d0b0610f2fab92433da306c8f6d4aa9b",
+      "tools/render-study/stress/verify-mixed.py": "17252dbdcb85418028f3b5b0218e56fc90e66d0372183c58f740254e59420a3d"
+    },
+    "binaries": {
+      "recovery-stress": "bdf145194716e85556aed2666607b8948efe34fcc8dd831cc585853e317ba4ae",
+      "moving": "81aac071a490d488884ef58e34649bbd25936ba4056559aed8c649cb1d2ee449",
+      "study.dylib": "54390b66ae9aa67dbd7ad642e28d68b8f92e2fef8b012ad94a6a223e7bb5640a"
+    },
+    "first_draw_cache_bytes_by_width": {
+      "16876545": {
+        "400": 134229,
+        "380": 153537
+      },
+      "33653761": {
+        "400": 130204,
+        "380": 239204
+      },
+      "83985409": {
+        "400": 134229,
+        "380": 153537
+      },
+      "67208193": {
+        "400": 130204,
+        "380": 239204
+      }
+    }
+  }
+}

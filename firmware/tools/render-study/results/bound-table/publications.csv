@@ -1,0 +1,11 @@
+image,file,command,order,scenario_trial,mask,pass,domain,publications,renders,radar_frames,radar_draw_calls,mean_update_ms,mean_total_ms,dirty_crc32,full_crc32
+bound,production-console.log,20,14,,99329,1,status,8,8,0,0,3.75,14.26,350a699c,350a699c
+bound,production-console.log,20,14,,99329,1,traffic,8,8,8,8,4.43,112.19,778d3b2a,778d3b2a
+bound,production-console.log,20,14,,99329,1,gnss,8,8,8,8,4.67,125.98,3471aa68,3471aa68
+bound,production-console.log,20,14,,99329,1,daidalus,8,8,8,8,4.36,121.65,2ee99d44,2ee99d44
+bound,production-console.log,20,14,,99329,1,wrap,8,8,8,8,4.45,123.12,0c0f175b,0c0f175b
+bound,production-console.log,20,14,,99329,2,status,8,8,0,0,3.72,14.46,350a699c,350a699c
+bound,production-console.log,20,14,,99329,2,traffic,8,8,8,8,4.40,111.75,778d3b2a,778d3b2a
+bound,production-console.log,20,14,,99329,2,gnss,8,8,8,8,4.65,120.85,3471aa68,3471aa68
+bound,production-console.log,20,14,,99329,2,daidalus,8,8,8,8,4.34,121.81,2ee99d44,2ee99d44
+bound,production-console.log,20,14,,99329,2,wrap,8,8,8,8,4.44,122.70,0c0f175b,0c0f175b

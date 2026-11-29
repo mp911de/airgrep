@@ -1,0 +1,28 @@
+Installed diagnostic binary SHA-256 6c1fff8b2be4d293afc6a86c5d216f74d41f7eac5ce76166760198f8f30253c3
+Installed diagnostic ELF SHA-256 943729aa63ed546fd85d27db462b7f255ff8171a8d31e6433eb6afc8a5163257
+Production binary built separately SHA-256 c2a0396f419b967a53486d9bc16e47b38eb6e4f00b44b5d25cc722e0b1ba32dc
+Historical comparison diagnostic binary SHA-256 2d1d340d60ec17382e1398088bab3958e8007923846a05510858a3ab51016495
+
+$ hwtest 23 2
+root_hook 0x4202ad88 count 1
+root_hook_restored 1
+HWTEST render_paired PASS matched full, region and text screens
+
+$ hwtest 15
+HWTEST render_single PASS manual refresh
+$ hwtest 14
+HWTEST render_periodic PASS 120 measured renders
+$ hwtest 19
+HWTEST render_accuracy PASS native frame comparisons completed
+$ hwtest 20
+HWTEST render_publications PASS matched full refreshes
+$ hwtest 22
+HWTEST render_scenarios PASS 240 periodic renders and matched redraws
+$ hwtest 23
+HWTEST render_recovery PASS paired full frames completed
+$ uptime
+Last reset           POWER ON
+Uptime               0d 00:03:49
+Health               OK (0x0)
+Internal RAM         112 KB free, 48 KB minimum, 235 KB total
+PSRAM                5581 KB free, 4829 KB minimum, 7168 KB total

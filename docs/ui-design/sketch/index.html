@@ -1,0 +1,1367 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>airgrep UI sketch</title>
+<style>
+/* Tokens. Screens use tokens only. Themes differ in values, nothing else. */
+.light {
+	--bg: #ffffff;
+	--bg-grouped: #efeff4;
+	--surface: #ffffff;
+	--separator: #c8c7cc;
+	--label: #000000;
+	--label-2: #6d6d72;
+	--tint: #007aff;
+	--green: #34c759;
+	--red: #ff3b30;
+	--red-dim: #f6b1ac;
+	--yellow: #ffcc00;
+	--on-red: #ffffff;
+	--on-yellow: #000000;
+	--on-tint: #ffffff;
+	--on-green: #ffffff;
+	--grid: #aeaeb2;
+	--traffic-other: #8e8e93;
+	--traffic-proximate: #000000;
+	--traffic-advisory: #ffcc00;
+	--traffic-alert: #ff3b30;
+	--pill: #e5e5ea;
+	--pill-label: #3a3a3c;
+	--pill-flarm: #d6eaff;
+	--pill-flarm-label: #0a4a8a;
+	--control: #e5e5ea;
+	--zone-tap: #004fcb;
+	--zone-drag: #986000;
+	--zone-fill: 9%;
+}
+.dark {
+	--bg: #000000;
+	--bg-grouped: #000000;
+	--surface: #1c1c1e;
+	--separator: #38383a;
+	--label: #ffffff;
+	--label-2: #98989f;
+	--tint: #0a84ff;
+	--green: #30d158;
+	--red: #ff453a;
+	--red-dim: #5a1410;
+	--yellow: #ffd60a;
+	--on-red: #ffffff;
+	--on-yellow: #000000;
+	--on-tint: #ffffff;
+	--on-green: #000000;
+	--grid: #48484a;
+	--traffic-other: #8e8e93;
+	--traffic-proximate: #ffffff;
+	--traffic-advisory: #ffd60a;
+	--traffic-alert: #ff453a;
+	--pill: #2c2c2e;
+	--pill-label: #d1d1d6;
+	--pill-flarm: #0f2e4d;
+	--pill-flarm-label: #8cc8ff;
+	--control: #2c2c2e;
+	--zone-tap: #6ea8ff;
+	--zone-drag: #e6a23c;
+	--zone-fill: 16%;
+}
+:root {
+	/* Size scale, 8 px grid. */
+	--t-display: 120px;
+	--t-data: 30px;
+	--t-title: 24px;
+	--t-text: 20px;
+	--t-small: 16px;
+	/* Each size has its own font files, made for the pixels of the display. DISPLAYS names them. */
+	--f-display: "airgrep 120", "Inter", sans-serif;
+	--f-data: "airgrep 30", "Inter", sans-serif;
+	--f-title: "airgrep 24", "Inter", sans-serif;
+	--f-text: "airgrep 20", "Inter", sans-serif;
+	--f-small: "airgrep 16", "Inter", sans-serif;
+	/* Between the capitals of a header: one pixel. */
+	--track: 1px;
+	/* Sizes that are no whole number of pixels at every scale. A display rounds them to its pixels. */
+	--p1: 1px;
+	--p3: 3px;
+	--p5: 5px;
+	--p9: 9px;
+	--nub: 6px;
+	--slot-pad: 4px;
+	--touch: 64px;
+	--swipe-action: 144px;
+	--radius: 12px;
+	--hairline: 1px;
+	--push-ms: 300ms;
+	--pulse-ms: 2s;
+	--blink-ms: 2000ms;
+	--ripple-ms: 2600ms;
+	--push-ease: cubic-bezier(.2, .8, .2, 1);
+}
+
+* { box-sizing: border-box; }
+body { margin: 0; padding: 32px; background: #7c7c80; font-family: "Inter", sans-serif; color: #fff; }
+body.shot { padding: 0; }
+h1 { font-size: 20px; margin: 0 0 4px; }
+p.note { margin: 0 0 24px; font-size: 14px; max-width: 800px; opacity: .85; }
+h2 { font-size: 20px; font-weight: 600; margin: 40px 0 12px; }
+.flow { display: flex; flex-wrap: wrap; gap: 24px; }
+figure { margin: 0; }
+figcaption { font-size: 14px; font-weight: 600; margin-bottom: 8px; }
+.bezel { display: inline-block; padding: 14px; border-radius: 20px; background: #1b1b1d; box-shadow: 0 0 0 2px #3a3a3c, 0 8px 28px rgba(0, 0, 0, .35); }
+
+.stage { position: relative; width: 800px; height: 480px; overflow: hidden; background: var(--bg); color: var(--label); font-size: var(--t-text); font-family: var(--f-text); font-weight: 500; font-variant-numeric: tabular-nums; font-kerning: normal; font-synthesis: none; -webkit-font-smoothing: antialiased; line-height: 1; }
+
+/* Symbols are masks, so a token colours them. */
+.sym { display: inline-block; background: currentColor; -webkit-mask: var(--s) center / 100% 100% no-repeat; mask: var(--s) center / 100% 100% no-repeat; image-rendering: pixelated; flex: none; }
+.room { display: inline-block; position: relative; flex: none; }
+.room .sym { position: absolute; }
+
+/* The hairline below a header, a bar or a row lies on its last row of pixels and takes no room. What is
+   centred in a row then stays on whole pixels. */
+:is(.hdr, .row, .swipe, .band, .nav, .cell)::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: var(--hairline); background: var(--separator); pointer-events: none; }
+:is(.row, .cell):last-child::after, .swipe .row::after { display: none; }
+
+/* Holds a text that the script moves onto whole pixels. */
+whole-pixel { display: inline-block; }
+
+/* Status header: two half-width touch targets. */
+.hdr { position: absolute; inset: 0 0 auto 0; height: var(--touch); display: flex; background: var(--bg); z-index: 2; }
+.hdr .half { flex: 1; display: flex; align-items: center; gap: 12px; padding: 0 20px; }
+.hdr .half.r { justify-content: flex-end; }
+.hdr .time { font-size: var(--t-title); font-family: var(--f-title); font-weight: 600; }
+.hdr .zone { font-size: var(--t-small); font-family: var(--f-small); font-weight: 600; color: var(--label-2); margin-left: -6px; align-self: center; padding-top: 8px; }
+.hdr .dot { width: 12px; height: 12px; border-radius: 50%; background: var(--green); margin: 0 4px; }
+.hdr .gps { display: flex; align-items: center; gap: 6px; }
+.sym.ok { color: var(--green); }
+.sym.caution { color: var(--yellow); }
+.sym.fail { color: var(--red); }
+.sym.pulse { animation: pulse var(--pulse-ms) ease-in-out infinite; }
+@keyframes pulse { 50% { opacity: .25; } }
+/* A picture shows the symbol at rest, as the display does when it is asked for one frame. */
+body.shot .sym.pulse { animation: none; }
+.hdr .dot.caution { background: var(--yellow); }
+.hdr .dot.fail { background: var(--red); }
+.nofix { position: absolute; left: 0; right: 0; top: 104px; text-align: center; font-size: var(--t-title); font-family: var(--f-title); font-weight: 600; color: var(--label); }
+.nofix span { display: inline-block; padding: 10px 20px; border-radius: 99px; background: var(--yellow); color: var(--on-yellow); }
+.radar.lost .ring, .radar.lost .own { opacity: .35; }
+.batt { display: flex; align-items: center; gap: 8px; }
+.batt .shell { position: relative; width: 40px; height: 20px; border: 2px solid var(--label); border-radius: 6px; padding: 2px; }
+.batt .shell::after { content: ""; position: absolute; right: calc(-2px - var(--p1) - var(--p3)); top: calc((16px - var(--nub)) / 2); width: var(--p3); height: var(--nub); background: var(--label); border-radius: 0 2px 2px 0; }
+.batt .fill { height: 100%; border-radius: 2px; background: var(--green); }
+.batt .fill.low { background: var(--red); }
+/* Charging: a bolt taller than the shell, with 2 px of background around it that cuts it free. Proposed. */
+.batt .shell .bolt { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); color: var(--label); }
+.batt .shell .bolt.cut { color: var(--bg); }
+/* No battery: the empty shell in grid colour, struck through. Proposed. */
+.batt .shell.absent { border-color: var(--grid); margin-left: -4px; }
+.batt .shell.absent::after { background: var(--grid); }
+.batt .shell.absent::before { content: ""; position: absolute; left: 50%; top: 50%; width: 2px; height: 34px; background: var(--label); outline: 2px solid var(--bg); transform: translate(-50%, -50%) rotate(-50deg); }
+
+/* Home */
+.home { position: absolute; inset: var(--touch) 0 0 0; display: flex; }
+.radar { position: relative; width: calc(400px - var(--hairline)); height: 416px; flex: none; margin-right: var(--hairline); }
+/* The hairline beside the radar takes one pixel of its width. A border narrower than a CSS pixel is drawn thinner, so it is a box. */
+.radar::before { content: ""; position: absolute; left: 100%; top: 0; bottom: 0; width: var(--hairline); background: var(--separator); }
+.radar svg { display: block; }
+.ring { fill: none; stroke: var(--grid); stroke-width: 2; }
+.ring-lbl { fill: var(--label-2); font-size: var(--t-small); font-family: var(--f-small); font-weight: 600; text-anchor: middle; }
+.ring-lbl.clear { fill: var(--bg); stroke: var(--bg); stroke-width: 4px; stroke-linejoin: round; }
+.own { color: var(--green); }
+.tgt.other { color: var(--traffic-other); }
+.tgt.proximate { color: var(--traffic-proximate); }
+.tgt.advisory { color: var(--traffic-advisory); }
+.tgt.alert { color: var(--traffic-alert); }
+/* A section of the outer ring: traffic that comes too close lies beyond it there. One that crosses the top covers the track tick on the ring. */
+.section { fill: none; stroke: var(--label); stroke-width: 6; }
+.section-tick { stroke: var(--label); stroke-width: 2; }
+/* A section whose traffic is in conflict takes the colour of its level. */
+.section.advisory, .section-tick.advisory { stroke: var(--yellow); }
+.section.alert, .section-tick.alert { stroke: var(--red); }
+/* The seconds to a conflict, beside the source pill. */
+.within { align-self: center; margin-left: 4px; font-size: var(--t-small); font-family: var(--f-small); font-weight: 600; }
+.tgt text { fill: currentColor; font-size: var(--t-text); font-family: var(--f-text); font-weight: 600; }
+.bar { position: absolute; top: 0; bottom: 0; width: 16px; background: var(--red); display: none; }
+.bar.l { left: 0; }
+.bar.r { right: 0; }
+.alerting .bar { display: block; animation: blink var(--blink-ms) steps(1) infinite; }
+@keyframes blink { 50% { background: var(--red-dim); } }
+.rbtn { position: absolute; width: var(--touch); height: var(--touch); border-radius: 50%; background: var(--control); color: var(--label); display: flex; align-items: center; justify-content: center; }
+/* 16 px at each side stay free for the alert bars, so nothing moves in an alert. */
+.rbtn.zin { right: 24px; bottom: 8px; }
+.rbtn.zout { left: 24px; bottom: 8px; }
+.rbtn.trk { right: 24px; top: 8px; }
+/* A zoom button at the end of the range stays in place and takes the inactive colour. */
+.rbtn.off { color: var(--grid); }
+.tail { fill: none; stroke-linecap: butt; stroke-linejoin: round; }
+/* The track button while the track display is on: a ring inside the disc and the filled symbol, both in tint. */
+.rbtn.on { color: var(--tint); border: 2px solid var(--tint); }
+/* The track rule sheet: one Target per kind, speed and range. */
+.rule { display: grid; align-items: center; justify-content: start; }
+.rule h4 { grid-column: 1 / -1; height: 48px; margin: 0; padding: 12px 16px 0; font-size: var(--t-title); font-family: var(--f-title); font-weight: 600; }
+.rule .col-head { height: 32px; text-align: center; font-size: var(--t-small); font-family: var(--f-small); font-weight: 600; color: var(--label-2); }
+.rule svg { overflow: visible; }
+.rule .row-head { padding-left: 16px; line-height: 1.2; }
+.rule .cell-track { height: 112px; text-align: center; font-size: var(--t-small); font-family: var(--f-small); color: var(--label-2); border-top: var(--hairline) solid var(--separator); }
+/* The 2 px outline clears earlier drawings around the silhouette and label. */
+.tgt.clear { color: var(--bg); stroke: var(--bg); stroke-width: 4px; stroke-linejoin: round; }
+.tgt.clear * { vector-effect: non-scaling-stroke; }
+/* The rotor of the helicopter is a line of 2.4 px on the screen. */
+.tgt.clear [stroke-width] { stroke-width: 6.4px; }
+
+.tbl { position: relative; flex: 1; min-width: 0; display: flex; flex-direction: column; overflow: hidden; }
+.row { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) 80px 18px 36px 72px; column-gap: 4px; align-items: center; height: var(--touch); flex: none; padding: 0 12px; }
+.row.head { height: 32px; font-size: var(--t-small); font-family: var(--f-small); font-weight: 600; letter-spacing: var(--track); color: var(--label-2); }
+.row .r { text-align: right; }
+/* The space after the last capital of a header at the trailing edge is no part of it. */
+.row.head .r { margin-right: calc(-1 * var(--track)); }
+.row .c { display: flex; justify-content: center; }
+.cs { font-size: var(--t-title); font-family: var(--f-title); font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* The line is as tall as a pill. The bell of a muted row is taller and lies over the line, so it moves nothing. */
+.pills { display: flex; align-items: center; gap: 4px; margin-top: 4px; height: calc(var(--t-small) + 2 * var(--p3)); }
+.pill { font-size: var(--t-small); font-family: var(--f-small); font-weight: 600; padding: var(--p3) 8px; border-radius: 99px; background: var(--pill); color: var(--pill-label); white-space: nowrap; }
+.pill.flarm { background: var(--pill-flarm); color: var(--pill-flarm-label); }
+.num { font-size: var(--t-data); font-family: var(--f-data); font-weight: 600; }
+.row.advisory { background: var(--yellow); color: var(--on-yellow); }
+.row.alert { background: var(--red); color: var(--on-red); }
+.row.advisory .pill { background: rgba(0, 0, 0, .14); color: var(--on-yellow); }
+.row.alert .pill { background: rgba(255, 255, 255, .24); color: var(--on-red); }
+/* A muted row is grey, the word in its pill too. The pill keeps its fill. */
+.row.muted { color: var(--label-2); }
+.row.muted .pill { color: var(--label-2); }
+.pills > i { align-self: center; margin-left: 4px; color: var(--tint); }
+
+/* Swipe: the row follows the finger and uncovers one action. */
+.swipe { position: relative; height: var(--touch); flex: none; overflow: hidden; }
+.swipe .row { background: var(--bg); }
+.swipe .row.advisory { background: var(--yellow); }
+.swipe .row.alert { background: var(--red); }
+.swipe.left .row { transform: translateX(calc(-1 * var(--swipe-action))); }
+.swipe.right .row { transform: translateX(var(--swipe-action)); }
+.act { position: absolute; top: 0; bottom: 0; width: var(--swipe-action); display: flex; align-items: center; justify-content: center; gap: 8px; font-weight: 600; }
+.act.mute { right: 0; background: var(--tint); color: var(--on-tint); }
+.act.own { left: 0; background: var(--green); color: var(--on-green); }
+
+/* The table lists the Targets inside the outer ring. This band and the nearest Targets beyond the ring follow. */
+.band { position: relative; height: 32px; flex: none; padding: 0 12px; display: flex; align-items: center; font-size: var(--t-small); font-family: var(--f-small); font-weight: 600; letter-spacing: var(--track); color: var(--label-2); background: var(--control); }
+
+/* Scroll indicator, shown only while the content moves. */
+.sbar { position: absolute; right: 2px; width: 4px; border-radius: 2px; background: var(--grid); z-index: 1; }
+
+/* Pages: iOS 12 grouped lists under the fixed header. */
+.page { position: absolute; inset: var(--touch) 0 0 0; background: var(--bg-grouped); display: flex; flex-direction: column; }
+.nav { position: relative; height: var(--touch); flex: none; display: flex; align-items: center; background: var(--surface); }
+.nav .back { width: var(--touch); height: var(--touch); display: flex; align-items: center; justify-content: center; color: var(--tint); }
+.nav h3 { margin: 0; font-size: var(--t-title); font-family: var(--f-title); font-weight: 600; }
+.cols { position: relative; flex: 1; display: flex; gap: 16px; overflow: hidden; }
+.col { flex: 1; min-width: 0; }
+.sect { height: 32px; padding: 12px 16px 0; font-size: var(--t-small); font-family: var(--f-small); font-weight: 600; letter-spacing: var(--track); color: var(--label-2); }
+/* The two lines that close a group take one pixel each. */
+.group { position: relative; background: var(--surface); padding: var(--hairline) 0; }
+.group::before, .group::after { content: ""; position: absolute; left: 0; right: 0; height: var(--hairline); background: var(--separator); }
+.group::before { top: 0; }
+.group::after { bottom: 0; }
+.cell { position: relative; display: flex; align-items: center; justify-content: space-between; gap: 12px; height: var(--touch); margin-left: 16px; padding-right: 16px; }
+.cell .v { font-size: var(--t-title); font-family: var(--f-title); font-weight: 600; display: flex; align-items: center; gap: 10px; white-space: nowrap; }
+.cell .v.ok { color: var(--green); }
+.cell .v.caution { color: var(--yellow); }
+.cell .v.fail { color: var(--red); }
+.cell .v.ro { color: var(--label-2); }
+.cell .v.long { font-size: var(--t-text); font-family: var(--f-text); }
+.cell > span:first-child { white-space: nowrap; }
+.cell .chev { color: var(--grid); }
+/* A selection list keeps the place of the checkmark on every row, so the values stay in one line. */
+.cell .check { flex: none; color: var(--tint); }
+.seg { display: flex; background: var(--control); border-radius: var(--radius); padding: var(--p3); }
+/* The words of a control are as large as the label of its row, not as large as a value. */
+.seg span { height: 44px; padding: 0 20px; display: flex; align-items: center; border-radius: 9px; font-size: var(--t-text); font-family: var(--f-text); font-weight: 600; }
+.seg span.on { background: var(--surface); box-shadow: 0 1px 3px rgba(0, 0, 0, .2); }
+.switch { width: 76px; height: 44px; border-radius: 22px; background: var(--control); padding: var(--p3); }
+.switch::after { content: ""; display: block; width: calc(44px - 2 * var(--p3)); height: calc(44px - 2 * var(--p3)); border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgba(0, 0, 0, .3); }
+.switch.on { background: var(--green); }
+.switch.on::after { margin-left: 32px; }
+/* Brightness in ten steps. The discs are 44 px like the switch, each takes the row height as its target. */
+.stepper { display: flex; align-items: center; gap: 8px; }
+.stepper .rbtn { position: static; flex: none; width: 44px; height: 44px; }
+.level { display: flex; gap: var(--p3); }
+.level i { position: relative; width: var(--p9); height: 24px; border-radius: 5px; background: var(--control); }
+.level i.on { background: var(--label); }
+/* Automatic: the dot marks the step that leaves the curve as it is. */
+.level i.rest::after { content: ""; position: absolute; left: calc((var(--p9) - var(--p5)) / 2); bottom: calc(-1 * var(--p9)); width: var(--p5); height: var(--p5); border-radius: 50%; background: var(--label-2); }
+.qrcol { flex: none; width: 264px; display: flex; flex-direction: column; align-items: center; padding-top: 24px; gap: 12px; }
+/* 5 px per module leaves more than the four modules of quiet zone the code needs on each side. */
+.qr { width: 232px; height: 232px; background: #fff; border-radius: var(--radius); display: flex; align-items: center; justify-content: center; }
+.qr canvas { display: block; width: calc(33 * var(--p5)); height: calc(33 * var(--p5)); image-rendering: pixelated; }
+.qrcol span { font-size: var(--t-small); font-family: var(--f-small); font-weight: 600; color: var(--label-2); }
+.qroff { position: relative; width: 232px; height: 232px; display: flex; align-items: center; justify-content: center; color: var(--grid); }
+.qroff::after { content: ""; position: absolute; width: 210px; height: 10px; border-radius: 5px; background: currentColor; box-shadow: 0 0 0 6px var(--bg-grouped); transform: rotate(-45deg); }
+/* The field of a keypad or keyboard sits in the navigation bar, the keys fill the page. */
+.nav .slots { margin-left: auto; padding-right: 14px; display: flex; gap: 8px; }
+/* Hex keypad: digits left as on a phone, letters right, Save in the last row. */
+.pad { flex: 1; display: flex; gap: 16px; padding: 24px 16px 16px; }
+.pad .keys { flex: 1; display: grid; grid-template-columns: repeat(3, 1fr); grid-template-rows: repeat(4, 72px); gap: 8px; }
+.key { display: flex; align-items: center; justify-content: center; border-radius: var(--radius); background: var(--surface); font-size: var(--t-data); font-family: var(--f-data); font-weight: 600; }
+.key.fn { background: var(--control); }
+.key.save { grid-column: span 3; grid-row: 4; background: var(--tint); color: var(--on-tint); }
+.key.save.off { background: var(--control); color: var(--label-2); }
+.slots span { width: 32px; height: 48px; display: flex; align-items: center; justify-content: center; font-size: var(--t-data); font-family: var(--f-data); font-weight: 600; padding-bottom: var(--slot-pad); box-shadow: inset 0 calc(-1 * var(--p3)) 0 var(--grid); }
+.slots span.stored { color: var(--grid); font-weight: 500; }
+.slots span.next { box-shadow: inset 0 calc(-1 * var(--p3)) 0 var(--tint); }
+/* A number page: the digits of the hex keypad, a line where its letters are, the unit after the places. */
+.nav .slots.number { padding-right: 8px; }
+.nav .unit { padding-right: 14px; font-size: var(--t-title); font-family: var(--f-title); font-weight: 600; color: var(--label-2); }
+.pad .hint { grid-column: span 3; grid-row: 1 / span 3; padding: 4px 8px; font-size: var(--t-text); font-family: var(--f-text); line-height: 1.4; color: var(--label-2); }
+/* Keyboard: four rows of up to ten keys. */
+.kbd { flex: 1; display: flex; flex-direction: column; gap: 8px; padding: 24px 14px 16px; }
+.kbd > div { display: flex; justify-content: center; gap: 8px; height: 72px; }
+.kbd .key { width: 70px; }
+.kbd .key.save { width: 148px; }
+.lic { flex: 1; background: var(--surface); padding: 20px 24px; font-size: var(--t-text); font-family: var(--f-text); line-height: 1.4; white-space: pre-line; }
+
+/* Startup: the logo of ../../assets, its dots alive. The wordmark keeps its own colours in both themes. */
+/* Charger mode: the battery of the header, large, with the percentage inside it. */
+.charger { position: absolute; inset: 0; background: var(--bg); }
+.charger .body { position: absolute; left: 152px; top: 64px; width: 480px; height: 240px; border: 8px solid var(--label); border-radius: 56px; padding: 8px; }
+.charger .body::after { content: ""; position: absolute; left: calc(100% + 16px); top: 50%; width: 16px; height: 72px; transform: translateY(-50%); background: var(--label); border-radius: 0 8px 8px 0; }
+.charger .well { position: relative; height: 100%; border-radius: 40px; overflow: hidden; }
+.charger .fill { height: 100%; min-width: 8px; background: var(--green); border-radius: 0 8px 8px 0; }
+/* The percentage is written twice: in label colour, and above it in on-green, cut to the width of the fill. */
+.charger .percent { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: var(--t-display); font-family: var(--f-display); font-weight: 600; }
+.charger .percent.on { color: var(--on-green); clip-path: inset(0 calc(100% - var(--charge)) 0 0); /* --charge: the width of the fill */ }
+.charger .percent i { font-style: normal; margin-left: 16px; }
+.charger .line { position: absolute; left: 0; right: 16px; top: 352px; height: 32px; display: flex; justify-content: center; align-items: center; gap: 16px; font-size: var(--t-data); font-family: var(--f-data); font-weight: 600; color: var(--label-2); }
+.boot { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; background: var(--bg); }
+.boot .logo { margin-top: 112px; }
+/* The pill and the three bitmaps of the logo lie on whole pixels, as the display places them. The dots are drawn. */
+.logo { position: relative; width: 480px; height: 126px; flex: none; }
+.logo svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.logo .pill { position: absolute; background: var(--green); border-radius: 999px; }
+.logo .sym { position: absolute; }
+.logo .air { color: var(--label); }
+.logo .grep { color: #fff; }
+.logo .plane { color: var(--green); }
+.logo circle { fill: var(--logo-dot); transform-box: fill-box; transform-origin: center; animation: ripple var(--ripple-ms) ease-in-out infinite; }
+.light .logo { --logo-dot: #aeaeb2; }
+.dark .logo { --logo-dot: #636366; }
+/* A ring of green leaves the plane and crosses the dots, then the grid rests. */
+@keyframes ripple { 0%, 36%, 100% { fill: var(--logo-dot); transform: scale(1); } 14% { fill: var(--green); transform: scale(1.4); } }
+body.shot .logo circle { animation: none; }
+.boot .unit { margin-top: 28px; font-size: var(--t-text); font-family: var(--f-text); color: var(--label-2); }
+.boot .greeting { margin-top: 64px; font-size: var(--t-data); font-family: var(--f-data); font-weight: 600; }
+
+/* A comparison sheet: stages side by side, each with a caption. */
+.sheet { display: flex; gap: 16px; }
+.sheet figcaption { height: 48px; margin: 0; padding: 0 16px; display: flex; align-items: center; font-size: var(--t-text); font-family: var(--f-text); background: var(--bg); color: var(--label); border-top: var(--hairline) solid var(--separator); }
+
+.legend { display: flex; flex-wrap: wrap; gap: 0; width: 800px; }
+.legend > div { width: 200px; height: 72px; display: flex; align-items: center; gap: 12px; padding: 0 16px; font-size: 13px; font-weight: 500; border: var(--hairline) solid var(--separator); margin: 0 -1px -1px 0; background: var(--bg); color: var(--label); }
+.legend svg { flex: none; }
+
+/* Bands of the Conflict Indicator. The rules are in ../guidance-bands.md. */
+/* A track band is a sector in the colour of its level: a faint fill and a limit line. The fill is the strength dial. */
+.light { --band-proximate-fill: .10; --band-advisory-fill: .16; --band-alert-fill: .10; }
+.dark { --band-proximate-fill: .18; --band-advisory-fill: .24; --band-alert-fill: .24; }
+.light, .dark { --band-proximate: var(--tint); --band-advisory: var(--yellow); --band-alert: var(--red); }
+/* A limit line is opaque, the level colour mixed into the background, so the fill of a band beside it does not tint it. */
+.limit { stroke-width: 2; }
+.limit.proximate { stroke: color-mix(in srgb, var(--band-proximate) 50%, var(--bg)); }
+.limit.advisory { stroke: color-mix(in srgb, var(--band-advisory) 50%, var(--bg)); }
+.limit.alert { stroke: color-mix(in srgb, var(--band-alert) 50%, var(--bg)); }
+.wedge.proximate { fill: var(--band-proximate); fill-opacity: var(--band-proximate-fill); }
+.wedge.advisory { fill: var(--band-advisory); fill-opacity: var(--band-advisory-fill); }
+.wedge.alert { fill: var(--band-alert); fill-opacity: var(--band-alert-fill); }
+/* The way out when every track is in conflict: a gap in the red with a dashed green edge. */
+.wedge.recovery { fill: var(--bg); }
+/* Its edge lies on the rings, or the outer ring would hide the part that runs along it. */
+.way-out { fill: none; stroke: var(--green); stroke-width: var(--radar-stroke); stroke-dasharray: 8 6; stroke-linejoin: round; }
+/* A tape takes the place and the width of an alert bar and is as tall as the outer ring. It has no scale, only the mark of the own value. */
+.tape { position: absolute; top: 32px; width: 16px; height: 352px; background: var(--control); }
+.tape.l { left: 0; }
+.tape.r { right: 0; }
+.tape i { position: absolute; left: 0; right: 0; }
+.tape .proximate { background: var(--band-proximate); }
+.tape .advisory { background: var(--band-advisory); }
+.tape .alert { background: var(--band-alert); }
+.tape .mark { height: 4px; background: var(--label); box-shadow: 0 0 0 2px var(--bg); }
+/* The sheet of the bands: the half of each stage that differs, each with its name. */
+.bands-sheet { display: grid; grid-template-columns: repeat(7, 400px); gap: 16px; padding: 16px; width: 2928px; background: var(--bg-grouped); color: var(--label); }
+.bands-sheet figcaption { height: 80px; margin: 0; font-size: var(--t-text); font-family: var(--f-text); font-weight: 500; line-height: 1.3; color: var(--label-2); }
+.bands-sheet figcaption b { display: block; font-size: var(--t-title); font-family: var(--f-title); font-weight: 600; color: var(--label); }
+.bands-sheet .crop { width: 400px; height: 480px; overflow: hidden; }
+.bands-sheet .crop.right .stage { margin-left: -400px; }
+
+/* Touch zones. A zone is what the finger may hit. It lies inside the element it belongs to and moves with it. Blue takes a
+   tap, amber is dragged: a row that swipes, a sheet that scrolls. Hidden unless the address ends in &zones. */
+touch-zone { display: none; }
+.zones touch-zone { display: block; position: absolute; inset: 0; pointer-events: none; color: var(--zone-tap); background: color-mix(in srgb, currentColor var(--zone-fill), transparent); box-shadow: inset 0 0 0 2px currentColor; }
+.zones touch-zone.drag { color: var(--zone-drag); }
+/* The zone of a sheet that scrolls lies over its rows, with a faint fill so the rows keep their colour. */
+.zones .cols > touch-zone { z-index: 1; --zone-fill: 4%; }
+.zones :is(.half, .nav, .cell, .row, .row > div:first-child, .key, .seg span, .stepper .rbtn) { position: relative; }
+/* The header halves, the navigation bar, a row and an uncovered action are targets at their full height, the hairline below included. */
+.zones :is(.half, .nav, .cell, .row, .act) > touch-zone { bottom: auto; height: var(--touch); }
+/* A row of a group reaches the leading edge of the group. */
+.zones .cell > touch-zone { left: -16px; }
+/* What sits inside a row is a target as tall as the row. */
+.zones :is(.seg span, .stepper .rbtn, .row > div:first-child) > touch-zone { top: calc(50% - var(--touch) / 2); bottom: auto; height: var(--touch); }
+/* The bell of a muted row: the whole callsign cell. */
+.zones .row > div:first-child > touch-zone { left: -12px; }
+/* The stepper: minus and plus take the row up to the segments, 16 px before the minus and to the trailing edge. The segments are no target. */
+.zones .stepper .rbtn:first-child > touch-zone { left: -16px; right: -8px; }
+.zones .stepper .rbtn:last-child > touch-zone { left: -8px; right: -16px; }
+/* A radar button reaches the edges of the radar at its two outer sides and grows by --radar-grow at the inner ones. */
+.zones .radar > .rbtn > touch-zone { inset: calc(-1 * var(--radar-grow)); }
+.zones .radar > .rbtn.on > touch-zone { margin: -2px; }
+.zones .radar > .rbtn.zout > touch-zone { left: -24px; bottom: -8px; }
+.zones .radar > .rbtn.zin > touch-zone { right: calc(-24px - var(--hairline)); bottom: -8px; }
+.zones .radar > .rbtn.trk > touch-zone { right: calc(-24px - var(--hairline)); top: -8px; }
+</style>
+
+<h1>airgrep UI sketch, 800x480</h1>
+<p class="note">Static HTML sketch of the agreed design language. Not LVGL. Simulated data. The red bars blink together at 0.5 Hz.</p>
+
+<div id="screens"></div>
+
+<h2>Status icons and traffic symbols</h2>
+<div class="bezel"><div class="legend light" id="legend"></div></div>
+
+<script src="sym.js"></script>
+<script>
+'use strict';
+// The displays the sketch draws. A screen is laid out in points, 480 of them high, and a display draws a point with
+// scale pixels. index.html#display=rpi-1280x720-touch&shot=light,4 selects one, without a display it is the first.
+// fonts: where its font files lie, made by tabular.py there. The sketch and the display draw text from the same files.
+// stroke: the pixels of a radar stroke of 3 points, the tail and the way out. The display draws whole pixels: 4 for 4.5.
+// label: the pixels of a radar label, three tabular characters wide and one line high, from font_label_data.c of the display.
+const FONTS = '../../../firmware/components/display/ui/fonts/';
+const DISPLAYS = {
+	'800x480-touch': { width: 800, height: 480, scale: 1, fonts: FONTS, stroke: 3, label: [39, 25] },
+	'rpi-1280x720-touch': { width: 1280, height: 720, scale: 1.5, fonts: FONTS + 'rpi-1280x720-touch/', stroke: 4, label: [57, 38] },
+};
+// Point size and the weight each font file draws. A style asks for the weight of the design, 500 or 600, and CSS
+// takes the next heavier face of the family.
+const FONT_FILES = [[16, 650], [20, 550], [20, 650], [24, 650], [30, 550], [30, 650], [120, 650]];
+// &zones at the end of the address shows the touch zones.
+const ZONES = /[#&]zones$/.test(location.hash), ADDRESS = location.hash.replace(/[#&]zones$/, '');
+document.documentElement.classList.toggle('zones', ZONES);
+const [, DISPLAY_NAME = Object.keys(DISPLAYS)[0], FRAGMENT = ''] = ADDRESS.match(/^#display=([\w-]+)&?(.*)$/) || [, , ADDRESS.slice(1)];
+const DISPLAY = DISPLAYS[DISPLAY_NAME], HASH = '#' + FRAGMENT, STAGE_WIDTH = DISPLAY.width / DISPLAY.scale;
+// The table keeps its width on every display, the radar takes the rest. Ten keys of a keyboard and their gaps fill a row.
+const TABLE_WIDTH = 400, RADAR_WIDTH = STAGE_WIDTH - TABLE_WIDTH, EXTRA_WIDTH = STAGE_WIDTH - 800, KEY_WIDTH = (STAGE_WIDTH - 2 * 14 - 9 * 8) / 10;
+// The pixels of a length in points. Points as the nearest whole number of pixels of the display, and as the nearest even one.
+const inPixels = points => Math.round(points * DISPLAY.scale);
+const pixels = points => inPixels(points) / DISPLAY.scale, evenPixels = points => 2 * pixels(points / 2);
+// A hairline is one pixel of the display: this many points.
+const HAIRLINE = 1 / DISPLAY.scale;
+// The underline of an entry slot is 3 points. The room below the digit keeps the digit on whole pixels.
+const slotLine = Math.round(3 * DISPLAY.scale), slotPad = (slotLine + (Math.round((48 - 30) * DISPLAY.scale) - slotLine) % 2) / DISPLAY.scale;
+document.head.insertAdjacentHTML('beforeend', '<style>' +
+	FONT_FILES.map(([size, weight]) => `@font-face { font-family: "airgrep ${size}"; font-weight: ${weight}; src: url("${DISPLAY.fonts}InterTabular-${size}-${weight}.ttf"); }`).join('\n') +
+	`:root { --track: ${1 / DISPLAY.scale}px; --radar-stroke: ${DISPLAY.stroke / DISPLAY.scale}px; --p1: ${pixels(1)}px; --p3: ${pixels(3)}px; --p5: ${pixels(5)}px; --p9: ${pixels(9)}px; --nub: ${evenPixels(6)}px; --slot-pad: ${slotPad}px; }</style>`);
+// What another display than the first changes: the width of the stage, the pixels of a point, and a hairline of one pixel.
+if (DISPLAY !== Object.values(DISPLAYS)[0]) document.head.insertAdjacentHTML('beforeend', `<style>
+:root { --hairline: ${HAIRLINE}px; }
+.stage { width: ${STAGE_WIDTH}px; }
+body.shot, .bezel .stage { zoom: ${DISPLAY.scale}; }
+.radar { width: calc(${RADAR_WIDTH}px - var(--hairline)); }
+.kbd .key { width: ${KEY_WIDTH}px; }
+.pad { justify-content: center; }
+.pad .keys { flex: none; grid-template-columns: repeat(3, ${Math.floor((STAGE_WIDTH - 80) / 6 * DISPLAY.scale) / DISPLAY.scale}px); }
+.kbd .key.save { width: ${2 * KEY_WIDTH + 8}px; }
+.charger .body { left: ${152 + EXTRA_WIDTH / 2}px; }
+.bands-sheet { grid-template-columns: repeat(7, ${RADAR_WIDTH}px); width: ${7 * RADAR_WIDTH + 6 * 16 + 2 * 16}px; }
+.bands-sheet .crop { width: ${RADAR_WIDTH}px; }
+.bands-sheet .crop.right { width: ${STAGE_WIDTH / 2}px; }
+.bands-sheet .crop.right .stage { margin-left: ${-STAGE_WIDTH / 2}px; }
+</style>`);
+// The touch zone of the element it is written into. drag: a row that swipes or a sheet that scrolls, a tap without it.
+const touchZone = (kind = '') => `<touch-zone class="${kind}"></touch-zone>`;
+// A symbol is the bitmap of its display, drawn pixel for pixel: firmware/tools/symbols/symbols.py makes it, the display
+// draws the same one. name: its name there. A slashed symbol is larger than its plain twin. It lies around the room of
+// the twin, so nothing beside it moves.
+const symSize = (name, grow = 0) => { const { box, grown } = SYM[DISPLAY_NAME][name];
+	return `width:${(box[0] - 2 * grow * grown[0]) / DISPLAY.scale}px;height:${(box[1] - 2 * grow * grown[1]) / DISPLAY.scale}px`; };
+function sym(name, cls = '') {
+	const { src, grown: [x, y] } = SYM[DISPLAY_NAME][name], picture = `--s:url('${src}');${symSize(name)}`;
+	return x || y ? `<i class="room ${cls}" style="${symSize(name, 1)}"><i class="sym" data-sym="${name}" style="${picture};left:${-x / DISPLAY.scale}px;top:${-y / DISPLAY.scale}px"></i></i>`
+		: `<i class="sym ${cls}" data-sym="${name}" style="${picture}"></i>`;
+}
+
+// Silhouettes point up, so rotation is track.
+const SHAPES = {
+	// plane and jet are the paths of ../logos/plane-cessna.svg and ../logos/plane-airliner.svg.
+	plane: '<g transform="scale(.2) translate(-50 -47)"><path d="M50.2,14q1,0,1.15.99l.45,4.01,1.52.25q1.48.25,1.54,1.75l.37,10q.07,2,2.07,2.03l16.7.27,19.01,1.5q2.49.2,2.49,2.7v3q0,2.5-2.47,2.9l-15.08,2.46q-3.95.64-7.95.64h-12.5q-2,0-2.3,1.98l-2.7,17.54q-.3,1.98,1.61,2.57l7,2.17q2.39.74,2.39,3.24v2q0,2.5-2.48,2.81l-8.74,1.09q-.78.1-1.53.35l-.75.25-.75-.25q-.75-.25-1.53-.35l-8.74-1.09q-2.48-.31-2.48-2.81v-2q0-2.5,2.39-3.24l7-2.17q1.91-.59,1.61-2.57l-2.7-17.54q-.3-1.98-2.3-1.98h-12.5q-4,0-7.95-.64l-15.08-2.46q-2.47-.4-2.47-2.9v-3q0-2.5,2.49-2.7l19.01-1.5,16.7-.27q2-.03,2.07-2.03l.37-10q.06-1.5,1.54-1.75l1.52-.25.45-4.01q.15-.99,1.15-.99H50.2Z"/><path d="M42.5,14.84h15c.83,0,1.5.67,1.5,1.5h0c0,.83-.67,1.5-1.5,1.5h-15c-.83,0-1.5-.67-1.5-1.5h0C41,15.51,41.67,14.84,42.5,14.84Z"/></g>',
+	jet: '<g transform="scale(.2) translate(-50 -50)"><path d="M50.00,5.00 Q52,5 53.01,6.73 L53.75,8.00 Q55.5,11 55.50,14.47 L55.50,31.00 Q55.5,34 57.99,35.68 L91.51,58.32 Q94,60 94.00,63.00 L94.00,64.00 Q94,67 91.06,66.39 L58.44,59.61 Q55.5,59 55.50,62.00 L55.50,75.00 Q55.5,78 57.97,79.70 L67.94,86.58 Q70,88 70.00,90.50 L70.00,90.50 Q70,93 67.53,92.61 L55.98,90.81 Q54,90.5 53.19,92.33 L52.81,93.17 Q52,95 50.00,95.00 L50.00,95.00 Q48,95 47.19,93.17 L46.81,92.33 Q46,90.5 44.02,90.81 L32.47,92.61 Q30,93 30.00,90.50 L30.00,90.50 Q30,88 32.06,86.58 L42.03,79.70 Q44.5,78 44.50,75.00 L44.50,62.00 Q44.5,59 41.56,59.61 L8.94,66.39 Q6,67 6.00,64.00 L6.00,63.00 Q6,60 8.49,58.32 L42.01,35.68 Q44.5,34 44.50,31.00 L44.50,14.47 Q44.5,11 46.25,8.00 L46.99,6.73 Q48,5 50.00,5.00 Z"/></g>',
+	// The path of firmware/components/display/ui/images/traffic/glider.svg.
+	glider: '<g transform="scale(.2778) translate(-50 -50)"><path d="M50,28 C52.1,28 54.2,33.5 54.2,39 C54.2,42.3 53.6,44.2 53.6,44.2 C53.6,45.2 54.1,45.6 55,45.6 L94,45.6 L94.5,45.6 C95.8,45.6 96.5,46.4 96.5,47.4 C96.5,48.4 95.7,49.2 94.5,49.2 L54.3,54.2 C53.3,54.2 52.9,54.6 52.8,55.6 L51.2,74.4 C51.2,75.1 51.6,75.4 52.4,75.4 L57.2,76.4 C58.2,76.4 59,77.4 59,78.2 C59,79.2 58.2,80 57.2,80 L51.8,80 C50.8,80 50.8,81.6 50,81.6 C49.2,81.6 49.2,80 48.2,80 L42.8,80 C41.8,80 41,79.2 41,78.2 C41,77.4 41.8,76.4 42.8,76.4 L47.6,75.4 C48.4,75.4 48.8,75.1 48.8,74.4 L47.2,55.6 C47.1,54.6 46.7,54.2 45.7,54.2 L5.5,49.2 C4.3,49.2 3.5,48.4 3.5,47.4 C3.5,46.4 4.2,45.6 5.5,45.6 L6,45.6 L45,45.6 C45.9,45.6 46.4,45.2 46.4,44.2 C46.4,44.2 45.8,42.3 45.8,39 C45.8,33.5 47.9,28 50,28Z"/></g>',
+	heli: '<ellipse cx="0" cy="-1" rx="3.4" ry="5"/><rect x="-.9" y="3" width="1.8" height="7"/><rect x="-3" y="8.6" width="6" height="1.6"/><path d="M-9,-8 L9,6 M9,-8 L-9,6" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" fill="none"/>',
+	balloon: '<path d="M0,-10 C6,-10 8,-5 8,-2 C8,2 4,5 2,7 L-2,7 C-4,5 -8,2 -8,-2 C-8,-5 -6,-10 0,-10 Z"/><rect x="-2" y="8" width="4" height="3"/>',
+	unknown: '<path d="M0,-8 L8,0 L0,8 L-8,0 Z"/>',
+	// The simple symbol style. simple is the path of firmware/components/display/ui/images/traffic/simple.svg, the dart of the BRG column.
+	simple: '<path transform="scale(.6667)" d="M0,-12 L8,10 L0,5 L-8,10 Z"/>',
+	// paper is the path of ../logos/plane-paper.svg as images/traffic/paper_plane.svg scales it: the own ship of the simple style.
+	paper: '<g transform="scale(.2111) translate(-50 -50)"><path d="M50,9.69 L14.64,90.31 L50,74.75 L85.36,90.31 Z M50,74.75 V9.69" fill="none" stroke="currentColor" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/></g>',
+};
+const shape = (kind, rot, scale) => `<g transform="rotate(${rot}) scale(${scale})" fill="currentColor">${SHAPES[kind]}</g>`;
+const TREND_SIZE = 10;
+const trendPath = (vs, x, y, width, height) =>
+	`<path fill="currentColor" transform="translate(${x} ${y}) scale(${width / 12} ${(vs > 0 ? height : -height) / 12})"
+		d="M-1.48,-5.09 A1.65,1.65 0 0 1 1.48,-5.09 L5.83,3.61 A1.65,1.65 0 0 1 4.35,6 H-4.35 A1.65,1.65 0 0 1 -5.83,3.61 Z"/>`;
+const tri = (vs, size = 14) => vs === 0 ? '' :
+	`<svg width="${size}" height="${size}" viewBox="0 0 14 14">${trendPath(vs, 7, 7, TREND_SIZE, TREND_SIZE)}</svg>`;
+const fmtAlt = a => (a < 0 ? '−' : '+') + String(Math.abs(a)).padStart(2, '0');
+
+const TRAFFIC = [
+	{ cs: 'N172SP', hex: 'A1B2C3', src: 'ADS-B', kind: 'plane', brg: 300, nm: 2.6, alt: 2, vs: -1, trk: 120, kt: 100 },
+	{ cs: 'D-EFGH', hex: 'DDE4A1', src: 'FLARM', kind: 'glider', brg: 40, nm: 1.4, alt: 3, vs: 1, trk: 200, kt: 70, turn: 4 },
+	{ cs: 'D-KXYZ', hex: 'DD9F31', src: 'FLARM', kind: 'glider', brg: 250, nm: 2.1, alt: -6, vs: -1, trk: 30, kt: 60 },
+	{ cs: '', hex: '2A7B9C', src: 'TIS-B', kind: 'unknown', brg: 205, nm: 2.9, alt: -2, vs: 0, trk: 0 },
+	{ cs: 'D-HXAB', hex: '3D5E12', src: 'ADS-B', kind: 'heli', brg: 110, nm: 3.2, alt: -15, vs: 0, trk: 280, kt: 90 },
+	{ cs: 'RYR82QV', hex: '4CA7E3', src: 'ADS-B', kind: 'jet', brg: 345, nm: 3.6, alt: 25, vs: 1, trk: 230, kt: 250 },
+	{ cs: 'D-OBAL', hex: 'DD0F3B', src: 'FLARM', kind: 'balloon', brg: 150, nm: 3.4, alt: 8, vs: 0, trk: 0 },
+	{ cs: 'DLH4YK', hex: '3C6589', src: 'ADS-B', kind: 'jet', brg: 80, nm: 5.2, alt: 24, vs: -1, trk: 250, kt: 280 },
+	{ cs: 'D-MAXI', hex: '3FE2B0', src: 'ADS-B', kind: 'plane', brg: 190, nm: 6.0, alt: 11, vs: 0, trk: 10, kt: 110 },
+	{ cs: 'D-1234', hex: 'DDA311', src: 'FLARM', kind: 'glider', brg: 275, nm: 7.4, alt: -4, vs: 1, trk: 90, kt: 55 },
+	{ cs: 'D-EABC', hex: '3D2A7F', src: 'ADS-B', kind: 'plane', brg: 0, nm: 0, alt: 0, vs: 0, trk: 0, only: 'ownship' },
+	// A full radar: with these the busy scene holds 32 Targets. Their values come from their place in the list, not from a random number.
+	...Array.from({ length: 22 }, (_, i) => ({
+		cs: 'D-E' + String.fromCharCode(65 + i % 26, 65 + i * 7 % 26, 65 + i * 11 % 26), hex: (0x3D1000 + i * 0x1A7).toString(16).toUpperCase(),
+		src: i % 3 ? 'ADS-B' : 'FLARM', kind: ['plane', 'glider', 'jet', 'plane', 'heli'][i % 5], brg: (i * 47 + 20) % 360, nm: 3 + 13.5 * Math.sqrt(i * 5.3 % 12 / 12),
+		alt: i * 7 % 40 - 12, vs: [0, 1, -1][i % 3], trk: i * 83 % 360, kt: [100, 60, 260, 120, 90][i % 5], only: 'busy' })),
+];
+const SCENARIOS = {
+	normal: {},
+	advisory: { 'D-EFGH': { lvl: 'advisory', trk: 326, turn: 0, within: 33 } },
+	ownship: {},
+	busy: {},
+	// Levels, seconds and Bands are what the conflict engine says for each scene: firmware/utility/build/engine-states.
+	// Two Targets outside well clear that close in, a warning each, and a glider half a minute behind them.
+	alert: { 'N172SP': { lvl: 'alert', nm: 1.5, brg: 315, trk: 60, within: 12 }, 'D-EFGH': { lvl: 'alert', nm: 1.8, alt: 1, trk: 276, turn: 0, within: 14 },
+		'D-KXYZ': { lvl: 'advisory', brg: 330, nm: 2.8, alt: -3, vs: 0, trk: 110, kt: 70, within: 33 } },
+	// Inside well clear, 0.66 NM and 450 ft. 0 s: well clear is lost.
+	recovery: { 'N172SP': { lvl: 'alert', nm: 0.6, brg: 315, within: 0 }, 'D-EFGH': { lvl: 'alert', nm: 0.9, alt: 1, within: 0 } },
+	// Conflicts inside and beyond the outer ring, at 2 NM. within: seconds to the conflict.
+	// D-HXAB hovers ahead, close to the own altitude: the own ship reaches it in two minutes, which is no alert yet.
+	conflict: { 'N172SP': { lvl: 'alert', nm: 1.7, brg: 315, alt: 4, vs: 0, trk: 60, within: 21 }, 'D-KXYZ': { lvl: 'advisory', brg: 330, nm: 2.6, alt: -3, vs: 0, trk: 110, kt: 70, within: 28 },
+		'D-HXAB': { brg: 0, alt: -3, kt: 0 }, 'D-OBAL': { brg: 180, nm: 3.0 } },
+	// At 2 NM, a Target beyond the ring that flies to where the own ship will be in a minute and a half.
+	beyond: { 'N172SP': { trk: 60 } },
+};
+const RANK = { alert: 0, advisory: 1, proximate: 2, other: 2 };
+// The Altitude of FILTER is the vertical distance to the own ship: a Target further above or below is not shown at all.
+// One of unknown altitude shows. alt is in hundreds of feet.
+const ALTITUDE_FT = 3000;
+// sorted: by attention level, then by distance. Without it the Targets keep the order of their reports.
+function traffic(scenario, muted = [], sorted = true) {
+	const list = TRAFFIC.filter(t => !t.only || t.only === scenario).map(t => {
+		const m = Object.assign({}, t, SCENARIOS[scenario][t.cs]);
+		m.muted = muted.includes(m.cs);
+		// The level is what the conflict engine says: none, a preventive alert (proximate), a corrective one (advisory), a warning (alert).
+		m.lvl = m.muted ? 'other' : m.lvl || 'other';
+		return m;
+	// The filter clears the display and hides no danger: a Target in conflict shows whatever its altitude.
+	}).filter(t => t.lvl !== 'other' || t.alt === undefined || !ALTITUDE_FT || Math.abs(t.alt) * 100 <= ALTITUDE_FT);
+	return sorted ? list.sort((a, b) => RANK[a.lvl] - RANK[b.lvl] || a.nm - b.nm) : list;
+}
+
+// The health check: what keeps the device from working as it should, in the order the HEALTH section lists it.
+// With a failure the device cannot do its job, with a caution it works with a limit. The names are those of the simulator.
+const CAUSES = [
+	['i2c', 'fail', 'I2C', 'Unresponsive'],
+	['adsbee', 'fail', 'ADSBee', 'Unresponsive'],
+	['gps-receiver', 'fail', 'GPS receiver', 'Unresponsive'],
+	['antenna-short', 'fail', 'GPS antenna', 'Short'],
+	['charger-overvoltage', 'fail', 'Charger', 'Overvoltage'],
+	['charger-overheated', 'fail', 'Charger', 'Overheated'],
+	['battery-overheated', 'fail', 'Battery', 'Overheated'],
+	['antenna-open', 'caution', 'GPS antenna', 'Disconnected'],
+	['backup-battery', 'caution', 'GPS receiver', 'Backup battery'],
+	['barometer', 'caution', 'Barometer', 'Unresponsive'],
+	['battery-gauge', 'caution', 'Battery', 'Unresponsive'],
+	['usb-c', 'caution', 'USB-C', 'Unresponsive'],
+	['battery-low', 'caution', 'Battery', 'Low'],
+	['battery-cold', 'caution', 'Battery', 'Too cold'],
+	['memory', 'caution', 'Memory', 'OOM'],
+	// Its state is the load of the busiest core.
+	['cpu', 'caution', 'CPU', ''],
+].map(([name, level, label, state]) => ({ name, level, label, state }));
+const active = causes => CAUSES.filter(cause => causes.includes(cause.name));
+// The dot of the header. A missing fix is no cause, the GPS symbol says it.
+const level = causes => active(causes).some(cause => cause.level === 'fail') ? 'fail' : causes.length ? 'caution' : 'ok';
+// The antenna is a cause by itself.
+const withAntenna = (causes, antenna) => causes.concat({ short: 'antenna-short', disconnected: 'antenna-open' }[antenna] || []);
+// The GPS data comes from the receiver through the ADSBee. Without one of them there is no fix, no satellite and no news of the antenna.
+const noReceiver = causes => causes.includes('adsbee') || causes.includes('gps-receiver');
+
+// The German texts. A text that is missing here reads the same in both languages.
+const DE = {
+	'TIME ZONE': 'ZEITZONE', 'Automatic': 'Automatisch', 'Time zone': 'Zeitzone', 'Satellites': 'Satelliten', 'Antenna': 'Antenne',
+	'Unknown': 'Unbekannt', 'Active, OK': 'Aktiv, OK', 'Short': 'Kurzschluss', 'Disconnected': 'Getrennt',
+	'HEALTH': 'ZUSTAND', 'DISPLAY': 'ANZEIGE', 'Theme': 'Design', 'Brightness': 'Helligkeit', 'Auto brightness': 'Auto-Helligkeit', 'Light': 'Hell', 'Dark': 'Dunkel',
+	'Track history': 'Flugstrecke', 'Symbols': 'Symbole', 'Planes': 'Flugzeuge', 'Simple': 'Einfach', 'OWNSHIP': 'EIGENES FLUGZEUG', 'Callsign': 'Rufzeichen', 'ICAO address': 'ICAO-Adresse',
+	'Device ID': 'Geräte-ID', 'Licenses': 'Lizenzen',
+	'GPS receiver': 'GPS-Empfänger', 'GPS antenna': 'GPS-Antenne', 'Charger': 'Ladegerät', 'Battery': 'Akku', 'Memory': 'Speicher',
+	'Unresponsive': 'Kein Signal', 'Overvoltage': 'Überspannung', 'Overheated': 'Überhitzt', 'Backup battery': 'Batterie',
+	'Low': 'Schwach', 'Too cold': 'Zu kalt',
+	'Altitude': 'Vertikal', '0 ft shows traffic at every altitude.': '0 ft zeigt Verkehr in jeder Höhe.', 'BEYOND': 'ÜBER',
+};
+
+const ANTENNA_FAULT = 'gps_antenna';
+const GPS = {
+	fix3d: ['gps_3d', 'ok'],
+	fix2d: ['gps_2d', 'caution'],
+	search: ['gps_search', 'caution pulse'],
+	antennaShort: [ANTENNA_FAULT, 'fail'],
+	// Yellow: the receiver sometimes needs a while to detect its antenna.
+	antennaOpen: [ANTENNA_FAULT, 'caution'],
+	module: ['gps_fault', 'fail'],
+};
+// A cause of the GPS takes the place of the fix, the gravest first.
+const gpsState = (fix, causes) => noReceiver(causes) ? 'module' : causes.includes('antenna-short') ? 'antennaShort'
+	: causes.includes('antenna-open') ? 'antennaOpen' : fix;
+// The battery of the header: discharging, charging with a bolt, or absent, struck through and without a percentage.
+function battery(state = 'discharging', percent = 78) {
+	if (state === 'absent') return '<span class="batt"><span class="shell absent"></span></span>';
+	const bolt = state === 'charging' ? sym('bolt_cut', 'bolt cut') + sym('bolt', 'bolt') : '';
+	return `<span class="batt"><span>${percent} %</span><span class="shell"><div class="fill ${percent < 20 ? 'low' : ''}" style="width:${pixels(percent * .32)}px"></div>${bolt}</span></span>`;
+}
+// The same moment in each sample zone: the time of day and the short name the header shows.
+const CLOCK = { 'Etc/UTC': ['14:32', 'UTC'], 'Europe/Berlin': ['15:32', 'CET'] };
+function header({ fix = 'fix3d', causes = [], wifiOn = true, muted = false, batteryState = 'discharging', percent = 78, zone = fix === 'fix3d' || fix === 'fix2d' ? 'Europe/Berlin' : 'Etc/UTC' } = {}) {
+	const [icon, cls] = GPS[gpsState(fix, causes)];
+	const [time, name] = CLOCK[zone];
+	return `<div class="hdr">
+		<div class="half"><span class="time">${time}</span><span class="zone">${name}</span><span class="dot ${level(causes)}"></span>
+			<span class="gps">${sym(icon, cls)}</span>${touchZone()}</div>
+		<div class="half r">${sym(muted ? 'speaker_off' : 'speaker', 'spk')}${sym(wifiOn ? 'wifi' : 'wifi_off', 'wifi')}
+			${battery(batteryState, percent)}${touchZone()}</div>
+	</div>`;
+}
+
+// The outer ring is 176 px from the own ship at every range. The inner ring is half the range.
+const CX = RADAR_WIDTH / 2, CY = 208, RING = 176, RANGES = [2, 4, 8, 16, 32];
+// The zone of a radar button grows at its two inner sides by up to 16 px, as long as its corner stays off the inside of the outer ring.
+const RADAR_GROW = [...Array(17).keys()].reverse().find(grow => Math.hypot(CX - HAIRLINE - 24 - 64 - grow, CY - 8 - 64 - grow) >= RING - 1) ?? 0;
+document.documentElement.style.setProperty('--radar-grow', RADAR_GROW + 'px');
+// A point on the radar: degrees clockwise from the track, pixels from the own ship.
+const polar = (deg, r) => `${(CX + r * Math.sin(deg * Math.PI / 180)).toFixed(1)},${(CY - r * Math.cos(deg * Math.PI / 180)).toFixed(1)}`;
+// The width of a ring label: "NM", the space and tabular digits in t-small.
+const ringLabelWidth = nm => 31 + 10.4 * String(nm).length;
+// The inner ring is dashed, about 8 px on and 8 px off. It is open behind its label, 5 px wider than the label on each side,
+// and starts and ends on a dash, so no dash is cut by the label.
+const RING_DASH = 8, RING_LABEL_PAD = 5;
+function innerRing(r, nm) {
+	const open = ringLabelWidth(nm) / 2 + RING_LABEL_PAD, deg = open / r * 180 / Math.PI, length = 2 * Math.PI * r - 2 * open;
+	const dash = length / (2 * Math.round((length / RING_DASH + 1) / 2) - 1);
+	return `<path class="ring" stroke-dasharray="${dash.toFixed(3)}" d="M${polar(180 + deg, r)} A${r},${r} 0 1 1 ${polar(180 - deg, r)}"/>`;
+}
+// From DO-365B, as the conflict engine holds them: how far ahead it looks in seconds, and how close is too close.
+const HORIZON_S = 180, WELL_CLEAR_NM = 0.66, WELL_CLEAR_FT = 450, OWN_KT = 100;
+// The sketch has no conflict engine. What stands in for it on the ring: a Target with a speed is marked when its straight course
+// and that of the own ship bring the two within well clear inside the horizon, level as they are. One without a speed is one the
+// engine cannot judge: it is marked when the own ship could come that close to it, were it to stand still.
+function marked(t) {
+	const level = t.alt === undefined || Math.abs(t.alt) * 100 <= WELL_CLEAR_FT, hours = HORIZON_S / 3600;
+	if (t.kt === undefined) return level && t.nm <= OWN_KT * hours + WELL_CLEAR_NM;
+	const rad = Math.PI / 180, right = t.nm * Math.sin(t.brg * rad), ahead = t.nm * Math.cos(t.brg * rad);
+	const closingRight = t.kt * Math.sin(t.trk * rad), closingAhead = t.kt * Math.cos(t.trk * rad) - OWN_KT;
+	const speed = closingRight ** 2 + closingAhead ** 2;
+	const at = speed ? Math.min(Math.max(-(right * closingRight + ahead * closingAhead) / speed, 0), hours) : 0;
+	return level && Math.hypot(right + closingRight * at, ahead + closingAhead * at) <= WELL_CLEAR_NM;
+}
+// Every marked Target beyond the ring lights 20 degrees around its bearing. Sectors that overlap or lie less than 15 degrees apart
+// are one section: an arc of 6 px on the outer ring with a tick of 14 px at each end.
+const SECTOR = 20, SECTOR_JOIN = 15, SECTION_TICK = 14;
+function sections(beyond) {
+	const all = beyond.map(t => [t.brg - SECTOR / 2, t.brg + SECTOR / 2]).sort((a, b) => a[0] - b[0]), merged = [];
+	for (const [from, to] of all) {
+		const last = merged.at(-1);
+		if (last && from - last[1] < SECTOR_JOIN) last[1] = Math.max(last[1], to); else merged.push([from, to]);
+	}
+	// The last section may reach the first across the track.
+	if (merged.length > 1 && merged[0][0] + 360 - merged.at(-1)[1] < SECTOR_JOIN) merged.at(-1)[1] = merged.shift()[1] + 360;
+	return merged.length === 1 && merged[0][1] - merged[0][0] >= 360 - SECTOR_JOIN ? [[0, 360]] : merged;
+}
+// The label of the outer ring sits at the bottom. An arc stops at it and goes on behind it, and a tick that falls into it is left out.
+// lvl: advisory or alert for the sections of traffic in conflict, which take that colour.
+function sectionMarks(beyond, range, lvl = '') {
+	const label = (ringLabelWidth(range) / 2 + 1) / RING * 180 / Math.PI, hidden = deg => Math.abs((deg % 360 + 360) % 360 - 180) < label;
+	const arc = (from, to) => to <= from ? '' : `<path class="section ${lvl}" d="M${polar(from, RING)} A${RING},${RING} 0 ${to - from > 180 ? 1 : 0} 1 ${polar(to - .01, RING)}"/>`;
+	const tick = deg => hidden(deg) ? '' : `<path class="section-tick ${lvl}" d="M${polar(deg, RING - SECTION_TICK / 2)} L${polar(deg, RING + SECTION_TICK / 2)}"/>`;
+	return sections(beyond).map(([from, to]) => {
+		let s = '', start = from;
+		for (const at of [-180, 180, 540]) if (at + label > start && at - label < to) { s += arc(start, at - label); start = at + label; }
+		s += arc(start, to);
+		return s + (to - from < 360 ? tick(from) + tick(to) : '');
+	}).join('');
+}
+// The tail takes what it needs of 60 s of past and ends where it is three unknown-traffic diamonds long.
+// It fades in five steps over its drawn length, newest first.
+const TAIL_PAST_S = 60, TAIL_MAX = 72, TAIL_OPACITY = [1, .8, .6, .4, .2];
+// Dots predict 30 s, one every 6 s. The first and the last come first, the ones between fill in where they fit: all with this
+// many pixels from one to the next, then the first, the middle and the last, then the first and the last, then the last alone.
+const DOT_STEP_S = 6, DOT_STEP_ALL = 12, DOT_STEP_SOME = 6, DOT_STEP_ENDS = 3;
+// The dots begin at the nose of the symbol: from the nose to the first dot is as far as from dot to dot.
+const TRACK_NOSE = 16;
+// No dot is nearer to the middle of its symbol than this, in a straight line. A dot that a turn leads back inside is left out.
+// If none is left, one dot is at this distance: on the path where it gets that far, else straight ahead.
+const TRACK_CLEAR = 20;
+// Below this speed a Target counts as not moving and gets no dot.
+const DOT_MIN_KT = 5;
+// Where a Target is s seconds from now, in pixels from where it is now. It keeps its speed and its rate of turn.
+function trackPoint(t, px, s) {
+	const v = t.kt / 3600 * px, heading = t.trk * Math.PI / 180, turn = (t.turn || 0) * Math.PI / 180;
+	if (!turn) return [v * s * Math.sin(heading), -v * s * Math.cos(heading)];
+	return [v / turn * (Math.cos(heading) - Math.cos(heading + turn * s)), -v / turn * (Math.sin(heading + turn * s) - Math.sin(heading))];
+}
+// The dots of one Target, in pixels from its symbol. fixed: all fell inside the clearance, so the one dot at that distance stands for them.
+function trackDots(t, px) {
+	const v = t.kt / 3600 * px, stepPx = v * DOT_STEP_S;
+	const dots = t.kt < DOT_MIN_KT ? [] : (stepPx >= DOT_STEP_ALL ? [1, 2, 3, 4, 5] : stepPx >= DOT_STEP_SOME ? [1, 3, 5] : stepPx >= DOT_STEP_ENDS ? [1, 5] : [5])
+		.map(nth => trackPoint(t, px, Math.max(clearAlong(t, px), TRACK_NOSE + nth * stepPx) / v)).filter(([x, y]) => Math.hypot(x, y) >= TRACK_CLEAR - .01);
+	const fixed = !dots.length && t.kt >= DOT_MIN_KT;
+	if (fixed) dots.push(fixedDot(t, px));
+	return { dots, fixed };
+}
+// The tail and the dots of one Target: 3 px in traffic-other, 6 px in the colour of the Target.
+function track(t, px) {
+	const v = t.kt / 3600 * px, length = Math.min(TAIL_PAST_S * v, TAIL_MAX), past = length / v;
+	let s = '';
+	TAIL_OPACITY.forEach((opacity, step) => {
+		const points = Array.from({ length: 13 }, (_, i) => trackPoint(t, px, -(step + i / 12) * past / TAIL_OPACITY.length).map(n => n.toFixed(1)).join(','));
+		s += `<polyline class="tail" points="${points.join(' ')}" stroke="var(--traffic-other)" stroke-width="${DISPLAY.stroke / DISPLAY.scale}" opacity="${opacity}"/>`;
+	});
+	const { dots, fixed } = trackDots(t, px);
+	for (const [x, y] of dots) s += `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="3" fill="currentColor"/>`;
+	return { svg: s, length, dots: dots.length, fixed };
+}
+// How far along its path a Target is the clearance away. A turn bends the path, so there it is further along. A turn too tight
+// to ever get that far has no such place.
+function clearAlong(t, px) {
+	const turn = Math.abs(t.turn || 0) * Math.PI / 180, diameter = 2 * t.kt / 3600 * px / turn;
+	return !turn ? TRACK_CLEAR : diameter >= TRACK_CLEAR ? diameter * Math.asin(TRACK_CLEAR / diameter) : Infinity;
+}
+// The one dot of a Target none of whose dots is clear: at the clearance, on the path where it gets that far, else straight ahead.
+function fixedDot(t, px) {
+	const heading = t.trk * Math.PI / 180, along = clearAlong(t, px);
+	return isFinite(along) ? trackPoint(t, px, along / (t.kt / 3600 * px)) : [TRACK_CLEAR * Math.sin(heading), -TRACK_CLEAR * Math.cos(heading)];
+}
+// The track rule sheet: every kind of Target at every range, flying east. The 2 NM column is wider, so the dots of a fast Target fit.
+const RULE_TARGETS = [
+	['Glider<br>60 kt', { kind: 'glider', kt: 60 }], ['Light aircraft<br>100 kt', { kind: 'plane', kt: 100 }], ['Airliner<br>250 kt', { kind: 'jet', kt: 250 }],
+	['Light aircraft<br>100 kt, 6 °/s turn', { kind: 'plane', kt: 100, turn: 6 }],
+	['Helicopter<br>15 kt', { kind: 'heli', kt: 15 }], ['Helicopter<br>60 kt', { kind: 'heli', kt: 60 }], ['Airliner<br>450 kt', { kind: 'jet', kt: 450 }],
+];
+function trackRule() {
+	const width = range => range === 2 ? 432 : 284;
+	return `<div class="rule" style="grid-template-columns:200px ${RANGES.map(range => width(range) + 'px').join(' ')}">
+		<h4>Track rule: tail cut at 72 px of 60 s, dots from the nose in even steps, the first and the last first, none nearer than 20 px</h4><div></div>` +
+		RANGES.map(range => `<div class="col-head">${range} NM</div>`).join('') +
+		RULE_TARGETS.map(([name, target]) => `<div class="row-head">${name}</div>` + RANGES.map(range => {
+			const t = { trk: 90, ...target }, drawn = track(t, RING / range);
+			return `<div class="cell-track"><svg width="${width(range)}" height="84" viewBox="-84 -42 ${width(range)} 84"><g class="tgt proximate">${drawn.svg}${shape(t.kind, t.trk, 1.5)}</g></svg>
+				<div>tail ${Math.round(drawn.length)} px, ${drawn.dots} ${drawn.dots === 1 ? 'dot' : 'dots'}${drawn.fixed ? ' (fixed)' : ''}</div></div>`;
+		}).join('')).join('') + `</div>`;
+}
+
+// The label of a Target: three tabular characters in t-text, and behind them the triangle for climb or descent.
+// The display places a label in its pixels, so everything here is pixels of the display. The baseline of the digits lies
+// 6 points below the middle of their line.
+const [LABEL_WIDTH, LABEL_HEIGHT] = DISPLAY.label, LABEL_BASELINE = inPixels(6) + (LABEL_HEIGHT >> 1);
+const TREND_GAP = inPixels(6), TREND_SLOT_WIDTH = inPixels(18);
+// From the middle of a symbol to the near edge of a label beside, below or above it, and to its near corner at a corner.
+const LABEL_GAP = inPixels(20), LABEL_CORNER_GAP = inPixels(14);
+// Right, left, below, above, then the corners. Further right of the own ship than LABEL_FLIP, left and right change places.
+const LABEL_SIDES = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]], LABEL_FLIP = inPixels(100);
+// A label over another label, a symbol, a dot, a ring label or the edge cannot be read. One over a ring can, so two rings weigh less.
+// What a label keeps off is 3 points from it, and a dot reaches 3 points. Where that is half a pixel the dot takes the half.
+const COVERS = 8, CROSSES_RING = 3, LABEL_PAD = Math.floor(3 * DISPLAY.scale), RING_REACH = inPixels(6), SYMBOL_REACH = inPixels(16), DOT_REACH = inPixels(3);
+const box = (x1, y1, width, height) => ({ x1, y1, x2: x1 + width - 1, y2: y1 + height - 1 });
+const around = ([x, y], reach) => ({ x1: x - reach, y1: y - reach, x2: x + reach, y2: y + reach });
+const overlap = (a, b) => a.x1 <= b.x2 && b.x1 <= a.x2 && a.y1 <= b.y2 && b.y1 <= a.y2;
+// The ring runs through the box when its nearest point lies within the ring and its farthest corner beyond.
+function crossesRing(b, [x, y], r) {
+	const near = Math.hypot(Math.min(Math.max(x, b.x1), b.x2) - x, Math.min(Math.max(y, b.y1), b.y2) - y);
+	const far = Math.hypot(Math.max(Math.abs(b.x1 - x), Math.abs(b.x2 - x)), Math.max(Math.abs(b.y1 - y), Math.abs(b.y2 - y)));
+	return near <= r + RING_REACH && far >= Math.max(r - RING_REACH, 0);
+}
+// Every label takes the first of its eight places that covers the least. The first Target of the list chooses first.
+// symbols: the middle of each symbol, widths: of each label, dots: the middle of every dot, range: of the radar in NM.
+function placeLabels(symbols, widths, dots, range) {
+	const own = [inPixels(CX), inPixels(CY)], [cx, cy] = own, ring = inPixels(RING), line = inPixels(20);
+	const ringLabels = [range / 2, range].map(nm => { const width = inPixels(ringLabelWidth(nm)); return box(cx - (width >> 1), cy + ring * nm / range - (line >> 1), width, line); });
+	const kept = [around(own, SYMBOL_REACH), ...ringLabels, ...dots.map(dot => around(dot, DOT_REACH))], labels = [];
+	symbols.forEach(([x, y], index) => {
+		const mirror = x > cx + LABEL_FLIP ? -1 : 1;
+		let least = Infinity;
+		for (const [across, down] of LABEL_SIDES) {
+			if (!least) break;
+			const gap = across && down ? LABEL_CORNER_GAP : LABEL_GAP;
+			const edge = (symbol, size, direction) => !direction ? symbol - (size >> 1) : direction > 0 ? symbol + gap : symbol - gap - size;
+			const label = box(edge(x, widths[index], across * mirror), edge(y, LABEL_HEIGHT, down), widths[index], LABEL_HEIGHT);
+			const padded = { x1: label.x1 - LABEL_PAD, y1: label.y1 - LABEL_PAD, x2: label.x2 + LABEL_PAD, y2: label.y2 + LABEL_PAD };
+			const inside = label.x1 >= 0 && label.y1 >= 0 && label.x2 < inPixels(RADAR_WIDTH) && label.y2 < inPixels(416);
+			const covered = [...kept, ...symbols.filter((_, i) => i !== index).map(symbol => around(symbol, SYMBOL_REACH)), ...labels.slice(0, index)];
+			const cost = (inside ? 0 : COVERS) + COVERS * covered.filter(other => overlap(padded, other)).length +
+				CROSSES_RING * [ring / 2, ring].filter(r => crossesRing(label, own, r)).length;
+			if (cost < least) { least = cost; labels[index] = label; }
+		}
+	});
+	return labels;
+}
+
+// beyond: the Targets beyond the outer ring that the ring marks.
+// simple: the simple symbol style. A Target with a track is the dart along it, one without is the diamond, the own ship the paper plane.
+function radar(list, fix = true, { range = 4, tracks = false, beyond = [], bands = null, simple = false } = {}) {
+	const px = RING / range;
+	const spot = t => { const a = t.brg * Math.PI / 180; return [CX + Math.sin(a) * t.nm * px, CY - Math.cos(a) * t.nm * px]; };
+	const at = t => `translate(${spot(t).map(n => n.toFixed(1)).join(' ')})`;
+	const ringLabels = cls => [range / 2, range].map(nm => `<text class="ring-lbl ${cls}" x="${CX}" y="${CY + nm * px + 6}">${nm} NM</text>`).join('');
+	let s = `<svg width="${RADAR_WIDTH}" height="416" viewBox="0 0 ${RADAR_WIDTH} 416">` + (bands ? trackBands(bands) : '') + innerRing(RING / 2, range / 2) +
+		`<circle class="ring" cx="${CX}" cy="${CY}" r="${RING}"/>` + `<line class="ring" x1="${CX}" y1="${CY - 176}" x2="${CX}" y2="${CY - 188}"/>` + (bands ? wayOut(bands) : '') +
+		// Traffic in conflict has sections of its own, drawn last: the gravest lies on top.
+		sectionMarks(beyond.filter(t => t.lvl !== 'advisory' && t.lvl !== 'alert'), range) +
+		['advisory', 'alert'].map(lvl => sectionMarks(beyond.filter(t => t.lvl === lvl), range, lvl)).join('');
+	// The outer ring is the boundary: the radar draws the nearest 32 Targets inside it.
+	const shown = fix ? list.filter(t => t.nm <= range).sort((a, b) => a.nm - b.nm).slice(0, 32).sort((a, b) => list.indexOf(a) - list.indexOf(b)) : [];
+	// Tracks lie below every symbol. A muted Target and one without a track or a speed has none.
+	if (tracks) for (const t of shown.filter(t => t.kt && !t.muted))
+		s += `<g class="tgt ${t.lvl}" transform="${at(t)}">${track(t, px).svg}</g>`;
+	// Labels sit on whole pixels, placed from the pixel of their symbol. They keep off the dots of every track that is shown.
+	const symbols = shown.map(t => spot(t).map(inPixels));
+	const dots = shown.flatMap((t, i) => tracks && t.kt && !t.muted ? trackDots(t, px).dots.map(([x, y]) => [symbols[i][0] + inPixels(x), symbols[i][1] + inPixels(y)]) : []);
+	const places = placeLabels(symbols, shown.map(t => LABEL_WIDTH + (t.vs ? TREND_GAP + TREND_SLOT_WIDTH : 0)), dots, range);
+	// The triangle follows the digits, 1 point above their middle. Its box lies on whole pixels.
+	const trendTop = y1 => y1 + (LABEL_HEIGHT >> 1) - inPixels(1) - (inPixels(TREND_SIZE) >> 1);
+	const label = (t, { x1, y1 }) => `<text x="${x1 / DISPLAY.scale}" y="${(y1 + LABEL_BASELINE) / DISPLAY.scale}">${fmtAlt(t.alt)}</text>` +
+		(t.vs ? trendPath(t.vs, (x1 + LABEL_WIDTH + TREND_GAP) / DISPLAY.scale + TREND_SIZE / 2, trendTop(y1) / DISPLAY.scale + TREND_SIZE / 2, TREND_SIZE, TREND_SIZE) : '');
+	const outlined = (cls, drawing) => `<g class="tgt clear">${drawing}</g><g class="${cls}">${drawing}</g>`;
+	s += ringLabels('clear') + ringLabels('');
+	shown.forEach((t, i) => {
+		const symbol = `<g transform="${at(t)}">${shape(simple ? (t.kt ? 'simple' : 'unknown') : t.kind, t.trk, 1.5)}</g>`;
+		s += outlined('tgt ' + t.lvl, symbol + label(t, places[i]));
+	});
+	s += outlined('own', `<g transform="translate(${CX} ${CY})">${shape(simple ? 'paper' : 'plane', 0, 1.9)}</g>`) + '</svg>';
+	return s;
+}
+
+const ACTIONS = {
+	left: `<div class="act mute">${sym('bell_slash')}Mute${touchZone()}</div>`,
+	unmute: `<div class="act mute">${sym('bell')}Unmute${touchZone()}</div>`,
+	right: `<div class="act own"><svg width="26" height="26" viewBox="-13 -13 26 26">${shape('plane', 0, 1.3)}</svg>Own ship${touchZone()}</div>`,
+};
+// FLARM reports GNSS altitude only, which needs the own GNSS height to compare.
+function row(t, fix = true, open = '') {
+	const pill = `<span class="pill ${t.src === 'FLARM' ? 'flarm' : ''}">${t.src}</span>${t.muted ? sym('bell_slash') : ''}` +
+		(t.within !== undefined ? `<span class="within">${t.within} s</span>` : '');
+	const lvl = t.muted ? 'muted' : t.lvl === 'alert' || t.lvl === 'advisory' ? t.lvl : '';
+	return (open ? `<div class="swipe ${open}">${ACTIONS[open === 'left' && t.muted ? 'unmute' : open]}` : '') + `<div class="row ${lvl}">
+		<div><div class="cs">${t.cs || t.hex}</div><div class="pills">${pill}</div>${t.muted ? touchZone() : ''}</div>
+		<div class="num r">${fix || t.src !== 'FLARM' ? fmtAlt(t.alt) : '–'}</div><div class="c">${tri(t.vs)}</div>
+		<div class="c">${fix ? `<svg width="30" height="30" viewBox="-15 -15 30 30"><path d="M0,-12 L8,10 L0,5 L-8,10 Z" fill="currentColor" transform="rotate(${t.brg})"/></svg>` : ''}</div>
+		<div class="num r">${fix ? t.nm.toFixed(1) : '–'}</div>${touchZone('drag')}</div>` + (open ? '</div>' : '');
+}
+
+const sbar = (total, visible, first, top, height) => total <= visible ? '' :
+	`<div class="sbar" style="top:${pixels(top + height * first / total)}px;height:${pixels(height * visible / total)}px"></div>`;
+
+// Below the band the table lists up to this many Targets beyond the ring, the nearest, marked or not.
+const BEYOND_LISTED = 10;
+// The header of the table, the table below it, a row and the band in px.
+const HEAD_HEIGHT = 32, TABLE_HEIGHT = 384, ROW_HEIGHT = 64, BAND_HEIGHT = 32;
+// only: the callsigns of the scene, all of the scenario without it.
+function home(scenario, gps = 'fix3d', { first = 0, open = {}, muted = [], scrolling = false, range = 4, tracks = false, causes = [], only = null, language = 'en', bands = null, simple = false } = {}) {
+	const fix = (gps === 'fix3d' || gps === 'fix2d') && !noReceiver(causes);
+	// Without a position nothing tells inside from beyond: the table lists every Target in the order of the reports,
+	// the radar shows no traffic, and there is no band and no section.
+	const list = traffic(scenario, muted, fix).filter(t => !only || only.includes(t.cs));
+	const alerting = list.some(t => t.lvl === 'alert');
+	const near = fix ? list.filter(t => t.nm <= range) : list, far = fix ? list.filter(t => t.nm > range) : [];
+	// A conflict is marked in its colour. The rest of what the ring marks is in label.
+	const beyond = far.filter(t => t.lvl !== 'other' || marked(t)), listed = far.slice(0, BEYOND_LISTED);
+	const rows = near.map(t => row(t, fix, open[t.cs])).join('') + (listed.length
+		? `<div class="band">${language === 'de' ? DE['BEYOND'] : 'BEYOND'} ${range} NM</div>` + listed.map(t => row(t, fix, open[t.cs])).join('') : '');
+	// first: the rows the table is scrolled by. It stops where its last row rests on the lower edge.
+	const height = (near.length + listed.length) * ROW_HEIGHT + (listed.length ? BAND_HEIGHT : 0);
+	const scrolled = Math.max(Math.min(first * ROW_HEIGHT, height - TABLE_HEIGHT), 0);
+	return header({ fix: gps, causes }) + `<div class="home">
+		<div class="radar ${alerting ? 'alerting' : ''} ${fix ? '' : 'lost'}">${radar(list, fix, { range, tracks, beyond, bands, simple })}
+			${fix ? '' : '<div class="nofix"><span>NO GPS FIX</span></div>'}
+			<div class="bar l"></div><div class="bar r"></div>${bands && !alerting ? tapes(bands) : ''}
+			<div class="rbtn trk ${tracks ? 'on' : ''}">${sym(tracks ? 'track_on' : 'track')}${touchZone()}</div>
+			<div class="rbtn zout ${range === RANGES.at(-1) ? 'off' : ''}">${sym('minus')}${range === RANGES.at(-1) ? '' : touchZone()}</div><div class="rbtn zin ${range === RANGES[0] ? 'off' : ''}">${sym('plus')}${range === RANGES[0] ? '' : touchZone()}</div></div>
+		<div class="tbl"><div class="row head"><div>TRAFFIC</div><div class="r">ALT</div><div></div><div class="c">BRG</div><div class="r">NM</div></div>
+			<div style="flex:1;overflow:hidden"><div style="margin-top:${-scrolled}px">${rows}</div></div>
+			${scrolling ? sbar(height, TABLE_HEIGHT, scrolled, HEAD_HEIGHT, TABLE_HEIGHT) : ''}</div></div>`;
+}
+
+// tap: the whole row is a target when its value holds a chevron, a switch or the place of a checkmark.
+const cell = (k, v, cls = '', tap = /class="(sym chev|switch|sym check|check)[ "]/.test(v)) =>
+	`<div class="cell"><span>${k}</span><span class="v ${cls}">${v}</span>${tap ? touchZone() : ''}</div>`;
+const chev = sym('chevron_right', 'chev');
+const nav = (title, trailing = '') => `<div class="nav"><div class="back">${sym('chevron_left')}</div><h3>${title}</h3>${trailing}${touchZone()}</div>`;
+
+// The left column with one HEALTH row: four section headers of 32 px, nine rows of 64 px and two hairlines around each of the four groups.
+const SYSTEM_HEIGHT = 4 * 32 + 9 * 64 + 4 * 2 * HAIRLINE;
+
+// A zone is an IANA name of the firmware table. It is drawn without its region and with spaces for underscores.
+const zoneText = name => name.replaceAll('_', ' ');
+const place = zone => zoneText(zone.split('/').pop());
+const headerIn = zone => header({ zone });
+// Charger mode: the device is off and charges. minutes is null while there is no estimate of the time to full.
+const WELL_WIDTH = 448;
+function charger(percent, state = 'charging', minutes = null) {
+	const text = `${percent}<i>%</i>`;
+	const line = state === 'full' ? 'Fully charged' : minutes === null ? 'Charging'
+		: `${Math.floor(minutes / 60)}:${String(minutes % 60).padStart(2, '0')}`;
+	return `<div class="charger"><div class="body"><div class="well" style="--charge:${pixels(percent * WELL_WIDTH / 100)}px"><div class="fill" style="width:${pixels(percent * WELL_WIDTH / 100)}px"></div>
+		<div class="percent">${text}</div><div class="percent on">${text}</div></div></div>
+		<div class="line">${state === 'charging' ? sym('bolt_line') : ''}${line}</div></div>`;
+}
+
+// What the antenna row says, in the colour of its level: unknown and a missing antenna ask for awareness, a short is a failure.
+const ANTENNA = {
+	unknown: ['Unknown', 'caution'],
+	active: ['Active, OK', 'ok'],
+	passive: ['OK', 'ok'],
+	short: ['Short', 'fail'],
+	disconnected: ['Disconnected', 'caution'],
+};
+// The left column holds TIME ZONE, HEALTH, GPS and INFO and grows with HEALTH: eight rows besides it. It is the taller column.
+const systemHeight = rows => 4 * 32 + (Math.max(rows, 1) + 8) * 64 + 4 * 2 * HAIRLINE;
+// The level in ten steps between a minus and a plus. A button at the end of the range takes the inactive colour.
+const stepper = (step, rest = 0) => `<span class="stepper"><span class="rbtn ${step === 1 ? 'off' : ''}">${sym('stepper_minus')}${step === 1 ? '' : touchZone()}</span><span class="level">` +
+	Array.from({ length: 10 }, (_, i) => `<i class="${i < step ? 'on' : ''}${i + 1 === rest ? ' rest' : ''}"></i>`).join('') +
+	`</span><span class="rbtn ${step === 10 ? 'off' : ''}">${sym('stepper_plus')}${step === 10 ? '' : touchZone()}</span></span>`;
+// automatic: the zone comes from the GNSS position, the row only shows it. Until a zone is detected that is UTC.
+// causes: the names of the active causes, the antenna adds its own. cpu: the load the cpu cause shows.
+function system(theme, scrolled = 0, antenna = 'active',
+		{ automatic = true, zone = 'Europe/Berlin', causes = [], cpu = 0, percent = 78, language = 'en', indicator = false, brightness = null } = {}) {
+	const move = `style="transform:translateY(${-scrolled}px)"`;
+	const say = text => language === 'de' && DE[text] || text;
+	// One row per cause, sorted by the label as it is shown. Causes with the same label keep the order of the table.
+	const all = withAntenna(causes, antenna), found = active(all).sort((a, b) => say(a.label).localeCompare(say(b.label), language));
+	// The state is in the colour of its level.
+	const health = found.map(cause => cell(say(cause.label), cause.name === 'cpu' ? `${cpu} %` : say(cause.state), cause.level)).join('');
+	// Without the receiver there is nothing to show. The antenna row keeps the state last known.
+	const gps = noReceiver(all) ? cell('Fix', '–', 'ro') + cell(say('Satellites'), '–', 'ro')
+		: cell('Fix', '3D', 'ok') + cell(say('Satellites'), sym('signal_2', 'bars') + ' 11');
+	return header({ zone, causes: all, percent }) + `<div class="page">${nav('System')}<div class="cols">${touchZone('drag')}${scrolled ? sbar(systemHeight(found.length), 352, scrolled, 0, 352) : ''}
+		<div class="col" ${move}><div class="sect">${say('TIME ZONE')}</div><div class="group">
+			${cell(say('Automatic'), `<span class="switch ${automatic ? 'on' : ''}"></span>`)}
+			${automatic ? cell(say('Time zone'), place(zone), 'ro') : cell(say('Time zone'), place(zone) + ' ' + chev)}</div>
+			<div class="sect">${say('HEALTH')}</div><div class="group">${health || cell('System', 'OK', 'ok')}</div>
+			<div class="sect">GPS</div><div class="group">
+			${gps}${cell(say('Antenna'), say(ANTENNA[antenna][0]), ANTENNA[antenna][1])}</div>
+			<div class="sect">INFO</div><div class="group">
+			${cell(say('Device ID'), 'airgrep-a1b2c3d4e5f6', 'ro long')}${cell('Version', '0.1.0', 'ro')}${cell(say('Licenses'), chev)}</div></div>
+		<div class="col" ${move}><div class="sect">FILTER</div><div class="group">
+			${cell(say('Altitude'), `${ALTITUDE_FT} ft ` + chev)}</div>
+			<div class="sect">${say('OWNSHIP')}</div><div class="group">${cell(say('Callsign'), 'DEABC ' + chev)}${cell(say('ICAO address'), '3D2A7F ' + chev)}</div>
+			<div class="sect">${say('DISPLAY')}</div><div class="group">
+			${cell(say('Theme'), `<span class="seg"><span class="${theme === 'light' ? 'on' : ''}">${say('Light')}${touchZone()}</span><span class="${theme === 'dark' ? 'on' : ''}">${say('Dark')}${touchZone()}</span></span>`)}
+			${brightness ? cell(say('Auto brightness'), `<span class="switch ${brightness.automatic ? 'on' : ''}"></span>`) + cell(say('Brightness'), stepper(brightness.step, brightness.automatic ? 5 : 0)) : ''}
+			${cell(say('Track history'), '<span class="switch"></span>')}
+			${cell(say('Symbols'), `<span class="seg"><span class="on">${say('Planes')}${touchZone()}</span><span>${say('Simple')}${touchZone()}</span></span>`)}
+			${cell('Conflict Indicator', `<span class="switch ${indicator ? 'on' : ''}"></span>`)}</div>
+</div>
+	</div></div>`;
+}
+// The many rows sheet: all 16 causes, as the page rests, as it moves and at its end. Each entry is a caption and a System page.
+const ALL_CAUSES = { causes: CAUSES.map(cause => cause.name), cpu: 87, percent: 9 };
+const MANY_ROWS = [
+	['16 causes, at rest. Two rows fit below TIME ZONE, sorted by label.', theme => system(theme, 0, 'active', ALL_CAUSES)],
+	['Scrolled to HEALTH. Five rows fit.', theme => system(theme, 32 + 2 * 64 + 2 * HAIRLINE, 'active', ALL_CAUSES)],
+	['At the end. GPS and Info follow the list.', theme => system(theme, systemHeight(16) - 352, 'active', ALL_CAUSES)],
+];
+const manyRows = theme => `<div class="sheet ${theme}">` + MANY_ROWS.map(([caption, fn]) =>
+	`<figure><div class="stage">${fn(theme)}</div><figcaption>${caption}</figcaption></figure>`).join('') + `</div>`;
+
+// The time zone choice has two pages. The firmware fills both from its table, the sketch holds only the rows it shows.
+const REGIONS = ['Africa', 'America', 'Antarctica', 'Arctic', 'Asia', 'Atlantic', 'Australia', 'Europe', 'Indian', 'Pacific'];
+// total and first place the scroll indicator. The offsets are those of a day in January.
+const ZONE_ROWS = {
+	Europe: { total: 58, first: 3, rows: [['Athens', 'UTC+2'], ['Belgrade', 'UTC+1'], ['Berlin', 'UTC+1'], ['Bratislava', 'UTC+1'], ['Brussels', 'UTC+1']] },
+	America: { total: 144, first: 3, rows: [['Antigua', 'UTC−4'], ['Araguaina', 'UTC−3'], ['Argentina/Buenos_Aires', 'UTC−3'], ['Argentina/Catamarca', 'UTC−3'], ['Argentina/Cordoba', 'UTC−3']] },
+};
+const check = on => on ? sym('chosen', 'check') : `<i class="check" style="display:inline-block;${symSize('chosen')}"></i>`;
+
+// First level, one sheet: UTC and the detected zone are picked directly, a region pushes the list of its zones.
+// detected is null while the firmware has found no zone: the row stays and shows a dash.
+function timeZone(selected, detected) {
+	const region = selected === detected ? '' : selected.split('/')[0];
+	return headerIn(selected) + `<div class="page">${nav('Time zone')}<div class="cols">${touchZone('drag')}
+		<div class="col"><div class="sect">QUICK ACCESS</div><div class="group">
+			${cell('UTC', check(selected === 'Etc/UTC'))}
+			${cell('Detected', (detected ? place(detected) : '–') + ' ' + check(selected === detected), 'ro', !!detected)}</div>
+			<div class="sect">REGIONS</div><div class="group">
+			${REGIONS.map(name => cell(name, (name === region ? place(selected) + ' ' : '') + chev, 'ro')).join('')}</div></div>
+	</div></div>`;
+}
+// Second level, one page for every region: the title and the rows come from the data.
+function timeZoneZones(region, selected) {
+	const { total, first, rows } = ZONE_ROWS[region];
+	return headerIn(selected) + `<div class="page">${nav(region)}<div class="cols">${touchZone('drag')}${sbar(total, 5, first, 32, 320)}
+		<div class="col"><div class="sect"></div><div class="group">
+			${rows.map(([name, offset]) => cell(zoneText(name), offset + ' ' + check(`${region}/${name}` === selected), 'ro')).join('')}</div></div>
+	</div></div>`;
+}
+
+function wifi(on = true, batteryState = 'discharging') {
+	const value = on ? '' : 'ro';
+	const charge = batteryState === 'absent' ? cell('Charge', 'No battery', 'ro') + cell('Remaining', '–', 'ro')
+		: cell('Charge', '78 %') + cell('Remaining', '4:10 h');
+	const qr = on ? `<div class="qr"><canvas width="33" height="33"></canvas></div><span>Scan to join</span>`
+		: `<div class="qroff">${sym('qrcode')}</div><span>Wi-Fi off</span>`;
+	return header({ wifiOn: on, muted: !on, batteryState }) + `<div class="page">${nav('Wi-Fi and Battery')}<div class="cols">
+		<div class="col"><div class="sect">WI-FI</div><div class="group">
+			${cell('Network', 'airgrep-a1b2c3d4e5f6', value)}${cell('Password', 'glide-9x2k-tower', value)}</div>
+			<div class="sect">BATTERY</div><div class="group">
+			${charge}</div></div>
+		<div class="qrcol">${qr}</div>
+	</div></div>`;
+}
+
+// typed is null until a key is pressed: the field then shows the stored address in grey.
+function slots(places, stored, typed) {
+	// Every place is underlined, always. The one the next key lands on is highlighted: untouched, that is the first.
+	const at = typed === null ? 0 : typed.length;
+	const slot = i => `<span class="${typed === null ? 'stored' : ''} ${i === at ? 'next' : ''}">${(typed === null ? stored : typed)[i] || ''}</span>`;
+	return Array.from({ length: places }, (_, i) => slot(i)).join('');
+}
+const key = k => `<div class="key">${k}${touchZone()}</div>`;
+const deleteKey = `<div class="key fn">${sym('delete')}${touchZone()}</div>`;
+const saveKey = active => `<div class="key save ${active ? '' : 'off'}">${sym('check')}${active ? touchZone() : ''}</div>`;
+
+function icaoAddress(stored, typed = null) {
+	const changed = typed !== null && typed !== stored && (typed.length === 6 || typed.length === 0);
+	return header() + `<div class="page">${nav('ICAO address', `<div class="slots">${slots(6, stored, typed)}</div>`)}<div class="pad">
+		<div class="keys">${[...'123456789'].map(key).join('')}<div></div>${key('0')}${deleteKey}</div>
+		<div class="keys">${[...'ABCDEF'].map(key).join('')}${saveKey(changed)}</div>
+	</div></div>`;
+}
+
+// A number page: Altitude of FILTER. The digits and delete keep their place and size of the ICAO address page, Save too.
+// The places fill from the left, the unit follows them. hint: one line where the ICAO address page has its letters.
+function numberPage(language, title, places, unit, stored, typed = null, hint = '') {
+	const say = text => language === 'de' && DE[text] || text;
+	return header() + `<div class="page">${nav(say(title), `<div class="slots number">${slots(places, stored, typed)}</div><div class="unit">${unit}</div>`)}<div class="pad">
+		<div class="keys">${[...'123456789'].map(key).join('')}<div></div>${key('0')}${deleteKey}</div>
+		<div class="keys"><div class="hint">${say(hint)}</div>${saveKey(typed !== null && typed !== stored)}</div>
+	</div></div>`;
+}
+const ALTITUDE_ZERO = '0 ft shows traffic at every altitude.';
+
+// One keyboard per language of the user interface: the rows of keys, top to bottom. Delete and Save end the last row.
+const KEYBOARDS = {
+	en: ['1234567890', 'QWERTYUIOP', 'ASDFGHJKL', 'ZXCVBNM'],
+	de: ['1234567890', 'QWERTZUIOP', 'ASDFGHJKL', 'YXCVBNM'],
+};
+function callsign(language, stored, typed = null) {
+	const rows = KEYBOARDS[language].map(row => [...row].map(key).join(''));
+	// The one screen of the sketch in another language than English.
+	rows[rows.length - 1] += deleteKey + saveKey(typed !== null && typed !== stored);
+	return header() + `<div class="page">${nav(language === 'de' ? 'Rufzeichen' : 'Callsign',`<div class="slots">${slots(8, stored, typed)}</div>`)}
+		<div class="kbd">${rows.map(row => `<div>${row}</div>`).join('')}</div></div>`;
+}
+
+// The dot grid of the logo, four by four with the plane in the place of one dot.
+const LOGO_PLANE = [2, 1];
+// Seconds the ripple takes from one dot to the next, and how far a dot may be off the ring so it does not look ruled.
+const RIPPLE_STEP = 0.2, RIPPLE_LOOSE = 0.09;
+// The width of the logo in points. firmware/tools/symbols/symbols.py draws its pieces for this width.
+const LOGO_WIDTH = 480;
+function logo() {
+	let dots = '';
+	for (let row = 0; row < 4; row++) for (let column = 0; column < 4; column++) {
+		const [px, py] = LOGO_PLANE;
+		if (column === px && row === py) continue;
+		// The same offsets on every start: taken from the place of the dot, not from a random number.
+		const loose = ((column * 7 + row * 13) % 5 / 4 - .5) * 2 * RIPPLE_LOOSE;
+		const delay = Math.hypot(column - px, row - py) * RIPPLE_STEP + loose;
+		dots += `<circle cx="${LOGO.dot[0] + column * LOGO.dot_pitch}" cy="${LOGO.dot[1] + row * LOGO.dot_pitch}" r="${LOGO.dot_size / 2}" style="animation-delay:${delay.toFixed(2)}s"/>`;
+	}
+	// The pill is its rectangle in the logo, 305 units wide, on the whole pixels of the display.
+	const pixel = unit => Math.round(unit * LOGO_WIDTH * DISPLAY.scale / 305) / DISPLAY.scale;
+	const [left, top, right, bottom] = LOGO.pill.map(pixel), pill = { left, top, right, bottom };
+	const piece = name => { const { src, box, at } = SYM[DISPLAY_NAME]['logo_' + name], [x, y, w, h] = [...at, ...box].map(value => value / DISPLAY.scale);
+		return `<i class="sym ${name}" style="--s:url('${src}');left:${x}px;top:${y}px;width:${w}px;height:${h}px"></i>`; };
+	return `<div class="logo"><i class="pill" style="left:${pill.left}px;top:${pill.top}px;width:${pill.right - pill.left}px;height:${pill.bottom - pill.top}px"></i>
+		<svg viewBox="0 0 305 80">${dots}</svg>${piece('air')}${piece('grep')}${piece('plane')}</div>`;
+}
+
+// One greeting per start, from the catalog in firmware/components/display/greetings.json.
+function startup(greeting) {
+	return `<div class="boot">${logo()}<div class="unit">S3 Plus · 0.1.0</div><div class="greeting">${greeting}</div></div>`;
+}
+
+// Sample entries. The shipped list is generated from the build.
+const LICENSES = [['LVGL', 'MIT'], ['ESP-IDF', 'Apache-2.0'], ['FreeRTOS Kernel', 'MIT'], ['TinyUSB', 'MIT'], ['mbed TLS', 'Apache-2.0'], ['DAIDALUS', 'NASA-1.3'], ['Icons', 'to be decided']];
+function licenses() {
+	return header() + `<div class="page">${nav('Licenses')}<div class="cols">${touchZone('drag')}
+		<div class="col"><div class="sect">COMPONENTS</div><div class="group">
+			${LICENSES.slice(0, 5).map(([name, id]) => cell(name, id + ' ' + chev, 'ro')).join('')}</div></div>
+	</div></div>`;
+}
+function licenseText() {
+	return header() + `<div class="page">${nav('LVGL')}<div class="cols">${touchZone('drag')}<div class="lic">MIT licence
+Copyright (c) 2025 LVGL Kft
+
+Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the “Software”), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.</div></div></div>`;
+}
+
+// WIFI:T:WPA;S:airgrep-a1b2c3d4e5f6;P:glide-9x2k-tower;; as version 4, level M, mask 2. The modules LVGL draws for it.
+const QR = [
+	'#######..###.#..######.#..#######',
+	'#.....#..#...###.##.#...#.#.....#',
+	'#.###.#.#..###.##...##.##.#.###.#',
+	'#.###.#.###.#.#######.##..#.###.#',
+	'#.###.#.#......#...#.#.##.#.###.#',
+	'#.....#.###.#.###.#..#..#.#.....#',
+	'#######.#.#.#.#.#.#.#.#.#.#######',
+	'........##....##...#.##.#........',
+	'#.#####......#.####...##..#####..',
+	'##.#....#.#.#.#..#.#...###.....##',
+	'###...#.#......#.##.......#####..',
+	'#####...##....###....#####.####.#',
+	'.##...####.##..#..#.#....#.##.##.',
+	'.#####...#....###.###..#..#......',
+	'##...###.#.#..#...#.##...#.#.#.#.',
+	'..##.#.####.....#...###.###.#####',
+	'.#....#..##.##...#..#.##.#..####.',
+	'.#.##.....####..#####.#..#.#.####',
+	'.###.##.###.##.###..###..#.#.....',
+	'##..##..##.#..#..##.#####....##.#',
+	'##.####...####.##.....##.#.##.##.',
+	'#.......##.#.###..#######.#...##.',
+	'#.....#.##.###.####.#.......#.##.',
+	'#.#....#..##.#.#..####........#.#',
+	'#..####..##..######...########.#.',
+	'........##.#..#....###.##...#...#',
+	'#######....##.###.#..####.#.####.',
+	'#.....#.##.###.....#.#..#...#.##.',
+	'#.###.#.####...#..#.#.#.######.#.',
+	'#.###.#.###..####..###.###.....##',
+	'#.###.#.#.###....##.#.#.#........',
+	'#.....#..###....#.#####..#.####..',
+	'#######.#.##.....#.##.#.##.##..#.',
+];
+function drawQr(c) {
+	const g = c.getContext('2d');
+	g.fillStyle = '#fff'; g.fillRect(0, 0, 33, 33); g.fillStyle = '#000';
+	QR.forEach((row, y) => [...row].forEach((module, x) => { if (module === '#') g.fillRect(x, y, 1, 1); }));
+}
+
+// Bands of the Conflict Indicator. The rules are in ../guidance-bands.md. Nothing below draws on a screen of SCREENS.
+// A track band is a sector from BAND_INNER to the outer ring, below rings, tails and symbols. Degrees are clockwise from the track.
+// The levels, the gravest last: the Band of a preventive alert, of a corrective one, of a warning.
+const BAND_INNER = 32, BAND_LEVELS = ['proximate', 'advisory', 'alert'];
+const sectorPath = (from, to) => to - from >= 360
+	? [RING, BAND_INNER].map(r => `M${CX - r},${CY} a${r},${r} 0 1 0 ${2 * r},0 a${r},${r} 0 1 0 ${-2 * r},0 Z`).join(' ')
+	: `M${polar(from, BAND_INNER)} L${polar(from, RING)} A${RING},${RING} 0 ${to - from > 180 ? 1 : 0} 1 ${polar(to, RING)} ` +
+		`L${polar(to, BAND_INNER)} A${BAND_INNER},${BAND_INNER} 0 ${to - from > 180 ? 1 : 0} 0 ${polar(from, BAND_INNER)} Z`;
+// A graver band takes the place of a lesser one where both hold, so no fill lies on another one.
+function bandPieces(track) {
+	return BAND_LEVELS.flatMap((lvl, rank) => {
+		const graver = track.filter(band => BAND_LEVELS.indexOf(band[2]) > rank);
+		return track.filter(band => band[2] === lvl).flatMap(([from, to]) => {
+			let parts = [[from, to]];
+			for (const [over, until] of graver) parts = parts.flatMap(([a, b]) => until <= a || over >= b ? [[a, b]]
+				: [[a, Math.min(over, b)], [Math.max(until, a), b]].filter(([c, d]) => d > c));
+			return parts.map(part => [...part, lvl]);
+		});
+	});
+}
+function trackBands(bands) {
+	const pieces = bandPieces(bands.track), limits = new Map();
+	// One line where the level changes, in the colour of the graver side. None where two bands of one level meet,
+	// and none beside the way out: its dashed edge is the limit.
+	const covers = (deg, [from, to]) => { const into = (((deg - from) % 360) + 360) % 360; return into > 0 && into < to - from; };
+	const levelAt = deg => bands.track.some(band => band[2] === 'recovery' && covers(deg, band)) ? 'recovery'
+		: pieces.filter(piece => covers(deg, piece)).map(piece => piece[2]).sort((a, b) => BAND_LEVELS.indexOf(b) - BAND_LEVELS.indexOf(a))[0];
+	for (const [from, to] of pieces) for (const deg of [from, to]) {
+		const before = levelAt(deg - 0.5), after = levelAt(deg + 0.5);
+		if (before === after || before === 'recovery' || after === 'recovery') continue;
+		limits.set(((deg % 360) + 360) % 360, BAND_LEVELS.indexOf(after) > BAND_LEVELS.indexOf(before) ? after : before);
+	}
+	return pieces.map(([from, to, lvl]) => `<path class="wedge ${lvl}" fill-rule="evenodd" d="${sectorPath(from, to)}"/>`).join('') +
+		[...limits].map(([deg, lvl]) => `<path class="limit ${lvl}" d="M${polar(deg, BAND_INNER)} L${polar(deg, RING)}"/>`).join('') +
+		bands.track.filter(band => band[2] === 'recovery').map(([from, to]) => `<path class="wedge recovery" d="${sectorPath(from, to)}"/>`).join('');
+}
+const wayOut = bands => bands.track.filter(band => band[2] === 'recovery').map(([from, to]) => `<path class="way-out" d="${sectorPath(from, to)}"/>`).join('');
+// What a tape spans above and below its middle. The middle is the own value, and the mark there never moves.
+const TAPES = {
+	altitude: 2000, // ft against the own altitude
+	speed: 50,      // kt against the own ground speed
+};
+function tape(side, kind, stretches) {
+	const y = value => RING - Math.max(-TAPES[kind], Math.min(TAPES[kind], value)) / TAPES[kind] * RING;
+	return `<div class="tape ${side}">` + BAND_LEVELS.map(lvl => stretches.filter(stretch => stretch[2] === lvl)
+		.map(([from, to]) => `<i class="${lvl}" style="top:${pixels(y(to))}px;height:${pixels(y(from)) - pixels(y(to))}px"></i>`).join('')).join('') +
+		`<i class="mark" style="top:${RING - 2}px"></i></div>`;
+}
+// Altitude sits right, speed left, as on an EFIS.
+const tapes = bands => tape('r', 'altitude', bands.altitude) + tape('l', 'speed', bands.speed);
+// The sketch has no engine: the bands of each scene are those the engine says for it, [from, to, level].
+// One glider across the nose at 50 kt: 600 ft above and level it is a preventive alert, 200 ft above and descending a corrective one.
+// The engine says 44 s for the preventive alert too. The display states seconds for an advisory and an alert only.
+SCENARIOS.preventive = { 'D-EFGH': { lvl: 'proximate', brg: 14, nm: 2.4, alt: 6, vs: 0, trk: 270, kt: 50, turn: 0 } };
+SCENARIOS.corrective = { 'D-EFGH': { lvl: 'advisory', brg: 14, nm: 2.4, alt: 2, vs: -1, trk: 270, kt: 50, turn: 0, within: 44 } };
+const BANDS = {
+	preventive: { track: [[-40, 20, 'proximate']], altitude: [[-250, 0, 'proximate'], [0, 750, 'alert'], [750, 2000, 'advisory']],
+		speed: [[-10, 50, 'proximate']] },
+	corrective: { track: [[-40, 20, 'advisory']], altitude: [[-2000, -750, 'advisory'], [-750, 500, 'alert'], [500, 2000, 'proximate']],
+		speed: [[-10, 20, 'advisory'], [20, 50, 'alert']] },
+	warning: { track: [[-40, 180, 'alert']], altitude: [[-2000, -1000, 'advisory'], [-1000, 250, 'alert'], [250, 2000, 'recovery']],
+		speed: [[-50, -40, 'recovery'], [-40, -10, 'advisory'], [-10, 50, 'alert']] },
+	recovery: { track: [[-90, 20, 'alert'], [20, 80, 'recovery'], [80, 270, 'alert']], altitude: [[-2000, -250, 'recovery'], [-250, 2000, 'alert']],
+		speed: [[-50, 30, 'alert'], [30, 50, 'recovery']] },
+};
+const BAND_SCENES = {
+	preventive: bands => home('preventive', 'fix3d', { tracks: true, only: ['D-EFGH'], bands }),
+	corrective: bands => home('corrective', 'fix3d', { tracks: true, only: ['D-EFGH'], bands }),
+	warning: bands => home('conflict', 'fix3d', { tracks: true, range: 2, only: ['D-EFGH', 'N172SP', 'D-KXYZ', 'D-HXAB', 'D-OBAL'], bands }),
+	recovery: bands => home('recovery', 'fix3d', { tracks: true, bands }),
+};
+const bandsHome = (scene, on = true) => BAND_SCENES[scene](on ? BANDS[scene] : null);
+// The switch in DISPLAY. The name is the same in both languages.
+const bandsSettings = (theme, language) => system(theme, 262, 'active', { language, indicator: true });
+// Number, name of the picture, name on the sheet, what it shows, the half of the stage the sheet shows, the screen.
+const BAND_SCREENS = [
+	[0, 'off', '0 · Off', 'Conflict Indicator off: the warning as it looks without Bands.', 'left', () => bandsHome('warning', false)],
+	[1, 'preventive', '1 · Preventive', 'Blue: tracks, speeds and altitudes that lead into a preventive alert.', 'left', () => bandsHome('preventive')],
+	[2, 'corrective', '2 · Corrective', 'Yellow: tracks, speeds and altitudes that lead into a corrective alert.', 'left', () => bandsHome('corrective')],
+	[3, 'warning', '3 · Warning', 'Red: what leads into a warning. The blinking bars take the place of the tapes.', 'left', () => bandsHome('warning')],
+	[4, 'recovery', '4 · Recovery', 'Every track in conflict. The way out is a gap with a dashed green edge.', 'left', () => bandsHome('recovery')],
+	[5, 'settings', 'Settings', 'One switch in DISPLAY, off by default.', 'right', theme => bandsSettings(theme, 'en')],
+	[6, 'settings-de', 'Settings, German', 'The same row in German.', 'right', theme => bandsSettings(theme, 'de')],
+];
+const bandsSheet = theme => `<div class="bands-sheet ${theme}">` + BAND_SCREENS.map(([, , name, text, half, fn]) =>
+	`<figure><figcaption><b>${name}</b>${text}</figcaption><div class="crop ${half}"><div class="stage ${theme}">${fn(theme)}</div></div></figure>`).join('') + `</div>`;
+
+// Number, name of the picture, title, what it shows.
+// A screen is here because it shows a layout no other screen shows. A state that changes a value, a symbol, a text or
+// the language has no picture: firmware/tools/check-behaviour.py and the host tests check it.
+const SCREENS = [
+	[1, 'home', 'Home', () => home('normal')],
+	[2, 'home-alert', 'Home in alert', () => home('alert')],
+	[3, 'home-no-gps-fix', 'Home without GPS fix', () => home('normal', 'search')],
+	[4, 'system', 'System', theme => system(theme)],
+	[5, 'wifi-battery', 'Wi-Fi and Battery', () => wifi()],
+	[6, 'home-scrolled', 'Home, table scrolled to its end', () => home('normal', 'fix3d', { first: 9, scrolling: true })],
+	[7, 'home-swipe-mute', 'Home, swipe left uncovers Mute', () => home('advisory', 'fix3d', { open: { 'D-EFGH': 'left' } })],
+	[8, 'home-swipe-ownship', 'Home, swipe right uncovers Own ship', () => home('ownship', 'fix3d', { open: { 'D-EABC': 'right' } })],
+	[9, 'system-info', 'System, scrolled to Info', theme => system(theme, SYSTEM_HEIGHT - 352)],
+	[10, 'licenses', 'Licenses', () => licenses()],
+	[11, 'license-text', 'License text', () => licenseText()],
+	[12, 'icao-address', 'ICAO address', () => icaoAddress('3D2A7F')],
+	[13, 'callsign', 'Callsign', () => callsign('en', 'DEABC')],
+	[14, 'startup', 'Startup', () => startup('Safe flight.')],
+	[15, 'charger', 'Charger mode', () => charger(64, 'charging', 80)],
+	[16, 'time-zone', 'Time zone', () => timeZone('Europe/Berlin', 'Europe/Berlin')],
+	[17, 'time-zone-america', 'Time zone, zones with long names', () => timeZoneZones('America', 'Europe/Berlin')],
+	[18, 'home-tracks', 'Home, tracks on', () => home('normal', 'fix3d', { tracks: true })],
+	[19, 'home-range-16-busy', 'Home at 16 NM, 32 targets', () => home('busy', 'fix3d', { tracks: true, range: 16 })],
+	[20, 'system-causes', 'System, several causes', theme => system(theme, 0, 'disconnected', { causes: ['adsbee', 'cpu'], cpu: 87 })],
+	[21, 'altitude', 'Altitude', () => numberPage('en', 'Altitude', 4, 'ft', String(ALTITUDE_FT), null, ALTITUDE_ZERO)],
+	[22, 'home-beyond', 'Home, traffic beyond the ring', () => home('beyond', 'fix3d', { tracks: true, range: 2, only: ['D-EFGH', 'N172SP'] })],
+	[23, 'home-conflict', 'Home, conflicts inside and beyond the ring', () => home('conflict', 'fix3d', { tracks: true, range: 2, only: ['D-EFGH', 'N172SP', 'D-KXYZ', 'D-HXAB', 'D-OBAL'] })],
+	[24, 'home-simple', 'Home, simple symbols', () => home('normal', 'fix3d', { tracks: true, simple: true })],
+	// Proposed. brightness: the rows of a device with a dimmable backlight and a light sensor. Scrolled by the way of a finger,
+	// 262 points on every display, so that five rows of DISPLAY end within two pixels of the edge.
+	[25, 'system-brightness', 'System, brightness by hand', theme => system(theme, 262, 'active', { brightness: { automatic: false, step: 10 } })],
+	[26, 'system-brightness-auto', 'System, automatic brightness', theme => system(theme, 262, 'active', { brightness: { automatic: true, step: 5 } })],
+	[27, 'system-brightness-dim', 'System, automatic brightness, dimmed for the night', theme => system(theme, 262, 'active', { brightness: { automatic: true, step: 2 } })],
+	[28, 'home-muted', 'Home, two Targets muted', () => home('normal', 'fix3d', { muted: ['D-EFGH', 'N172SP'] })],
+];
+// index.html#shot=dark,3 shows one bare stage, for an 800x480 screenshot.
+const shot = HASH.match(/^#shot=(light|dark),(\d+)$/);
+// index.html#track-rule=dark shows the track rule sheet, for a 1768x864 screenshot.
+const rule = HASH.match(/^#track-rule=(light|dark)$/);
+// index.html#health-many-rows=light shows the many rows sheet, for a 2432x528 screenshot.
+const sheet = HASH.match(/^#health-many-rows=(light|dark)$/);
+// index.html#bands=dark,2 shows one bare stage of the bands, #bands-sheet=light their sheet, for a 2928x592 screenshot.
+const bandsShot = HASH.match(/^#bands=(light|dark),(\d+)$/), bandsCompare = HASH.match(/^#bands-sheet=(light|dark)$/);
+if (bandsShot || bandsCompare) {
+	document.body.className = 'shot';
+	document.body.innerHTML = bandsCompare ? bandsSheet(bandsCompare[1])
+		: `<div class="stage ${bandsShot[1]}">${BAND_SCREENS.find(([number]) => number === +bandsShot[2])[5](bandsShot[1])}</div>`;
+} else if (sheet) {
+	document.body.className = 'shot';
+	document.body.innerHTML = manyRows(sheet[1]);
+} else if (rule) {
+	document.body.className = 'shot';
+	document.body.innerHTML = `<div class="stage ${rule[1]}" style="width:1768px;height:864px">${trackRule()}</div>`;
+} else if (shot) {
+	document.body.className = 'shot';
+	document.body.innerHTML = `<div class="stage ${shot[1]}">${SCREENS.find(([number]) => number === +shot[2])[3](shot[1])}</div>`;
+} else document.getElementById('screens').innerHTML = ['light', 'dark'].map(theme =>
+	`<h2>${theme === 'light' ? 'Light' : 'Dark'}</h2><div class="flow">` + SCREENS.map(([number, , title, fn]) =>
+		`<figure><figcaption>${number}. ${title}</figcaption><div class="bezel"><div class="stage ${theme}">${fn(theme)}</div></div></figure>`).join('') +
+	`</div>`).join('');
+document.querySelectorAll('.qr canvas').forEach(drawQr);
+// LVGL places everything on whole pixels. So does the sketch, once the fonts are there: an element or a text that
+// its layout leaves between two pixels moves to the nearest one. In the middle between two it is centred in a box
+// that is even where it is odd, or odd where it is even. The display cuts both halves to whole pixels: in an even box
+// it lands right and down, in an odd box left and up. The symbols and lines of the radar are drawn at their true places.
+document.fonts.ready.then(() => {
+	for (const stage of document.querySelectorAll('.stage')) {
+		const frame = stage.getBoundingClientRect(), pixel = frame.width / DISPLAY.width, unit = STAGE_WIDTH / frame.width;
+		// How far a place lies from its pixel, in the units of the frame. Nothing when it is on one. room: the size of the box around it.
+		const past = (value, room) => {
+			const at = value / pixel, part = Math.abs(at - Math.round(at));
+			if (part < .02) return 0;
+			const middle = part > .48, even = Math.round(room / pixel) % 2 === 0;
+			return (at - (middle ? Math.floor(at) + even : Math.round(at))) * pixel;
+		};
+		// Where a box lies off its pixels. A text of the radar is centred in the radar.
+		const off = (box, parent) => {
+			const room = (parent.closest('svg') || parent).getBoundingClientRect();
+			return [past(box.left - frame.left, room.width), past(box.top - frame.top, room.height)];
+		};
+		const move = (element, box) => {
+			const [x, y] = off(box, element.parentElement);
+			if (x || y) element.style.translate = `${-x * unit}px ${-y * unit}px`;
+		};
+		for (const element of stage.querySelectorAll('*')) {
+			if (element.closest('.logo, touch-zone') || element.closest('svg') && !element.matches('text')) continue;
+			const box = element.getBoundingClientRect();
+			if (box.width && box.height) move(element, box);
+		}
+		const texts = document.createTreeWalker(stage, NodeFilter.SHOW_TEXT), found = [];
+		while (texts.nextNode()) if (texts.currentNode.textContent.trim() && !texts.currentNode.parentElement.closest('svg')) found.push(texts.currentNode);
+		for (const text of found) {
+			const range = document.createRange();
+			range.selectNodeContents(text);
+			const box = range.getBoundingClientRect();
+			if (!off(box, text.parentElement).some(Boolean)) continue;
+			const holder = document.createElement('whole-pixel');
+			text.replaceWith(holder);
+			holder.append(text);
+			move(holder, box);
+		}
+	}
+});
+// The overview names its display and offers the others. A shot has no title.
+const title = document.querySelector('h1');
+if (title) {
+	title.textContent = `airgrep UI sketch, ${DISPLAY.width}x${DISPLAY.height}`;
+	// A link to the overview of a display, with or without the touch zones.
+	const go = (name, zones, text) => `<a style="color:inherit" href="#display=${name}${zones ? '&zones' : ''}" onclick="location.hash=this.hash;location.reload()">${text}</a>`;
+	title.insertAdjacentHTML('afterend', '<p class="note">Display: ' + Object.keys(DISPLAYS).map(name => name === DISPLAY_NAME ? `<b>${name}</b>` : go(name, ZONES, name)).join(' · ') +
+		'<br>Touch zones: ' + (ZONES ? `<b>shown</b>, blue takes a tap, amber is swiped or scrolled · ${go(DISPLAY_NAME, false, 'hide')}` : `<b>hidden</b> · ${go(DISPLAY_NAME, true, 'show')}`) + '</p>');
+}
+
+const icon = (s, text) => `<div>${s}<span>${text}</span></div>`;
+const sil = kind => `<svg width="34" height="34" viewBox="-17 -17 34 34">${shape(kind, 0, 1.5)}</svg>`;
+if (!shot && !rule && !sheet && !bandsShot && !bandsCompare) document.getElementById('legend').innerHTML =
+	icon(sym(...GPS.search), 'Searching, pulsing') + icon(sym(...GPS.fix2d), '2D fix') + icon(sym(...GPS.fix3d), '3D fix') +
+	icon(sym(...GPS.antennaShort), 'GPS antenna short') + icon(sym(...GPS.antennaOpen), 'GPS antenna disconnected') + icon(sym(...GPS.module), 'GPS receiver unresponsive') +
+	icon(sym('track'), 'Track display off') + icon(sym('track_on'), 'Track display on') + icon(sym('wifi'), 'Wi-Fi on') + icon(sym('wifi_off'), 'Wi-Fi off') +
+	icon(sym('speaker'), 'Sound on') + icon(sym('speaker_off'), 'Muted') +
+	[0, 1, 2, 3].map(n => icon(sym('signal_' + n), 'Signal ' + n + ' of 3')).join('') +
+	icon(battery('discharging', 15), 'Battery below 20 %') + icon(battery('charging'), 'Battery charging') + icon(battery('absent'), 'No battery') +
+	icon(sil('plane'), 'Light aircraft') + icon(sil('jet'), 'Airliner') + icon(sil('glider'), 'Glider') + icon(sil('heli'), 'Helicopter') + icon(sil('balloon'), 'Balloon') +
+	icon(sil('unknown'), 'No direction known');
+</script>
+</html>

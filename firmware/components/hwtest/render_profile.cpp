@@ -5,7 +5,6 @@
 #include "render_profile_hooks.h"
 
 namespace {
-// The headless display draws synchronously on the sole hwtest task.
 hwtest::render::DrawProfile* active;
 }
 
@@ -59,17 +58,6 @@ void DrawProfile::leave(const char* name) {
 	const auto now = Clock::now();
 	stack_[--depth_]->self += now - last_;
 	last_ = now;
-}
-
-unsigned DrawProfile::calls(std::string_view name) const {
-	if (!invalid_ && !depth_) {
-		for (size_t i = 0; i < used_; ++i) {
-			if (operations_[i].name == name) {
-				return operations_[i].calls;
-			}
-		}
-	}
-	return 0;
 }
 
 bool DrawProfile::print(Output& output, Clock::duration draw) {

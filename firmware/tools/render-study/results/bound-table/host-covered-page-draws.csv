@@ -1,0 +1,10 @@
+fixture,full_label_draws,full_radar_subtree_draws,full_table_subtree_draws,full_covered_pages,split_label_draws,split_radar_subtree_draws,split_table_subtree_draws,split_covered_pages,changed_pixels
+4-system,54,8,37,,26,0,0,,0
+5-wifi-battery,43,8,37,,15,0,0,,0
+10-licenses,59,8,37,page_system,15,0,0,,0
+11-license-text,61,8,37,"page_system,page_licenses",5,0,0,,0
+12-icao-address,77,8,37,page_system,26,0,0,,0
+13-callsign,99,8,37,page_system,48,0,0,,0
+16-time-zone,67,8,37,page_system,16,0,0,,0
+17-time-zone-america,78,8,37,"page_system,page_time_zone",14,0,0,,0
+21-altitude,71,8,37,page_system,20,0,0,,0
