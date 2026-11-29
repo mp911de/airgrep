@@ -1,7 +1,6 @@
 import AppKit
 import UniformTypeIdentifiers
 
-/// Text of a window, saved to a file the user names.
 enum Export {
     /// The name a save panel suggests: the device, what the text is, and the minute it was saved.
     static func name(of device: String, _ what: String, at date: Date = Date(), in zone: TimeZone = .current) -> String {

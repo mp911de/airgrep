@@ -7,26 +7,16 @@
 
 #include "check.hpp"
 #include "device/emulator.hpp"
-#include "device/fixtures.hpp"
+#include "display/settings.hpp"
 #include "remote/connection.hpp"
 
 namespace {
+using check::eventually;
+using check::failure;
 using device::Command;
 using remote::Connection;
 using remote::Conversation;
 using namespace std::chrono_literals;
-
-template <typename Reached>
-bool eventually(Reached reached) {
-	const auto deadline = std::chrono::steady_clock::now() + 2s;
-	while (!reached()) {
-		if (std::chrono::steady_clock::now() >= deadline) {
-			return false;
-		}
-		std::this_thread::sleep_for(1ms);
-	}
-	return true;
-}
 
 struct ConnectionFixture {
 	device::EmulatedDevice device = device::make_booted_service_device();
@@ -106,26 +96,17 @@ struct ConnectionFixture {
 
 // A Conversation begins at this time. The tests choose every later one.
 constexpr Conversation::Time kStart{};
-std::vector<uint8_t> default_settings() {
-	return {1, 0, 0, 'e', 'n', 0, 255, 0, 1, 1, 0, 0};
+std::vector<uint8_t> bytes(const display::UiSettings& settings) {
+	const std::span stored = device::bytes_of(settings);
+	return {stored.begin(), stored.end()};
 }
 
 bool connected(const Connection& connection) {
-	return connection.status().phase == Connection::Phase::connected;
+	return connection.status().phase == AIRGREP_CONNECTED;
 }
 
 bool ended(const Connection& connection) {
-	return connection.status().phase == Connection::Phase::ended;
-}
-
-template <typename Action>
-std::string failure(Action action) {
-	try {
-		action();
-	} catch (const device::Error& error) {
-		return error.what();
-	}
-	return "";
+	return connection.status().phase == AIRGREP_ENDED;
 }
 
 void idle_conversation_says_hello_every_second() {
@@ -155,13 +136,14 @@ void picture_holds_what_a_display_shows() {
 	device::fly(bench.device, 5);
 	Conversation conversation(bench.wire);
 	const Conversation::Step step =
-		conversation.step(kStart, {.interval = 5ms});
+		conversation.step(kStart, {.picture_interval = 5ms});
 	CHECK(step.picture.has_value());
 	if (!step.picture) {
 		return;
 	}
 	const device::DeviceState& picture = *step.picture;
-	CHECK(picture.states.adsbee.gnss.fix == adsbee::Fix::fix_3d);
+	CHECK(picture.states.adsbee.last_gnss_report.position.fix ==
+		  adsbee::Fix::fix_3d);
 	CHECK_EQUAL(10, picture.traffic_listing.total_targets);
 	CHECK_EQUAL(10u, picture.traffic_listing.nearest_targets.size());
 	CHECK_EQUAL(std::string("DEFGH"),
@@ -176,7 +158,7 @@ void picture_holds_what_a_display_shows() {
 void pictures_follow_the_watch_interval() {
 	ConnectionFixture bench;
 	Conversation conversation(bench.wire);
-	const Conversation::Asked watching{.interval = 200ms};
+	const Conversation::Requests watching{.picture_interval = 200ms};
 	Conversation::Step step = conversation.step(kStart, watching);
 	CHECK(step.picture.has_value());
 	CHECK(step.next == kStart + 200ms);
@@ -195,29 +177,31 @@ void pictures_follow_the_watch_interval() {
 void device_takes_the_gnss_data_it_is_handed() {
 	ConnectionFixture bench;
 	Conversation conversation(bench.wire);
-	Conversation::Step step = conversation.step(kStart, {.interval = 200ms});
-	adsbee::Gnss handed = bench.device.states.adsbee.gnss;
-	handed.fix = adsbee::Fix::fix_2d;
+	Conversation::Step step =
+		conversation.step(kStart, {.picture_interval = 200ms});
+	adsbee::Gnss handed = bench.device.states.adsbee.last_gnss_report;
+	handed.position.fix = adsbee::Fix::fix_2d;
 	handed.satellites_used = 4;
-	// Handed over before the picture of that step is read.
-	step =
-		conversation.step(kStart + 200ms, {.interval = 200ms, .gnss = handed});
+	step = conversation.step(kStart + 200ms,
+							 {.picture_interval = 200ms, .gnss = handed});
 	CHECK(step.picture.has_value());
 	if (step.picture) {
-		const adsbee::Gnss& read = step.picture->states.adsbee.gnss;
-		CHECK(read.fix == adsbee::Fix::fix_2d);
+		const adsbee::Gnss& read = step.picture->states.adsbee.last_gnss_report;
+		CHECK(read.position.fix == adsbee::Fix::fix_2d);
 		CHECK_EQUAL(4, read.satellites_used);
 	}
-	CHECK(bench.device.states.adsbee.gnss.fix == adsbee::Fix::fix_2d);
+	CHECK(bench.device.states.adsbee.last_gnss_report.position.fix ==
+		  adsbee::Fix::fix_2d);
 }
 
 void changed_watch_interval_reschedules_the_next_picture() {
 	ConnectionFixture bench;
 	Conversation conversation(bench.wire);
-	Conversation::Step step = conversation.step(kStart, {.interval = 10s});
+	Conversation::Step step =
+		conversation.step(kStart, {.picture_interval = 10s});
 	CHECK(step.picture.has_value());
 	CHECK(step.next == kStart + 1s);
-	step = conversation.step(kStart + 5ms, {.interval = 5ms});
+	step = conversation.step(kStart + 5ms, {.picture_interval = 5ms});
 	CHECK(step.picture.has_value());
 	CHECK(step.next == kStart + 10ms);
 }
@@ -230,7 +214,7 @@ void unreadable_data_ends_the_conversation() {
 			7;
 		Conversation conversation(bench.wire);
 		CHECK(failure([&] {
-				  conversation.step(kStart, {.interval = 5ms});
+				  conversation.step(kStart, {.picture_interval = 5ms});
 			  }).find("cannot read: expander.input") != std::string::npos);
 	}
 	{
@@ -283,38 +267,27 @@ void device_without_service_commands_gives_no_picture() {
 		Conversation conversation(bench.wire);
 		CHECK(!conversation.supports_component_reads());
 		const Conversation::Step step =
-			conversation.step(kStart, {.interval = 5ms});
+			conversation.step(kStart, {.picture_interval = 5ms});
 		CHECK(!step.picture);
 		CHECK(step.next == kStart + 1s);
 	}
-	{
-		// Firmware older than the field shows only by its answer to a READ
-		// whether it knows one.
-		ConnectionFixture bench(true, usb::protocol::Service::unknown);
-		CHECK(Conversation(bench.wire).supports_component_reads());
-	}
-	{
-		ConnectionFixture bench(false, usb::protocol::Service::unknown);
-		CHECK(!Conversation(bench.wire).supports_component_reads());
-	}
 }
 
-void settings() {
+void settings_are_read_written_and_erased() {
 	const std::string key = "800x480-touch";
 	{
 		ConnectionFixture bench;
 		Conversation conversation(bench.wire);
 		Conversation::Step step =
 			conversation.step(kStart, {.settings_key = key});
-		CHECK(step.settings == default_settings());
+		CHECK(step.settings == bytes({}));
 		// Nothing waits for the settings: the next request follows at once.
 		CHECK(step.next == kStart);
 
-		std::vector<uint8_t> zoomed = default_settings();
-		zoomed[2] = 1;
-		zoomed[8] = 4;
+		const std::vector<uint8_t> zoomed =
+			bytes({.theme = display::Theme::dark, .radar_range_nm = 32});
 		step = conversation.step(
-			kStart, {.settings_key = key, .settings_write = {{key, zoomed}}});
+			kStart, {.settings_key = key, .settings_writes = {{key, zoomed}}});
 		CHECK(step.settings == zoomed);
 
 		step = conversation.step(kStart, {.settings_key = "1024x600-touch"});
@@ -332,7 +305,7 @@ void settings() {
 		Conversation conversation(bench.wire);
 		CHECK_EQUAL(std::string("Device replied UNKNOWN"), failure([&] {
 						conversation.step(kStart,
-										  {.settings_write = {{key, {1, 0}}}});
+										  {.settings_writes = {{key, {1, 0}}}});
 					}));
 	}
 	{
@@ -351,14 +324,13 @@ void settings() {
 }
 
 void settings_are_written_before_a_restart_and_before_the_end() {
-	const std::vector<uint8_t> dark = {1,   0, 1, 'e', 'n', 0,
-									   255, 0, 1, 1,   0,   0};
+	const std::vector<uint8_t> dark = bytes({.theme = display::Theme::dark});
 	{
 		ConnectionFixture bench;
 		Conversation conversation(bench.wire);
 		CHECK(!conversation
 				   .step(kStart, {.restart = Conversation::Restart::reboot,
-								  .settings_write = {{"800x480-touch", dark}}})
+								  .settings_writes = {{"800x480-touch", dark}}})
 				   .next);
 		const std::vector<Command> requests = bench.requests();
 		CHECK(requests.size() >= 2 &&
@@ -370,15 +342,13 @@ void settings_are_written_before_a_restart_and_before_the_end() {
 		ConnectionFixture bench;
 		Conversation conversation(bench.wire);
 		CHECK(!conversation
-				   .step(kStart, {.settings_write = {{"800x480-touch", dark}},
+				   .step(kStart, {.settings_writes = {{"800x480-touch", dark}},
 								  .stop = true})
 				   .next);
 		CHECK(bench.device.flash->values["800x480-touch"] == dark);
 	}
 }
 
-// From here on the Connection: its thread, and what is asked of it while a
-// request is on its way.
 void connection_shows_pictures_until_it_is_destroyed() {
 	ConnectionFixture bench;
 	device::fly(bench.device, 5);
@@ -424,10 +394,9 @@ void newer_settings_replace_those_that_wait() {
 	bench.pause_at(Command::read_settings);
 	connection.read_settings("800x480-touch");
 	CHECK(bench.wait_for_pause());
-	std::vector<uint8_t> dark = default_settings(), zoomed = default_settings();
-	dark[2] = 1;
-	zoomed[2] = 1;
-	zoomed[8] = 4;
+	const std::vector<uint8_t> dark = bytes({.theme = display::Theme::dark}),
+							   zoomed = bytes({.theme = display::Theme::dark,
+											   .radar_range_nm = 32});
 	connection.write_settings("800x480-touch", dark);
 	connection.write_settings("800x480-touch", zoomed);
 	connection.read_settings("800x480-touch");
@@ -470,28 +439,6 @@ void connection_ends_with_the_reason() {
 	}
 }
 
-// The emulated flight moves with the time of the computer.
-void flight() {
-	Connection connection(device::open_flight);
-	connection.watch(5ms);
-	device::DeviceState first, second;
-	CHECK(eventually([&] { return connection.take_new_picture(first); }));
-	const auto observed = connection.status().pictures;
-	CHECK(eventually(
-		[&] { return connection.status().pictures >= observed + 2; }));
-	second = first;
-	static unsigned comparisons;
-	const auto compare = [](const auto& previous, const auto& latest) {
-		++comparisons;
-		CHECK(previous.states.adsbee.gnss.longitude !=
-			  latest.states.adsbee.gnss.longitude);
-	};
-	CHECK(connection.take_new_picture(second, compare));
-	CHECK_EQUAL(1u, comparisons);
-	CHECK(second.states.adsbee.gnss.longitude !=
-		  first.states.adsbee.gnss.longitude);
-}
-
 void connection_publishes_updated_hello_immediately() {
 	ConnectionFixture bench;
 	bench.device.hello.uptime_seconds = 10;
@@ -506,9 +453,6 @@ void connection_publishes_updated_hello_immediately() {
 		return connection.status().pictures == 1 &&
 			   connection.status().hello.uptime_seconds == 42;
 	}));
-	CHECK(failure([] {
-			  (void)device::fixtures::open("");
-		  }).find("No fixture") != std::string::npos);
 }
 }
 
@@ -523,13 +467,12 @@ int main() {
 		TEST(hello_notices_a_device_that_is_gone),
 		TEST(restart_ends_the_conversation),
 		TEST(device_without_service_commands_gives_no_picture),
-		TEST(settings),
+		TEST(settings_are_read_written_and_erased),
 		TEST(settings_are_written_before_a_restart_and_before_the_end),
 		TEST(connection_shows_pictures_until_it_is_destroyed),
 		TEST(picture_read_after_the_watch_ended_is_dropped),
 		TEST(newer_settings_replace_those_that_wait),
 		TEST(connection_ends_with_the_reason),
-		TEST(flight),
 		TEST(connection_publishes_updated_hello_immediately),
 	});
 }

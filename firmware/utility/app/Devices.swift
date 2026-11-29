@@ -13,10 +13,8 @@ struct Device: Identifiable, Hashable {
     var name: String { bridge ? "UART bridge \(serial)" : isEmulated ? "Demo Device" : "airgrep-\(serial)" }
     var hasConsole: Bool { isEmulated || !console.isEmpty }
 
-    /// An emulated device in flight, which is always there.
     static let demo = Device(serial: AIRGREP_EMULATED, hasDataInterface: true, console: "")
 
-    /// What is on the USB bus now, and why it could not be asked when that is so.
     static func connected() -> (devices: [Device], problem: String) {
         var buffer = [airgrep_device](repeating: airgrep_device(), count: 16)
         var problem = [CChar](repeating: 0, count: 256)
@@ -28,16 +26,11 @@ struct Device: Identifiable, Hashable {
                 return Device(serial: serial, hasDataInterface: found.data, console: console ?? "")
             }
             .sorted { $0.serial < $1.serial }
-        let bridges = SerialPort.ports(vendor: 0x1A86, product: 0x55D3).map {
+        let bridges = SerialPort.ports(vendor: Bridge.usbIdentity.vendor, product: Bridge.usbIdentity.product).map {
             Device(serial: $0.serial, hasDataInterface: false, console: $0.path, bridge: true)
         }
-        return (devices + bridges, text(problem))
+        return (devices + bridges, String(cString: &problem))
     }
-}
-
-/// The text in a buffer a C function wrote, up to its end.
-func text(_ characters: [CChar]) -> String {
-    String(decoding: characters.prefix { $0 != 0 }.map { UInt8(bitPattern: $0) }, as: UTF8.self)
 }
 
 /// The text in a C character array, up to its end or the end of the field.
@@ -52,13 +45,13 @@ struct DevicesView: View {
         NavigationSplitView {
             List(selection: $utility.selected) {
                 Section("Devices") {
-                    ForEach(utility.devices) { row($0) }
+                    ForEach(utility.devicesOnBus) { row($0) }
                     if !utility.listingProblem.isEmpty {
                         Label(utility.listingProblem, systemImage: "exclamationmark.triangle")
                             .font(.callout)
                             .foregroundStyle(.secondary)
                             .selectionDisabled()
-                    } else if utility.devices.isEmpty {
+                    } else if utility.devicesOnBus.isEmpty {
                         Text("Connect an airgrep with a USB cable.")
                             .font(.callout)
                             .foregroundStyle(.secondary)
@@ -102,7 +95,7 @@ struct DevicesView: View {
                 } else if device.bridge {
                     Text("Maintenance").font(.caption).foregroundStyle(.secondary)
                 } else if !device.hasDataInterface {
-                    Text("Firmware too old").font(.caption).foregroundStyle(.secondary)
+                    Text("No data interface").font(.caption).foregroundStyle(.secondary)
                 }
             }
         } icon: {
@@ -110,6 +103,7 @@ struct DevicesView: View {
         }
         .padding(.vertical, 2)
         .tag(device.id)
+        .accessibilityIdentifier("device-\(device.id)")
     }
 }
 
@@ -165,7 +159,6 @@ private struct DeviceIcon: View {
     }
 }
 
-/// How the conversation with the device of a row stands.
 private struct SessionCaption: View {
     @ObservedObject var session: Session
 

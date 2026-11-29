@@ -7,8 +7,7 @@ final class Console: ObservableObject {
     let device: Device
     var columns = TerminalText.defaultColumns
     @Published private(set) var terminal = TerminalText()
-    /// Why the console does not run, or nil while it does.
-    @Published private(set) var ended: String?
+    @Published private(set) var endReason: String?
 
     private var port: (any SerialLink & Sendable)?
     /// Serializes writes off the main thread so a stalled port cannot freeze the UI.
@@ -30,7 +29,7 @@ final class Console: ObservableObject {
 
     func open() {
         close()
-        ended = nil
+        endReason = nil
         opening = true
         let generation = generation
         let previousReader = readerDone
@@ -124,7 +123,6 @@ final class Console: ObservableObject {
         return true
     }
 
-    /// Forgets what was printed and has the line editor write its prompt again.
     func clear() {
         terminal.clear()
         send(Self.redraw)
@@ -146,7 +144,7 @@ final class Console: ObservableObject {
     private func end(_ reason: String, of generation: Int) {
         guard generation == self.generation else { return }
         close()
-        ended = reason
+        endReason = reason
     }
 }
 
@@ -154,13 +152,17 @@ struct ConsoleWindow: View {
     static let id = "console"
 
     @EnvironmentObject private var utility: Utility
+    @Environment(\.dismissWindow) private var dismissWindow
 
     var body: some View {
-        if let console = utility.console {
-            Shown(console: console)
-                .id(ObjectIdentifier(console))
-        } else {
-            EmptyWindow(id: Self.id)
+        Group {
+            if let console = utility.console {
+                Shown(console: console)
+                    .id(ObjectIdentifier(console))
+            }
+        }
+        .onChange(of: utility.console == nil) { _, ended in
+            if ended { dismissWindow(id: Self.id) }
         }
     }
 
@@ -190,9 +192,9 @@ struct ConsoleWindow: View {
                         .help("Saves the text to a file")
                 }
                 .safeAreaInset(edge: .bottom, spacing: 0) {
-                    if let ended = console.ended {
+                    if let endReason = console.endReason {
                         HStack {
-                            Label(ended, systemImage: "cable.connector.slash")
+                            Label(endReason, systemImage: "cable.connector.slash")
                             Spacer()
                             Button("Open Again") { console.open() }
                         }
@@ -233,7 +235,6 @@ struct TerminalLook {
     func height(rows: Int) -> CGFloat { (CGFloat(rows) * cell.height).rounded(.up) + 2 * Self.inset.height }
 }
 
-/// The font of the console and the Device Data window, which the user chooses.
 struct TerminalFont: Equatable {
     /// The sizes Bigger and Smaller step through, and the one a console starts with. The tuning knobs.
     static let sizes: [CGFloat] = [10, 11, 12, 13, 14, 16, 18, 20, 24], standardSize: CGFloat = 12
@@ -250,7 +251,6 @@ struct TerminalFont: Equatable {
     var smaller: TerminalFont { TerminalFont(name: name, size: Self.sizes.last { $0 < size } ?? size) }
     var standard: TerminalFont { TerminalFont(name: name, size: Self.standardSize) }
 
-    /// The installed families of fixed width, by name.
     @MainActor static let families: [String] = {
         let names = NSFontManager.shared.availableFontNames(with: .fixedPitchFontMask) ?? []
         return Set(names.compactMap { NSFont(name: $0, size: standardSize)?.familyName }).sorted()
@@ -292,7 +292,6 @@ final class FollowingScrollView: NSScrollView {
         ]
     }
 
-    /// Scrolls to the end unless the user scrolled up or is selecting text.
     func follow() {
         if follows, let text = documentView as? ConsoleTextView, !text.trackingSelection, text.selectedRange().length == 0 {
             documentView?.scrollToEndOfDocument(nil)
@@ -345,8 +344,7 @@ private struct TerminalView: NSViewRepresentable {
         private var look: TerminalLook
         /// What of the terminal is in the view: so many of its lines, which end at this place of the text.
         private var shownLines = 0, lineStart = 0, drops = 0
-        /// The place of the cursor in the text.
-        private var cursor = 0
+        private var cursorOffset = 0
         private var keyChanges: [NSObjectProtocol] = []
 
         init(_ console: Console, _ look: TerminalLook) {
@@ -422,23 +420,23 @@ private struct TerminalView: NSViewRepresentable {
                 shownLines = 0
                 lineStart = 0
             }
-            let added = terminal.lines[min(shownLines, terminal.lines.count)...].map { $0 + "\n" }.joined()
+            let added = terminal.finishedLines[min(shownLines, terminal.finishedLines.count)...].map { $0 + "\n" }.joined()
             // The cursor may stand behind the end of its line, and needs a place there too.
-            let padding = max(terminal.column + 1 - terminal.line.count, 0)
-            let line = terminal.line + [Character](repeating: " ", count: padding)
+            let padding = max(terminal.cursorColumn + 1 - terminal.cursorLine.count, 0)
+            let line = terminal.cursorLine + [Character](repeating: " ", count: padding)
             storage.replaceCharacters(
                 in: NSRange(location: lineStart, length: storage.length - lineStart),
                 with: NSAttributedString(string: added + String(line), attributes: look.attributes))
-            shownLines = terminal.lines.count
+            shownLines = terminal.finishedLines.count
             lineStart += added.utf16.count
-            cursor = lineStart + String(line.prefix(terminal.column)).utf16.count
+            cursorOffset = lineStart + String(line.prefix(terminal.cursorColumn)).utf16.count
             needsDisplay = true
         }
 
         override func draw(_ dirtyRect: NSRect) {
             super.draw(dirtyRect)
-            guard let layoutManager, let textContainer, cursor < (textStorage?.length ?? 0) else { return }
-            let glyphs = layoutManager.glyphRange(forCharacterRange: NSRange(location: cursor, length: 1), actualCharacterRange: nil)
+            guard let layoutManager, let textContainer, cursorOffset < (textStorage?.length ?? 0) else { return }
+            let glyphs = layoutManager.glyphRange(forCharacterRange: NSRange(location: cursorOffset, length: 1), actualCharacterRange: nil)
             var block = layoutManager.boundingRect(forGlyphRange: glyphs, in: textContainer)
             block.origin.x += textContainerOrigin.x
             block.origin.y += textContainerOrigin.y

@@ -16,7 +16,6 @@ inline int64_t end_of_uptime_second_us(const Hello& hello) {
 }
 
 Inspection inspect(const DeviceState& picture, int64_t latest_timestamp_us);
-Inspection inspect(const TrafficListing& listing);
 void require_valid(const Inspection& inspection);
 Inspection inspect(const Hello& hello);
 }

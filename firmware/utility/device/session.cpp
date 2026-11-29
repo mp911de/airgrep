@@ -1,6 +1,8 @@
 #include "session.hpp"
 
+#include <array>
 #include <format>
+#include <utility>
 
 #include "inspect.hpp"
 
@@ -8,6 +10,7 @@ namespace device {
 namespace {
 using namespace std::chrono_literals;
 using usb::protocol::crc16;
+using usb::protocol::kHeaderSize;
 using usb::protocol::kStatusSize;
 using usb::protocol::kVersion;
 using usb::protocol::Status;
@@ -17,7 +20,6 @@ constexpr auto kTimeout = 3000ms;
 // means nothing is on its way any more.
 constexpr auto kQuiet = 100ms;
 constexpr size_t kDrain = 4096;
-constexpr size_t kHeader = 6;
 
 uint16_t read16(std::span<const uint8_t> bytes, size_t at) {
 	return static_cast<uint16_t>(bytes[at] |
@@ -25,28 +27,38 @@ uint16_t read16(std::span<const uint8_t> bytes, size_t at) {
 }
 
 uint16_t checksum(std::span<const uint8_t> frame) {
-	return crc16(frame.data() + kHeader, frame.size() - kHeader,
+	return crc16(frame.data() + kHeaderSize, frame.size() - kHeaderSize,
 				 crc16(frame.data(), 4));
 }
 
 const char* name(Status status) {
-	static constexpr const char* names[] = {"OK",
-											"CRC_MISMATCH",
-											"VERSION_MISMATCH",
-											"UNKNOWN_COMMAND",
-											"UNKNOWN_COMPONENT",
-											"INVALID_LENGTH",
-											"INVALID_RANGE",
-											"INTERNAL_ERROR",
-											"UNKNOWN"};
-	const size_t index = static_cast<size_t>(status);
-	return index < std::size(names) ? names[index] : "an unknown status";
+	switch (status) {
+		case Status::ok:
+			return "OK";
+		case Status::crc_mismatch:
+			return "CRC_MISMATCH";
+		case Status::version_mismatch:
+			return "VERSION_MISMATCH";
+		case Status::unknown_command:
+			return "UNKNOWN_COMMAND";
+		case Status::unknown_component:
+			return "UNKNOWN_COMPONENT";
+		case Status::invalid_length:
+			return "INVALID_LENGTH";
+		case Status::invalid_range:
+			return "INVALID_RANGE";
+		case Status::internal_error:
+			return "INTERNAL_ERROR";
+		case Status::unknown_settings:
+			return "UNKNOWN";
+	}
+	return "an unknown status";
 }
 }
 
 std::vector<uint8_t> request(Command command,
 							 std::span<const uint8_t> payload) {
-	const size_t size = kHeader + payload.size();
+	const size_t size = kHeaderSize + payload.size();
 	if (size > UINT16_MAX) {
 		throw Error("Request does not fit a frame");
 	}
@@ -92,11 +104,27 @@ std::vector<uint8_t> payload_of(std::span<const uint8_t> frame,
 }
 
 const char* name(Component component) {
-	static constexpr const char* names[] = {
-		"",        "adsbee",   "traffic", "barometer", "battery",
-		"charger", "expander", "usb_c",   "wifi",      "adsbee_clock"};
-	const size_t index = static_cast<size_t>(component);
-	return index < std::size(names) ? names[index] : "";
+	switch (component) {
+		case Component::adsbee:
+			return "adsbee";
+		case Component::traffic:
+			return "traffic";
+		case Component::barometer:
+			return "barometer";
+		case Component::battery:
+			return "battery";
+		case Component::charger:
+			return "charger";
+		case Component::expander:
+			return "expander";
+		case Component::usb_c:
+			return "usb_c";
+		case Component::wifi:
+			return "wifi";
+		case Component::adsbee_clock:
+			return "adsbee_clock";
+	}
+	return "";
 }
 
 Session::Session(Transport& transport) : transport_(transport) {
@@ -166,12 +194,6 @@ void Session::read(Component component, std::span<uint8_t> state) {
 	std::memcpy(state.data(), bytes.data(), bytes.size());
 }
 
-TrafficListing Session::list_traffic(uint16_t limit) {
-	auto listing = read_traffic_listing(limit);
-	require_valid(inspect(listing));
-	return listing;
-}
-
 TrafficListing Session::read_traffic_listing(uint16_t limit) {
 	TrafficListing listing;
 	auto& listed = listing.nearest_targets;
@@ -238,7 +260,12 @@ void Session::write_settings(std::string_view key,
 
 void Session::erase_settings() { send(Command::write_settings); }
 
-void Session::reboot() { send(Command::reboot); }
-
-void Session::enter_bootloader() { send(Command::enter_bootloader); }
+void Session::set_muted(uint32_t address, traffic::Source source, bool muted) {
+	std::array<uint8_t, usb::protocol::kMuteSize> payload{};
+	usb::protocol::write16(payload.data(), address & 0xFFFFU);
+	usb::protocol::write16(payload.data() + 2, address >> 16U);
+	payload[4] = std::to_underlying(source);
+	payload[5] = muted ? 1 : 0;
+	send(Command::set_muted, payload);
+}
 }

@@ -40,25 +40,29 @@ final class DockRippleView: NSView {
     var ms = 0
     var icon = NSImage.dockIcon
 
-    /// The ripple of `widgets/logo/logo.c`, by its names there: RIPPLE_MS, RIPPLE_STEP_MS,
-    /// RIPPLE_LOOSE_MS, PEAK and REST as shares of a round, PEAK_SCALE.
-    private static let round = 2600.0, step = 200.0, loose = 90, peak = 143.0 / 1024, rest = 369.0 / 1024
-    private static let peakScale = 358.0 / 256
-    private static let grid = 4, plane = (column: 2, row: 1)
+    private static let peakScale = Double(LOGO_PEAK_SCALE_256) / 256
+    private static let plane = (column: Int(LOGO_PLANE_COLUMN), row: Int(LOGO_PLANE_ROW))
     /// One round reaches the last dot and lets it rest. The grid rests from then on.
     static let length = 1700
 
-    /// The dots of `assets/logo.svg`, as `icon.swift` puts them on the canvas of the icon and the
-    /// system puts that canvas into the tile. Parts of the tile, from its top left.
-    private static let first = CGPoint(x: 0.2868, y: 0.2854), pitch = 0.1428, radius = 0.033
+    /// The system shows the canvas of an icon in 13/16 of its tile, in the middle.
+    private static let canvasInTile = 13.0 / 16
+    /// A dot of the icon in parts of the tile, from its top left.
+    private static func tilePart(_ fromMark: Double) -> Double {
+        let canvas = (IconGrid.canvas - IconGrid.markSize) / 2 + fromMark * IconGrid.markSize / IconGrid.mark.width
+        return (1 - canvasInTile) / 2 + canvasInTile * canvas / IconGrid.canvas
+    }
+    private static let first = CGPoint(x: tilePart(IconGrid.firstDot.x - IconGrid.mark.minX),
+                                       y: tilePart(IconGrid.firstDot.y - IconGrid.mark.minY))
+    private static let pitch = tilePart(IconGrid.pitch) - tilePart(0), radius = 0.033
     private static let resting = NSColor(srgbRed: 0.682, green: 0.682, blue: 0.698, alpha: 1)
     private static let green = NSColor(srgbRed: 0.188, green: 0.82, blue: 0.345, alpha: 1)
 
     override func draw(_ dirtyRect: NSRect) {
         icon.draw(in: bounds)
         let side = bounds.width
-        for row in 0..<Self.grid {
-            for column in 0..<Self.grid where (column, row) != Self.plane {
+        for row in 0..<Int(LOGO_GRID) {
+            for column in 0..<Int(LOGO_GRID) where (column, row) != Self.plane {
                 let swell = Self.swell(column, row, at: ms)
                 guard swell > 0 else { continue }
                 let radius = side * Self.radius * (1 + (Self.peakScale - 1) * swell)
@@ -70,13 +74,9 @@ final class DockRippleView: NSView {
         }
     }
 
-    /// How far a dot is swollen, 0 at rest and 1 at its peak. A dot is a little off the ring, by its place.
+    /// How far a dot is swollen, 0 at rest and 1 at its peak.
     private static func swell(_ column: Int, _ row: Int, at ms: Int) -> Double {
-        let distance = hypot(Double(column - plane.column), Double(row - plane.row))
-        let off = (column * 7 + row * 13) % 5 * loose / 2 - loose
-        let since = Double(ms - Int((distance * step).rounded()) - off) / round
-        func ease(_ share: Double) -> Double { share * share * (3 - 2 * share) }
-        if since < 0 || since >= rest { return 0 }
-        return since < peak ? ease(since / peak) : 1 - ease((since - peak) / (rest - peak))
+        let since = ms - Int(logo_ripple_delay_ms(Int32(column), Int32(row)))
+        return since < 0 ? 0 : Double(logo_ripple_swell_1024(Int32(since))) / 1024
     }
 }

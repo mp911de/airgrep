@@ -2,11 +2,13 @@
 
 #include <condition_variable>
 #include <functional>
+#include <map>
 #include <memory>
 #include <mutex>
 #include <optional>
 #include <thread>
 
+#include "connection_phase.h"
 #include "conversation.hpp"
 
 namespace remote {
@@ -15,10 +17,8 @@ namespace remote {
 // over.
 class Connection {
    public:
-	enum class Phase { connecting, connected, ended };
-
 	struct Status {
-		Phase phase = Phase::connecting;
+		airgrep_phase phase = AIRGREP_CONNECTING;
 		// Why it ended. Empty after a reboot that was asked for.
 		std::string error;
 		device::Hello hello{};
@@ -42,13 +42,7 @@ class Connection {
 	// A picture every interval, or none for a zero interval. A read that takes
 	// longer than the interval is followed by the next one at once.
 	void watch(std::chrono::milliseconds interval);
-	// Runs under the publication lock on the reader's thread, before its
-	// previous picture is overwritten. The callback must not reenter
-	// Connection.
-	using PictureChange = void (*)(const device::DeviceState&,
-								   const device::DeviceState&);
-	bool take_new_picture(device::DeviceState& picture,
-						  PictureChange before_copy = nullptr);
+	bool take_new_picture(device::DeviceState& picture);
 	bool copy_latest_picture(device::DeviceState& picture) const;
 	// Asks the device to restart, or to restart into its bootloader. The
 	// Connection ends with it.
@@ -65,12 +59,14 @@ class Connection {
 	// while there is no answer.
 	void read_settings(std::string key);
 	std::optional<std::vector<uint8_t>> settings_read();
-	// Writes them to the device. Of two that wait the newer is written. A
-	// device that refuses them ends the Connection.
+	// Writes them to the device. Of two that wait under one key the newer is
+	// written. A device that refuses them ends the Connection.
 	void write_settings(std::string key, std::vector<uint8_t> settings);
 	// Hands the device GNSS data in place of what its receiver says. Of two
 	// that wait the newer is sent.
 	void update_gnss(const adsbee::Gnss& gnss);
+	// Mutes a Target on the device, or ends its mute, in the order asked.
+	void set_muted(uint32_t address, traffic::Source source, bool muted);
 	// The device says the time of day and no date. The day its time belongs
 	// to: today, unless one is set.
 	void set_day(std::chrono::sys_days day);
@@ -92,8 +88,9 @@ class Connection {
 	std::optional<Restart> restart_;
 	std::optional<std::string> pending_settings_key_;
 	std::optional<std::vector<uint8_t>> settings_read_;
-	std::optional<Conversation::SettingsWrite> pending_settings_write_;
+	std::map<std::string, std::vector<uint8_t>> pending_settings_writes_;
 	std::optional<adsbee::Gnss> pending_gnss_;
+	std::vector<Conversation::Mute> pending_mutes_;
 	std::optional<std::chrono::sys_days> day_;
 	std::optional<device::DeviceState> picture_;
 	bool taken_ = false;

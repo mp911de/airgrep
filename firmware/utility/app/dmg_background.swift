@@ -2,21 +2,21 @@
 // Cockpit Dark slate with radar rings, the dark logo, a flight-path arrow, and
 // neutral backing pills so Finder labels stay legible in Light and Dark Mode.
 //
-//   swift dmg_background.swift logo-dark-1280.png dmg-background.tiff
+//   swift dmg_background.swift logo-dark-1280.png dmg-background.tiff width height left-x right-x icon-y icon-size
 
 import AppKit
 
 let arguments = CommandLine.arguments
-guard arguments.count == 3,
+let geometry = arguments.dropFirst(3).compactMap { Double($0) }.map { CGFloat($0) }
+guard arguments.count == 9, geometry.count == 6,
       let logo = NSImage(contentsOfFile: arguments[1])
 else {
-    FileHandle.standardError.write(Data("usage: dmg_background.swift logo-dark.png background.tiff\n".utf8))
+    FileHandle.standardError.write(Data("usage: dmg_background.swift logo-dark.png background.tiff width height left-x right-x icon-y icon-size\n".utf8))
     exit(2)
 }
 
-// Geometry in points, shared with dmg_settings.py (600x400 canvas, 104 pt icons at y=215).
-let width: CGFloat = 600, height: CGFloat = 400
-let leftX: CGFloat = 170, rightX: CGFloat = 430, iconCenterY: CGFloat = 215
+let width = geometry[0], height = geometry[1]
+let leftX = geometry[2], rightX = geometry[3], iconCenterY = geometry[4], iconSize = geometry[5]
 // Finder places the visible icon slightly above its Iloc Y coordinate.
 let visualCenterY: CGFloat = iconCenterY - 4
 
@@ -49,11 +49,9 @@ func render(_ scale: Int) -> Data {
     ctx.translateBy(x: 0, y: height)
     ctx.scaleBy(x: 1, y: -1)
 
-    // Cockpit Dark slate background.
     ctx.setFillColor(rgb(21, 27, 35))
     ctx.fill(CGRect(x: 0, y: 0, width: width, height: height))
 
-    // Concentric radar rings centered between the icons.
     ctx.saveGState()
     ctx.setStrokeColor(rgb(90, 108, 128, 0.28))
     ctx.setLineWidth(1.2)
@@ -64,7 +62,6 @@ func render(_ scale: Int) -> Data {
     }
     ctx.restoreGState()
 
-    // Logo + Utility title.
     let logoHeight: CGFloat = 44
     let logoWidth = logoHeight * (logo.size.width / logo.size.height)
     let startX = (width - (logoWidth + 12 + 86)) / 2
@@ -77,7 +74,6 @@ func render(_ scale: Int) -> Data {
              font: NSFont(name: "HelveticaNeue-Light", size: 30) ?? NSFont.systemFont(ofSize: 30, weight: .light),
              color: NSColor(calibratedRed: 0.72, green: 0.77, blue: 0.83, alpha: 1), align: .left)
 
-    // Dashed green flight-path arrow from app icon to Applications.
     ctx.saveGState()
     ctx.setStrokeColor(rgb(48, 209, 88))
     ctx.setLineWidth(2.6)
@@ -96,7 +92,7 @@ func render(_ scale: Int) -> Data {
 
     // Neutral mid-slate backing pills centered behind Finder's icon labels so
     // both Light (black text) and Dark (white text) appearances stay legible.
-    let pillY = iconCenterY + 52 + 8
+    let pillY = iconCenterY + iconSize / 2 + 8
     ctx.setFillColor(rgb(138, 148, 162, 0.72))
     for (cx, w) in [(leftX, CGFloat(132)), (rightX, CGFloat(100))] {
         ctx.addPath(CGPath(roundedRect: CGRect(x: cx - w / 2, y: pillY, width: w, height: 22),

@@ -10,12 +10,14 @@ protocol SerialLink: AnyObject {
     func read(atMost count: Int, within timeout: Duration) throws -> [UInt8]
     func discardInput()
     func setModemLines(dtr: Bool, rts: Bool) throws
+    func setSpeed(_ baud: Int) throws
     /// Wakes any in-flight read or write so the link can be closed promptly.
     func cancel()
 }
 
 extension SerialLink {
     func cancel() {}
+    func setSpeed(_ baud: Int) throws {}
 }
 
 /// A serial port of this computer, open for as long as the object lives.
@@ -26,8 +28,6 @@ final class SerialPort: SerialLink, @unchecked Sendable {
     private let wakeWrite: Int32
     private let cancelled = Atomic<Bool>(false)
 
-    // TIOCMSET in <sys/ttycom.h> is a macro Swift does not import.
-    private static let setModemBits: UInt = 0x8004_746D
     private static let writeTimeout = Duration.seconds(10)
 
     init(path: String) throws {
@@ -130,9 +130,14 @@ final class SerialPort: SerialLink, @unchecked Sendable {
         tcflush(descriptor, TCIFLUSH)
     }
 
+    func setSpeed(_ baud: Int) throws {
+        guard airgrep_set_speed(descriptor, speed_t(baud)) == 0 else {
+            throw Failure("\(path) does not take \(baud) baud: \(Self.reason(errno)).")
+        }
+    }
+
     func setModemLines(dtr: Bool, rts: Bool) throws {
-        var bits = (dtr ? TIOCM_DTR : 0) | (rts ? TIOCM_RTS : 0)
-        guard ioctl(descriptor, Self.setModemBits, &bits) == 0 else {
+        guard airgrep_set_modem_lines(descriptor, (dtr ? TIOCM_DTR : 0) | (rts ? TIOCM_RTS : 0)) == 0 else {
             throw Failure("\(path) does not take a reset: \(Self.reason(errno)).")
         }
     }

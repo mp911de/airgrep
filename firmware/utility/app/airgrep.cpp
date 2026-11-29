@@ -42,12 +42,22 @@ airgrep_connection* airgrep_connect(const char* serial) {
 airgrep_connection* airgrep_connect_fixture(const char* name) {
 	const std::string fixture = name;
 	const auto since_scene_ms = std::make_shared<std::atomic<int64_t>>(0);
-	return std::make_unique<airgrep_connection>(
-			   [fixture, since_scene_ms] {
-				   return device::fixtures::open(fixture, since_scene_ms);
-			   },
-			   since_scene_ms)
-		.release();
+	const auto flash = std::make_shared<device::EmulatorFlash>();
+	auto connection = std::make_unique<airgrep_connection>(
+		[fixture, since_scene_ms, flash] {
+			return device::fixtures::open(fixture, since_scene_ms, flash);
+		},
+		since_scene_ms);
+	connection->panel = device::fixtures::panel_of(fixture);
+	return connection.release();
+}
+
+airgrep_connection* airgrep_reconnect_fixture(
+	const airgrep_connection* connection) {
+	auto again = std::make_unique<airgrep_connection>(connection->open,
+													  connection->fixture_ms);
+	again->panel = connection->panel;
+	return again.release();
 }
 
 void airgrep_fixture_pass(airgrep_connection* connection, uint32_t elapsed_ms) {
@@ -70,11 +80,7 @@ void airgrep_status_of(const airgrep_connection* connection,
 	const remote::Connection::Status from = connection->connection.status();
 	const device::Hello& hello = from.hello;
 	*status = {};
-	using Phase = remote::Connection::Phase;
-	static_assert(static_cast<int>(Phase::connecting) == AIRGREP_CONNECTING &&
-				  static_cast<int>(Phase::connected) == AIRGREP_CONNECTED &&
-				  static_cast<int>(Phase::ended) == AIRGREP_ENDED);
-	status->phase = static_cast<int>(from.phase);
+	status->phase = from.phase;
 	device::put(status->error, from.error);
 	status->readable = from.supports_component_reads;
 	status->uptime_seconds = hello.uptime_seconds;
@@ -108,17 +114,13 @@ void airgrep_watch(airgrep_connection* connection, uint32_t interval_ms) {
 	connection->connection.watch(std::chrono::milliseconds(interval_ms));
 }
 
-size_t airgrep_data_text(const airgrep_connection* connection, char* text,
-						 size_t capacity) {
+const char* airgrep_data_text(airgrep_connection* connection) {
 	device::DeviceState picture;
 	if (!connection->connection.copy_latest_picture(picture)) {
-		return 0;
+		return nullptr;
 	}
-	const std::string whole = device::dump(picture);
-	if (capacity) {
-		device::put(text, capacity, whole);
-	}
-	return whole.size();
+	connection->data_text = device::dump(picture);
+	return connection->data_text.c_str();
 }
 
 void airgrep_reboot(airgrep_connection* connection) {

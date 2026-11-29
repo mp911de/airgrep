@@ -7,13 +7,15 @@
 #include "loop.hpp"
 
 namespace remote {
+// Whether both hold the same Targets at the same alert levels and, with
+// show_bands, the same Bands. The time to a conflict is not compared.
+bool same_conflicts(const conflicts::StateData& before,
+					const conflicts::StateData& after, bool show_bands);
+
 class Conflicts {
    public:
 	void alert(const conflicts::ConflictInput& sources, bool indicator);
-	// Runs on the reader's thread under the publication lock, before the copy.
-	using Change = void (*)(const conflicts::StateData&,
-							const conflicts::StateData&);
-	bool take_latest(conflicts::StateData& state, Change before_copy = nullptr);
+	bool take_latest(conflicts::StateData& state);
 	Loop& loop() { return loop_; }
 
    private:

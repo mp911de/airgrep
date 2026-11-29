@@ -9,8 +9,10 @@
 #include <ranges>
 #include <vector>
 
-#include "800x480-touch/display_settings.hpp"
-#include "navigation/units.h"
+#include "display/settings.hpp"
+#include "earth/great_circle.hpp"
+#include "earth/units.hpp"
+#include "emulator.hpp"
 #include "settings/settings_model.hpp"
 #include "system/health.hpp"
 #include "system/power_mode.h"
@@ -18,13 +20,9 @@
 
 namespace device::fixtures {
 namespace {
-constexpr uint8_t kLight = 1, kLarge = 3, kHeavy = 5, kRotorcraft = 7,
-				  kGlider = 9;
-constexpr uint8_t kFlarmGlider = 1, kFlarmHelicopter = 3, kFlarmPiston = 8,
-				  kFlarmJet = 9, kFlarmBalloon = 11;
+using enum traffic::EmitterCategory;
+using enum traffic::FlarmAircraftType;
 constexpr int16_t kClimbFpm = 500;
-// The charge status of the BQ25798 while it charges with constant current.
-constexpr uint8_t kFastCharge = 3;
 
 // A Target as the sketch states it: where it is from the own ship and where
 // it flies against the track of the own ship. One without a track reports
@@ -43,17 +41,17 @@ struct Seen {
 };
 
 constexpr Seen kSketchTraffic[] = {
-	{"N172SP", 0xA1B2C3, traffic::Source::adsb, kLight, 0, 300, 2.6, 200,
-	 -kClimbFpm, 120, 100},
+	{"N172SP", 0xA1B2C3, traffic::Source::adsb, kCategoryLight, 0, 300, 2.6,
+	 200, -kClimbFpm, 120, 100},
 	{"D-EFGH", 0xDDE4A1, traffic::Source::flarm, 0, kFlarmGlider, 40, 1.4, 300,
 	 kClimbFpm, 200, 70, 4},
 	{"D-KXYZ", 0xDD9F31, traffic::Source::flarm, 0, kFlarmGlider, 250, 2.1,
 	 -600, -kClimbFpm, 30, 60},
 	{"", 0x2A7B9C, traffic::Source::tisb, 0, 0, 205, 2.9, -200, 0, {}},
-	{"D-HXAB", 0x3D5E12, traffic::Source::adsb, kRotorcraft, 0, 110, 3.2, -1500,
-	 0, 280, 90},
-	{"RYR82QV", 0x4CA7E3, traffic::Source::adsb, kLarge, 0, 345, 3.6, 2500,
-	 kClimbFpm, 230, 250},
+	{"D-HXAB", 0x3D5E12, traffic::Source::adsb, kCategoryRotorcraft, 0, 110,
+	 3.2, -1500, 0, 280, 90},
+	{"RYR82QV", 0x4CA7E3, traffic::Source::adsb, kCategoryLarge, 0, 345, 3.6,
+	 2500, kClimbFpm, 230, 250},
 	{"D-OBAL",
 	 0xDD0F3B,
 	 traffic::Source::flarm,
@@ -64,10 +62,10 @@ constexpr Seen kSketchTraffic[] = {
 	 800,
 	 0,
 	 {}},
-	{"DLH4YK", 0x3C6589, traffic::Source::adsb, kHeavy, 0, 80, 5.2, 2400,
-	 -kClimbFpm, 250, 280},
-	{"D-MAXI", 0x3FE2B0, traffic::Source::adsb, kLight, 0, 190, 6.0, 1100, 0,
-	 10, 110},
+	{"DLH4YK", 0x3C6589, traffic::Source::adsb, kCategoryHeavy, 0, 80, 5.2,
+	 2400, -kClimbFpm, 250, 280},
+	{"D-MAXI", 0x3FE2B0, traffic::Source::adsb, kCategoryLight, 0, 190, 6.0,
+	 1100, 0, 10, 110},
 	{"D-1234", 0xDDA311, traffic::Source::flarm, 0, kFlarmGlider, 275, 7.4,
 	 -400, kClimbFpm, 90, 55},
 };
@@ -81,47 +79,51 @@ traffic::Target reported(const Seen& seen, const adsbee::Gnss& own,
 	put(target.callsign, seen.callsign);
 	target.mode_s_category = seen.category;
 	target.flarm_aircraft_type = seen.aircraft_type;
-	target.airborne = target.position_valid = target.baro_alt_valid =
-		target.baro_rate_valid = true;
-	const double bearing = seen.bearing_deg * units::radians_per_degree<double>;
-	double right_nm = seen.distance_nm * std::sin(bearing);
-	double ahead_nm = seen.distance_nm * std::cos(bearing);
+	target.airborne = target.position_valid = true;
+	const double bearing = (own.position.track_deg + seen.bearing_deg) *
+						   earth::radians_per_degree<double>;
+	double east_nm = seen.distance_nm * std::sin(bearing);
+	double north_nm = seen.distance_nm * std::cos(bearing);
 	double track_deg = 0;
 	if (seen.track_deg) {
-		const double heading =
-			*seen.track_deg * units::radians_per_degree<double>;
-		const double turn = seen.turn_dps * units::radians_per_degree<double>;
+		const double heading = (own.position.track_deg + *seen.track_deg) *
+							   earth::radians_per_degree<double>;
+		const double turn = seen.turn_dps * earth::radians_per_degree<double>;
 		const double speed_nm_s = seen.speed_kt / 3600.0;
 		if (turn != 0) {
-			right_nm += speed_nm_s / turn *
-						(std::cos(heading) - std::cos(heading - turn * ago_s));
-			ahead_nm += speed_nm_s / turn *
+			east_nm += speed_nm_s / turn *
+					   (std::cos(heading) - std::cos(heading - turn * ago_s));
+			north_nm += speed_nm_s / turn *
 						(std::sin(heading - turn * ago_s) - std::sin(heading));
 		} else {
-			right_nm -= speed_nm_s * ago_s * std::sin(heading);
-			ahead_nm -= speed_nm_s * ago_s * std::cos(heading);
+			east_nm -= speed_nm_s * ago_s * std::sin(heading);
+			north_nm -= speed_nm_s * ago_s * std::cos(heading);
 		}
 		track_deg = *seen.track_deg - seen.turn_dps * ago_s;
 		target.direction_valid = target.speed_valid = true;
 		target.track_deg = static_cast<float>(
-			std::fmod(own.track_deg + track_deg + 720.0, 360.0));
+			std::fmod(own.position.track_deg + track_deg + 720.0, 360.0));
 		target.speed_kt = seen.speed_kt;
 	}
-	const double own_track = own.track_deg * units::radians_per_degree<double>;
-	const double north_nm =
-		ahead_nm * std::cos(own_track) - right_nm * std::sin(own_track);
-	const double east_nm =
-		ahead_nm * std::sin(own_track) + right_nm * std::cos(own_track);
-	target.latitude = static_cast<float>(
-		own.latitude + north_nm / units::nm_per_degree_latitude);
-	target.longitude = static_cast<float>(
-		own.longitude +
-		east_nm / units::nm_per_degree_latitude /
-			std::cos(own.latitude * units::radians_per_degree<double>));
-	target.baro_alt_ft =
-		own.altitude_ft + seen.above_ft -
+	const auto [latitude, longitude] = earth::destination(
+		own.position.latitude, own.position.longitude,
+		static_cast<float>(north_nm), static_cast<float>(east_nm));
+	target.latitude = latitude;
+	target.longitude = longitude;
+	const int32_t above_own_ft =
+		seen.above_ft -
 		static_cast<int32_t>(std::lround(seen.rate_fpm * ago_s / 60));
-	target.baro_rate_fpm = seen.rate_fpm;
+	if (seen.source == traffic::Source::flarm) {
+		target.gnss_alt_valid = target.gnss_rate_valid = true;
+		target.gnss_alt_ft =
+			static_cast<int32_t>(*own.position.ellipsoid_height_ft()) +
+			above_own_ft;
+		target.gnss_rate_fpm = seen.rate_fpm;
+	} else {
+		target.baro_alt_valid = target.baro_rate_valid = true;
+		target.baro_alt_ft = own.position.altitude_ft + above_own_ft;
+		target.baro_rate_fpm = seen.rate_fpm;
+	}
 	target.flarm_turn_rate_dps = seen.turn_dps;
 	return target;
 }
@@ -134,26 +136,20 @@ void store(EmulatorFlash& flash, const char* key, const Settings& settings) {
 	flash.values[key].assign(bytes, bytes + sizeof settings);
 }
 
-// The own ship of the sketch, D-EABC, as its owner stored it on the device.
-settings::Settings identified() {
+settings::Settings settings_with_own_ship() {
 	settings::Settings stored = settings::defaults();
 	stored.own_address = kOwnAddress;
 	std::strncpy(stored.own_callsign, "DEABC", sizeof stored.own_callsign - 1);
 	return stored;
 }
 
-// Where this leads after a second, from a place in degrees.
-void move(float& latitude, float& longitude, double track_deg,
-		  double speed_kt) {
-	const double track = track_deg * units::radians_per_degree<double>;
-	const double nm = speed_kt / 3600.0;
-	const double north_deg =
-		nm * std::cos(track) / units::nm_per_degree_latitude;
-	const double east_deg =
-		nm * std::sin(track) / units::nm_per_degree_latitude /
-		std::cos(latitude * units::radians_per_degree<double>);
-	latitude = static_cast<float>(latitude + north_deg);
-	longitude = static_cast<float>(longitude + east_deg);
+void advance_one_second(float& latitude, float& longitude, double track_deg,
+						double speed_kt) {
+	const earth::LatitudeLongitude there = earth::destination(
+		latitude, longitude,
+		{static_cast<float>(speed_kt / 3600), static_cast<float>(track_deg)});
+	latitude = there.latitude;
+	longitude = there.longitude;
 }
 
 // One second later: the own ship and every Target have held their course,
@@ -166,9 +162,10 @@ void pass_second(EmulatedDevice& device) {
 
 	adsbee::StateData& link = device.states.adsbee;
 	link.updated_us = link.reply_us = link.last_gnss_report_us = now_us;
-	adsbee::Gnss& gnss = link.gnss;
-	if (gnss.fix != adsbee::Fix::none) {
-		move(gnss.latitude, gnss.longitude, gnss.track_deg, gnss.speed_kt);
+	adsbee::Gnss& gnss = link.last_gnss_report;
+	if (gnss.position.fix != adsbee::Fix::none) {
+		advance_one_second(gnss.position.latitude, gnss.position.longitude,
+						   gnss.position.track_deg, gnss.position.speed_kt);
 	}
 	const uint32_t clock =
 		(gnss.utc_hour * 3600U + gnss.utc_minute * 60U + gnss.utc_second + 1U) %
@@ -188,11 +185,13 @@ void pass_second(EmulatedDevice& device) {
 		if (target.direction_valid && target.speed_valid) {
 			target.track_deg = std::fmod(
 				target.track_deg + target.flarm_turn_rate_dps + 360.0F, 360.0F);
-			move(target.latitude, target.longitude,
-				 target.track_deg - target.flarm_turn_rate_dps / 2,
-				 target.speed_kt);
+			advance_one_second(
+				target.latitude, target.longitude,
+				target.track_deg - target.flarm_turn_rate_dps / 2,
+				target.speed_kt);
 		}
 		target.baro_alt_ft += target.baro_rate_fpm / 60;
+		target.gnss_alt_ft += target.gnss_rate_fpm / 60;
 		table.upsert(target, now_us);
 	}
 	table.sample(now_us);
@@ -251,17 +250,16 @@ std::vector<Seen> only(std::initializer_list<std::string_view> callsigns) {
 	return traffic;
 }
 
-// One of the many Targets of the busy scene.
-Seen crowd(int i) {
+Seen busy_scene_target(int i) {
 	struct Kind {
 		uint8_t category, aircraft_type;
 		int16_t speed_kt;
 	};
-	constexpr Kind kinds[] = {{kLight, kFlarmPiston, 100},
-							  {kGlider, kFlarmGlider, 60},
-							  {kLarge, kFlarmJet, 260},
-							  {kLight, kFlarmPiston, 120},
-							  {kRotorcraft, kFlarmHelicopter, 90}};
+	constexpr Kind kinds[] = {{kCategoryLight, kFlarmPiston, 100},
+							  {kCategoryGlider, kFlarmGlider, 60},
+							  {kCategoryLarge, kFlarmJet, 260},
+							  {kCategoryLight, kFlarmPiston, 120},
+							  {kCategoryRotorcraft, kFlarmHelicopter, 90}};
 	constexpr int16_t rates[] = {0, kClimbFpm, -kClimbFpm};
 	const Kind& kind = kinds[i % 5];
 	const bool flarm = i % 3 == 0;
@@ -287,9 +285,12 @@ Seen crowd(int i) {
 EmulatedDevice among(std::span<const Seen> traffic) {
 	EmulatedDevice device = make_booted_service_device();
 	fly(device, 0);
+	device.states.adsbee.last_gnss_report.max_cno_dbhz =
+		adsbee::Gnss::cno_dbhz_quality.fair;
 	put(device.hello.board, "S3 Plus");
 	put(device.hello.firmware_version, "0.1.0");
-	put(device.states.wifi.last_reported_config.ssid, "airgrep-a1b2c3d4e5f6");
+	put(device.states.wifi.last_reported_config.ssid,
+		std::string("airgrep-") + kSerial);
 	put(device.states.wifi.last_reported_config.password, "glide-9x2k-tower");
 	device.states.battery.charge_duration_hours = {.value = 250 / 60.0f,
 												   .valid = 1};
@@ -302,8 +303,9 @@ EmulatedDevice among(std::span<const Seen> traffic) {
 	for (int ago_s = traffic::kHistorySeconds - 1; ago_s >= 0; ago_s--) {
 		const int64_t then_us = now_us - int64_t{ago_s} * 1'000'000;
 		for (const Seen& seen : traffic) {
-			table.upsert(reported(seen, device.states.adsbee.gnss, ago_s),
-						 then_us);
+			table.upsert(
+				reported(seen, device.states.adsbee.last_gnss_report, ago_s),
+				then_us);
 		}
 		table.sample(then_us);
 	}
@@ -311,34 +313,39 @@ EmulatedDevice among(std::span<const Seen> traffic) {
 	return device;
 }
 
-bool number(std::string_view text, uint8_t& value) {
+template <typename Value>
+bool number(std::string_view text, Value& value) {
 	const auto [end, error] =
 		std::from_chars(text.data(), text.data() + text.size(), value);
 	return error == std::errc{} && end == text.data() + text.size();
 }
 
-// The stored display settings a word of a fixture name asks for.
-void choose(display::touch_800x480::Settings& settings, std::string_view word) {
+void apply_display_setting_word(display::UiSettings& settings,
+								std::string_view word) {
 	if (word == "dark") {
-		settings.theme = display::touch_800x480::Theme::dark;
+		settings.theme = display::Theme::dark;
 	} else if (word == "tracks") {
-		settings.tracks = 1;
+		settings.track_history = true;
 	} else if (word == "simple-symbols") {
-		settings.symbol_style = display::touch_800x480::SymbolStyle::simple;
+		settings.symbol_style = display::SymbolStyle::simple;
 	} else if (word == "conflict-indicator") {
-		settings.conflict_indicator = 1;
+		settings.conflict_indicator = true;
 	} else if (word.starts_with("language=") && word.size() == 11) {
 		word.substr(9).copy(settings.language, 2);
+	} else if (uint8_t step = 0; word.starts_with("brightness=") &&
+								 number(word.substr(11), step)) {
+		settings.brightness_mode = display::BrightnessMode::manual;
+		settings.brightness_step = step;
+	} else if (word.starts_with("auto-brightness=") &&
+			   number(word.substr(16), step)) {
+		settings.brightness_mode = display::BrightnessMode::automatic;
+		settings.brightness_automatic_step = step;
+	} else if (uint8_t range_nm = 0;
+			   word.starts_with("range=") && number(word.substr(6), range_nm) &&
+			   std::ranges::contains(display::RANGES_NM, range_nm)) {
+		settings.radar_range_nm = range_nm;
 	} else {
-		uint8_t range_nm = 0;
-		const auto range =
-			word.starts_with("range=") && number(word.substr(6), range_nm)
-				? display::radar_range_index(range_nm)
-				: std::nullopt;
-		if (!range) {
-			throw Error(std::format("No display setting is called {}", word));
-		}
-		settings.radar_range_index = *range;
+		throw Error(std::format("No display setting is called {}", word));
 	}
 }
 
@@ -352,20 +359,6 @@ void approach(Seen& glider, double distance_nm) {
 	glider.rate_fpm = 0;
 	glider.track_deg = 110;
 	glider.speed_kt = 70;
-}
-
-struct Named {
-	std::string_view name;
-	EmulatedDevice (*device)();
-};
-EmulatedDevice quiet() { return among({}); }
-
-constexpr Named kFixtures[] = {
-	{"normal", normal},     {"advisory", advisory}, {"alert", alert},
-	{"no-fix", no_fix},     {"own-ship", own_ship}, {"busy", busy},
-	{"beyond", beyond},     {"conflict", conflict}, {"corrective", corrective},
-	{"charging", charging}, {"causes", causes},     {"preventive", preventive},
-	{"recovery", recovery}, {"quiet", quiet}};
 }
 
 EmulatedDevice normal() { return among(kSketchTraffic); }
@@ -411,7 +404,7 @@ EmulatedDevice recovery() {
 
 EmulatedDevice no_fix() {
 	EmulatedDevice device = normal();
-	device.states.adsbee.gnss.fix = adsbee::Fix::none;
+	device.states.adsbee.last_gnss_report.position.fix = adsbee::Fix::none;
 	return device;
 }
 
@@ -420,7 +413,7 @@ EmulatedDevice own_ship() {
 	traffic.push_back({.callsign = "D-EABC",
 					   .address = kOwnAddress,
 					   .source = traffic::Source::adsb,
-					   .category = kLight,
+					   .category = kCategoryLight,
 					   .aircraft_type = 0,
 					   .bearing_deg = 0,
 					   .distance_nm = 0,
@@ -434,7 +427,7 @@ EmulatedDevice own_ship() {
 EmulatedDevice busy() {
 	std::vector<Seen> traffic = sketch_traffic();
 	for (int i = 0; traffic.size() < 32; i++) {
-		traffic.push_back(crowd(i));
+		traffic.push_back(busy_scene_target(i));
 	}
 	return among(traffic);
 }
@@ -500,7 +493,7 @@ EmulatedDevice charging() {
 	gauge.soc = 64;
 	gauge.rate = 27;
 	gauge.charge_duration_hours = {.value = 80 / 60.0f, .valid = 1};
-	device.states.charger.readings.status1.charge = kFastCharge;
+	device.states.charger.readings.status1.charge = charger::kChargeFast;
 	return device;
 }
 
@@ -508,11 +501,22 @@ EmulatedDevice causes() {
 	EmulatedDevice device = no_fix();
 	device.hello.health = health::kAdsbee | health::kAntennaOpen | health::kCpu;
 	device.hello.cpu_core0 = 87;
-	device.states.adsbee.gnss.antenna = adsbee::AntennaStatus::open;
+	device.states.adsbee.last_gnss_report.antenna = adsbee::AntennaStatus::open;
 	return device;
 }
 
-namespace {
+struct Named {
+	std::string_view name;
+	EmulatedDevice (*device)();
+};
+
+constexpr Named kFixtures[] = {
+	{"normal", normal},     {"advisory", advisory}, {"alert", alert},
+	{"no-fix", no_fix},     {"own-ship", own_ship}, {"busy", busy},
+	{"beyond", beyond},     {"conflict", conflict}, {"corrective", corrective},
+	{"charging", charging}, {"causes", causes},     {"preventive", preventive},
+	{"recovery", recovery}};
+
 const Named& named(std::string_view name) {
 	const auto* fixture = std::ranges::find(kFixtures, name, &Named::name);
 	if (fixture == std::end(kFixtures)) {
@@ -522,13 +526,24 @@ const Named& named(std::string_view name) {
 }
 }
 
+Panel panel_of(std::string_view name) {
+	Panel panel;
+	for (auto&& part : std::views::split(name, ' ')) {
+		const std::string_view word(part);
+		panel.light_sensor |= word == "light-sensor";
+		panel.dimmable |= panel.light_sensor || word == "backlight";
+	}
+	return panel;
+}
+
 adsbee::Gnss gnss_of(std::string_view name) {
-	return named(name).device().states.adsbee.gnss;
+	return named(name).device().states.adsbee.last_gnss_report;
 }
 
 std::unique_ptr<Transport> open(
 	std::string_view name,
-	std::shared_ptr<const std::atomic<int64_t>> since_scene_ms) {
+	std::shared_ptr<const std::atomic<int64_t>> since_scene_ms,
+	std::shared_ptr<EmulatorFlash> flash) {
 	auto words =
 		std::views::split(name, ' ') | std::views::transform([](auto&& word) {
 			return std::string_view(word);
@@ -539,25 +554,37 @@ std::unique_ptr<Transport> open(
 	}
 	const Named* fixture = &named(*word);
 	EmulatedDevice device = fixture->device();
-	display::touch_800x480::Settings settings;
-	settings.tracks = 0;
-	// The scene own-ship is about a device that does not know its own ship.
-	settings::Settings of_device = std::string_view(fixture->name) == "own-ship"
-									   ? settings::defaults()
-									   : identified();
+	display::UiSettings settings;
+	settings.track_history = false;
+	settings::Settings of_device = settings_with_own_ship();
 	while (++word != words.end()) {
 		if ((*word).starts_with("zone=")) {
 			of_device.tz_detect = 0;
 			put(of_device.zone, (*word).substr(5));
+		} else if (*word == "no-battery") {
+			device.states.battery.status = Status::off;
+		} else if (*word == "muted") {
+			device.states.expander.input.mute = true;
 		} else if (*word == "no-own-ship") {
-			of_device.own_address = SETTINGS_NO_ADDRESS;
+			of_device.own_address = settings::kNoAddress;
 			of_device.own_callsign[0] = 0;
-		} else {
-			choose(settings, *word);
+		} else if (uint16_t feet = 0; (*word).starts_with("altitude-filter=") &&
+									  number((*word).substr(16), feet)) {
+			of_device.altitude_filter_ft = feet;
+		} else if (*word != "backlight" && *word != "light-sensor") {
+			apply_display_setting_word(settings, *word);
 		}
 	}
-	store(*device.flash, display::touch_800x480::kSettingsKey, settings);
-	store(*device.flash, SETTINGS_NVS_KEY, of_device);
+	const bool restarted = flash && !flash->values.empty();
+	if (flash) {
+		device.flash = std::move(flash);
+	}
+	if (!restarted) {
+		for (const char* key : display::kSettingsKeys) {
+			store(*device.flash, key, settings);
+		}
+		store(*device.flash, settings::kNvsKey, of_device);
+	}
 	return std::make_unique<Fixture>(std::move(device),
 									 std::move(since_scene_ms));
 }

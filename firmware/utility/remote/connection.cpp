@@ -42,14 +42,10 @@ void Connection::watch(std::chrono::milliseconds interval) {
 	});
 }
 
-bool Connection::take_new_picture(device::DeviceState& picture,
-								  PictureChange before_copy) {
+bool Connection::take_new_picture(device::DeviceState& picture) {
 	const std::scoped_lock lock(mutex_);
 	if (!picture_ || taken_) {
 		return false;
-	}
-	if (before_copy) {
-		before_copy(picture, *picture_);
 	}
 	picture = *picture_;
 	taken_ = true;
@@ -92,12 +88,19 @@ std::optional<std::vector<uint8_t>> Connection::settings_read() {
 void Connection::write_settings(std::string key,
 								std::vector<uint8_t> settings) {
 	update_and_wake([&] {
-		pending_settings_write_ = {std::move(key), std::move(settings)};
+		pending_settings_writes_.insert_or_assign(std::move(key),
+												  std::move(settings));
 	});
 }
 
 void Connection::update_gnss(const adsbee::Gnss& gnss) {
 	update_and_wake([&] { pending_gnss_ = gnss; });
+}
+
+void Connection::set_muted(uint32_t address, traffic::Source source,
+						   bool muted) {
+	update_and_wake(
+		[&] { pending_mutes_.push_back({address, source, muted}); });
 }
 
 void Connection::set_day(std::chrono::sys_days day) {
@@ -113,25 +116,15 @@ std::chrono::sys_days Connection::day() const {
 
 void Connection::run(const Open& open) {
 	std::string error;
-	std::unique_ptr<device::Transport> transport;
 	try {
-		transport = open();
+		const std::unique_ptr<device::Transport> transport = open();
 		Conversation conversation(*transport);
 		converse(conversation);
 	} catch (const std::exception& failure) {
 		error = failure.what();
-		// The protocol asks for a session reset after an error. A device that
-		// is gone cannot take it and is let go.
-		try {
-			if (transport) {
-				transport->reset_session();
-			}
-		} catch (const device::Error&) {
-			transport.reset();
-		}
 	}
 	const std::scoped_lock lock(mutex_);
-	status_.phase = Phase::ended;
+	status_.phase = AIRGREP_ENDED;
 	status_.error = error;
 	picture_.reset();
 }
@@ -141,32 +134,35 @@ void Connection::wait(Conversation::Time until,
 	std::unique_lock lock(mutex_);
 	wake_.wait_until(lock, until, [&] {
 		return stopping_ || restart_ || pending_settings_key_ ||
-			   pending_settings_write_ || pending_gnss_ ||
-			   interval_ != interval_at_snapshot;
+			   !pending_settings_writes_.empty() || pending_gnss_ ||
+			   !pending_mutes_.empty() || interval_ != interval_at_snapshot;
 	});
 }
 
 void Connection::converse(Conversation& conversation) {
 	for (;;) {
-		Conversation::Asked asked;
+		Conversation::Requests requests;
 		{
 			const std::scoped_lock lock(mutex_);
-			status_.phase = Phase::connected;
+			status_.phase = AIRGREP_CONNECTED;
 			status_.hello = conversation.hello();
 			status_.supports_component_reads =
 				conversation.supports_component_reads();
-			asked = {.interval = interval_,
-					 .restart = restart_,
-					 .settings_key =
-						 std::exchange(pending_settings_key_, std::nullopt),
-					 .settings_write =
-						 std::exchange(pending_settings_write_, std::nullopt),
-					 .gnss = std::exchange(pending_gnss_, std::nullopt),
-					 .stop = stopping_};
+			requests = {
+				.picture_interval =
+					interval_ > 0ms ? std::optional(interval_) : std::nullopt,
+				.restart = restart_,
+				.settings_key =
+					std::exchange(pending_settings_key_, std::nullopt),
+				.settings_writes = std::exchange(pending_settings_writes_, {}),
+				.gnss = std::exchange(pending_gnss_, std::nullopt),
+				.mutes = std::exchange(pending_mutes_, {}),
+				.stop = stopping_};
 		}
-		const std::chrono::milliseconds interval = asked.interval;
+		const std::chrono::milliseconds interval =
+			requests.picture_interval.value_or(0ms);
 		const auto began = std::chrono::steady_clock::now();
-		Conversation::Step step = conversation.step(began, std::move(asked));
+		Conversation::Step step = conversation.step(began, std::move(requests));
 		{
 			const std::scoped_lock lock(mutex_);
 			status_.hello = conversation.hello();

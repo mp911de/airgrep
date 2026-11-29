@@ -6,6 +6,8 @@
 #include <mutex>
 
 #include "device_state.hpp"
+#include "settings/pending_write.hpp"
+#include "settings/settings_model.hpp"
 #include "traffic/traffic_table.hpp"
 
 namespace device {
@@ -17,9 +19,14 @@ struct EmulatedDevice {
 	Hello hello{};
 	States states;
 	std::vector<traffic::Position> history = std::vector<traffic::Position>(
-		usb::layout::kTargets * traffic::kHistorySeconds);
+		traffic::kMaxTargets * traffic::kHistorySeconds);
 	size_t history_head{};
 	std::shared_ptr<EmulatorFlash> flash = std::make_shared<EmulatorFlash>();
+	// The settings in use. Those the Utility writes are in use at once and
+	// reach the flash as on a device: settings::kWriteDelayUs of uptime after
+	// the last write, or when the device restarts.
+	settings::Settings settings = settings::defaults();
+	settings::PendingWrite settings_write;
 	traffic::Table traffic_table() {
 		return {states.traffic.data(), states.traffic.size(), history.data(),
 				history_head};
@@ -37,8 +44,10 @@ class Emulator : public Transport {
 	explicit Emulator(EmulatedDevice& device)
 		: Emulator(device,
 				   device.hello.service == usb::protocol::Service::present) {}
-	Emulator(EmulatedDevice& device, bool service_commands)
-		: device_(device), decoder_(service_commands) {}
+	// The device starts: it takes the settings in use from its flash.
+	Emulator(EmulatedDevice& device, bool service_commands);
+	// The restart the Utility asked for last. The device has written its
+	// pending settings and started again from its flash.
 	std::optional<Command> restart_command;
 
 	void reset_session() override;

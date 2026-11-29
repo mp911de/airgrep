@@ -9,14 +9,15 @@ symlinks = {"Applications": "/Applications"}
 background = defines["background"]
 icon = defines["icon"]
 
-# Outer window bounds: 600x400 canvas plus 28 pt title bar.
-window_rect = ((200, 120), (600, 428))
+width, height, left_x, right_x, icon_y, icon_size = (int(number) for number in defines["geometry"].split(";"))
+
+# The title bar adds 28 pt to the window.
+window_rect = ((200, 120), (width, height + 28))
 default_view = "icon-view"
-icon_size = 104
 text_size = 13
 icon_locations = {
-    "airgrep Utility.app": (170, 215),
-    "Applications": (430, 215),
+    "airgrep Utility.app": (left_x, icon_y),
+    "Applications": (right_x, icon_y),
 }
 
 show_status_bar = False

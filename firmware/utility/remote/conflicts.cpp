@@ -1,43 +1,42 @@
 #include "conflicts.hpp"
 
-#include <cmath>
+#include <algorithm>
+#include <tuple>
 #include <vector>
-
-#include "radar_publication.hpp"
 
 namespace remote {
 namespace {
-using TargetKey = std::pair<uint32_t, display::Source>;
-
-std::vector<TargetKey> usable_targets(const conflicts::ConflictInput& input,
-									  bool fixed) {
-	std::vector<TargetKey> ids;
-	if (!fixed) {
-		return ids;
-	}
-	const bool pressure = input.has_pressure_altitude();
-	for (const auto& tracked : input.traffic) {
-		const auto& t = tracked.target;
-		if (!t.last_seen_us || t.address == input.own_address ||
-			!t.position_valid || !std::isfinite(t.latitude) ||
-			!std::isfinite(t.longitude) ||
-			!(t.gnss_alt_valid || (pressure && t.baro_alt_valid))) {
-			continue;
-		}
-		if (!(t.speed_valid &&
-			  (t.direction_valid ||
-			   t.speed_kt < conflicts::minimum_track_speed_kt))) {
-			const auto movement = traffic::motion(tracked);
-			if (!movement.speed_valid ||
-				!(movement.direction_valid ||
-				  movement.speed_kt < conflicts::minimum_track_speed_kt)) {
-				continue;
-			}
-		}
-		ids.emplace_back(t.address, conflicts::source(t.source));
-	}
+std::vector<traffic::TargetId> evaluated_targets(
+	const conflicts::ConflictInput& input) {
+	std::vector<traffic::TargetId> ids(traffic::kListed);
+	ids.resize(input.evaluated_targets(ids));
 	return ids;
 }
+}
+
+bool same_conflicts(const conflicts::StateData& before,
+					const conflicts::StateData& after, bool show_bands) {
+	const auto threat = [](const conflicts::AlertingResult& result) {
+		return std::tie(result.target.address, result.target.source,
+						result.conflict.level,
+						result.conflict.enters_corrective_volume);
+	};
+	if (!std::ranges::is_permutation(
+			std::span(before.results).first(before.result_count),
+			std::span(after.results).first(after.result_count), {}, threat,
+			threat)) {
+		return false;
+	}
+	const auto band = [](const conflicts::Band& b) {
+		return std::tie(b.from, b.to, b.region);
+	};
+	return !show_bands ||
+		   std::ranges::equal(
+			   before.bands, after.bands,
+			   [&](const conflicts::Bands& a, const conflicts::Bands& b) {
+				   return std::ranges::equal(a.intervals(), b.intervals(), {},
+											 band, band);
+			   });
 }
 
 struct Conflicts::ConflictSnapshot {
@@ -47,17 +46,17 @@ struct Conflicts::ConflictSnapshot {
 	int64_t now_us;
 	uint32_t own_address;
 	bool indicator, fixed;
-	std::vector<TargetKey> usable;
+	std::vector<traffic::TargetId> evaluated;
 };
 
 void Conflicts::alert(const conflicts::ConflictInput& sources, bool indicator) {
-	const bool fixed =
-		sources.adsbee.gnss_at(sources.now_us).fix != adsbee::Fix::none;
-	auto usable = usable_targets(sources, fixed);
+	const bool fixed = sources.adsbee.gnss_at(sources.now_us).position.fix !=
+					   adsbee::Fix::none;
+	auto evaluated = evaluated_targets(sources);
 	const std::scoped_lock lock(mutex_);
 	if (latest_) {
 		const bool same_traffic =
-			std::ranges::is_permutation(latest_->usable, usable);
+			std::ranges::is_permutation(latest_->evaluated, evaluated);
 		const bool own_changed = latest_->own_address != sources.own_address;
 		if (sources.now_us / 1'000'000 == latest_->now_us / 1'000'000 &&
 			fixed == latest_->fixed && indicator == latest_->indicator &&
@@ -65,9 +64,8 @@ void Conflicts::alert(const conflicts::ConflictInput& sources, bool indicator) {
 			return;
 		}
 		const auto removed = [&](const conflicts::AlertingResult& result) {
-			return std::ranges::find(usable, TargetKey{result.target.address,
-													   result.target.source}) ==
-				   usable.end();
+			return std::ranges::find(evaluated, result.target) ==
+				   evaluated.end();
 		};
 		if (own_changed || (!fixed && latest_->fixed) ||
 			(!same_traffic &&
@@ -92,17 +90,14 @@ void Conflicts::alert(const conflicts::ConflictInput& sources, bool indicator) {
 						 sources.own_address,
 						 indicator,
 						 fixed,
-						 std::move(usable)});
+						 std::move(evaluated)});
 	loop_.submit([this, snapshot = latest_] { alerting(snapshot); });
 }
 
-bool Conflicts::take_latest(conflicts::StateData& state, Change before_copy) {
+bool Conflicts::take_latest(conflicts::StateData& state) {
 	const std::scoped_lock lock(mutex_);
 	if (taken_) {
 		return false;
-	}
-	if (before_copy) {
-		before_copy(state, state_);
 	}
 	state = state_;
 	taken_ = true;
@@ -114,7 +109,7 @@ void Conflicts::publish(bool complete) {
 	if (active_ != latest_ ||
 		(!complete && state_.update_count &&
 		 state_.engine_failures == work_.engine_failures &&
-		 radar::same_conflicts(state_, work_, false))) {
+		 same_conflicts(state_, work_, false))) {
 		return;
 	}
 	state_ = work_;

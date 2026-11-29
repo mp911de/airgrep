@@ -58,12 +58,13 @@ void target(std::string& text, const traffic::Tracked& tracked,
 	} else {
 		text += "  position unknown\n";
 	}
-	float distance = 0, bearing = 0;
-	if (own.fix != adsbee::Fix::none &&
-		traffic::relative_position(report, own.latitude, own.longitude,
-								   distance, bearing)) {
+	if (const auto position =
+			own.position.fix != adsbee::Fix::none
+				? traffic::relative_position(report, own.position.latitude,
+											 own.position.longitude)
+				: std::nullopt) {
 		text += std::format("  from own ship {:.2f} NM at {:05.1f} true\n",
-							distance, bearing);
+							position->distance_nm, position->true_bearing_deg);
 	} else {
 		text += "  from own ship unknown\n";
 	}
@@ -94,12 +95,13 @@ void target(std::string& text, const traffic::Tracked& tracked,
 }
 
 std::string dump(const DeviceState& picture) {
-	const adsbee::Gnss& own = picture.states.adsbee.gnss;
+	const adsbee::Gnss& own = picture.states.adsbee.last_gnss_report;
 	std::string text = std::format(
 		"== Device, {} s after its start\n== Own ship\nfix {}  position "
 		"{:.5f} {:.5f}  altitude {} ft  speed {:.1f} kt  track {:.1f}\n",
-		picture.hello.uptime_seconds, name(own.fix), own.latitude,
-		own.longitude, own.altitude_ft, own.speed_kt, own.track_deg);
+		picture.hello.uptime_seconds, name(own.position.fix),
+		own.position.latitude, own.position.longitude, own.position.altitude_ft,
+		own.position.speed_kt, own.position.track_deg);
 
 	heading(text, std::format("Traffic, {} listed of {} the device holds",
 							  picture.traffic_listing.nearest_targets.size(),

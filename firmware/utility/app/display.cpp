@@ -1,5 +1,6 @@
 #include "display.h"
 
+#include <random>
 #include <string>
 #include <vector>
 
@@ -7,6 +8,7 @@
 #include "display/display.hpp"
 #include "host_panel.hpp"
 #include "remote/view.hpp"
+#include "remote/zones.hpp"
 #include "rgb565.hpp"
 
 namespace {
@@ -47,11 +49,15 @@ void ensure_display_initialized() {
 }
 void follow(airgrep_connection* connection, const char* serial) {
 	if (!connection) {
-		remote::view::unfollow();
+		remote::view::stop_conflict_work();
 		return;
 	}
 	ensure_display_initialized();
-	remote::view::follow(connection->connection, serial ? serial : "");
+	static const uint32_t greeting_seed = std::random_device{}();
+	remote::view::follow(connection->connection, serial ? serial : "",
+						 connection->fixture_ms ? 0 : greeting_seed,
+						 {.dimmable = connection->panel.dimmable,
+						  .light_sensor = connection->panel.light_sensor});
 }
 
 bool step(uint32_t elapsed_ms) {
@@ -71,14 +77,17 @@ void touch(int32_t x, int32_t y, bool down) { pointer = {{x, y}, down}; }
 
 const char* explained() { return remote::view::explained().c_str(); }
 
-constexpr airgrep_display_api api{.width = display::WIDTH,
-								  .height = display::HEIGHT,
-								  .follow = follow,
-								  .step = step,
-								  .pixels = panel_pixels,
-								  .touch = touch,
-								  .muted = remote::view::muted,
-								  .explained = explained};
+constexpr airgrep_display_api api{
+	.width = display::WIDTH,
+	.height = display::HEIGHT,
+	.follow = follow,
+	.step = step,
+	.pixels = panel_pixels,
+	.touch = touch,
+	.muted = remote::view::muted,
+	.explained = explained,
+	.load_zones = remote::zones::load,
+	.wait_for_conflicts = remote::view::wait_for_conflicts};
 }
 
 const airgrep_display_api* airgrep_display_get_api(uint32_t version,

@@ -1,11 +1,12 @@
 #include <cmath>
 #include <limits>
+#include <optional>
 #include <vector>
 
 #include "check.hpp"
 #include "conflicts/conflicts.hpp"
 #include "conflicts/traffic_filter.hpp"
-#include "navigation/units.h"
+#include "earth/great_circle.hpp"
 
 // The conflict engine of the display against encounters whose outcome is not
 // in doubt. The thresholds are those of DO-365B and are not asserted here:
@@ -25,16 +26,19 @@ Flight own_ship() {
 			.groundspeed_kt = 100};
 }
 
+Flight moved(Flight flight, float distance_nm, float bearing_deg) {
+	const auto [latitude, longitude] = earth::destination(
+		static_cast<float>(flight.latitude_deg),
+		static_cast<float>(flight.longitude_deg), {distance_nm, bearing_deg});
+	flight.latitude_deg = latitude;
+	flight.longitude_deg = longitude;
+	return flight;
+}
+
 Flight flight_at_bearing(float range_nm, float bearing_deg, float track_deg,
 						 float speed_kt, float above_ft = 0) {
-	Flight own = own_ship(), flight = own;
-	const double bearing = bearing_deg * units::radians_per_degree<double>;
+	Flight flight = moved(own_ship(), range_nm, bearing_deg);
 	flight.id = 1;
-	flight.latitude_deg +=
-		range_nm * std::cos(bearing) / units::nm_per_degree_latitude;
-	flight.longitude_deg +=
-		range_nm * std::sin(bearing) / units::nm_per_degree_latitude /
-		std::cos(own.latitude_deg * units::radians_per_degree<double>);
 	flight.altitude_ft += above_ft;
 	flight.true_track_deg = track_deg;
 	flight.groundspeed_kt = speed_kt;
@@ -42,14 +46,9 @@ Flight flight_at_bearing(float range_nm, float bearing_deg, float track_deg,
 }
 
 Flight advance_flight(Flight flight, double seconds) {
-	const double course =
-		flight.true_track_deg * units::radians_per_degree<double>;
-	const double nm = flight.groundspeed_kt * seconds / 3600;
-	flight.latitude_deg +=
-		nm * std::cos(course) / units::nm_per_degree_latitude;
-	flight.longitude_deg +=
-		nm * std::sin(course) / units::nm_per_degree_latitude /
-		std::cos(flight.latitude_deg * units::radians_per_degree<double>);
+	flight = moved(flight,
+				   static_cast<float>(flight.groundspeed_kt * seconds / 3600),
+				   flight.true_track_deg);
 	flight.altitude_ft +=
 		static_cast<float>(flight.vertical_fpm * seconds / 60);
 	flight.time_s += seconds;
@@ -73,7 +72,36 @@ void head_on() {
 	Conflict found =
 		detect_over_seconds(engine, flight_at_bearing(2, 0, 180, 100));
 	CHECK(found.level == Level::alert);
-	CHECK(found.within_s < 30);
+	CHECK(found.within_s && *found.within_s < 30);
+}
+
+void head_on_warns_ahead_and_recovers_on_the_reciprocal() {
+	conflicts::ConflictEngine engine;
+	detect_over_seconds(engine, flight_at_bearing(2, 0, 180, 100));
+	conflicts::Band bands[32];
+	const size_t count = engine.bands(conflicts::Guide::track, bands);
+	const auto region_at =
+		[&](float true_track_deg) -> std::optional<conflicts::BandRegion> {
+		for (size_t i = 0; i < count; i++) {
+			if (bands[i].from <= true_track_deg &&
+				true_track_deg < bands[i].to) {
+				return bands[i].region;
+			}
+		}
+		return std::nullopt;
+	};
+	const float own_track_deg = own_ship().true_track_deg;
+	CHECK(region_at(own_track_deg) == conflicts::BandRegion::warning);
+	CHECK(region_at(own_track_deg + 180) == conflicts::BandRegion::recovery);
+	int warning_edges = 0;
+	for (int degree = 0; degree < 360; degree++) {
+		const auto warns = [&](int at) {
+			return region_at(static_cast<float>(at % 360) + 0.5f) ==
+				   conflicts::BandRegion::warning;
+		};
+		warning_edges += warns(degree) != warns(degree + 1);
+	}
+	CHECK_EQUAL(2, warning_edges);
 }
 
 void far_away() {
@@ -81,7 +109,7 @@ void far_away() {
 	Conflict found =
 		detect_over_seconds(engine, flight_at_bearing(15, 0, 180, 100));
 	CHECK(found.level == Level::other);
-	CHECK_EQUAL(conflicts::NO_CONFLICT, found.within_s);
+	CHECK(!found.within_s);
 }
 
 void above() {
@@ -102,7 +130,7 @@ void crossing() {
 	Conflict found =
 		detect_over_seconds(engine, flight_at_bearing(2.83f, 45, 270, 100));
 	CHECK(found.level != Level::other);
-	CHECK(found.within_s < 72);
+	CHECK(found.within_s && *found.within_s < 72);
 }
 
 void closing_in() {
@@ -113,7 +141,7 @@ void closing_in() {
 	Conflict late =
 		detect_over_seconds(again, flight_at_bearing(3, 0, 180, 100), 15);
 	CHECK(early.level != Level::other);
-	CHECK(late.within_s < early.within_s);
+	CHECK(late.within_s && early.within_s && *late.within_s < *early.within_s);
 }
 
 void coming() {
@@ -206,6 +234,20 @@ void within_reach() {
 	CHECK_EQUAL(0, order[2]);
 }
 
+void target_at_rest() {
+	// In the 180 s of the look-ahead the own ship flies 6 NM at 120 kt, and
+	// well clear is 0.66 NM and 450 ft.
+	using conflicts::can_lose_well_clear_to_target_at_rest;
+	CHECK(can_lose_well_clear_to_target_at_rest(6.6f, 120, 0));
+	CHECK(!can_lose_well_clear_to_target_at_rest(6.7f, 120, 0));
+	CHECK(can_lose_well_clear_to_target_at_rest(0.6f, 0, 0));
+	CHECK(!can_lose_well_clear_to_target_at_rest(0.7f, 0, 0));
+	CHECK(can_lose_well_clear_to_target_at_rest(0.6f, NAN, 0));
+	CHECK(can_lose_well_clear_to_target_at_rest(1, 120, 450));
+	CHECK(!can_lose_well_clear_to_target_at_rest(1, 120, -451));
+	CHECK(can_lose_well_clear_to_target_at_rest(1, 120, std::nullopt));
+}
+
 void urgent_encounter_survives_candidate_limit() {
 	conflicts::ConflictEngine engine;
 	Flight own = own_ship();
@@ -253,6 +295,7 @@ void urgent_encounter_survives_candidate_limit() {
 int main() {
 	return check::run({
 		TEST(head_on),
+		TEST(head_on_warns_ahead_and_recovers_on_the_reciprocal),
 		TEST(far_away),
 		TEST(above),
 		TEST(receding_abeam_does_not_alert),
@@ -264,6 +307,7 @@ int main() {
 		TEST(departed_aircraft),
 		TEST(nonsense),
 		TEST(within_reach),
+		TEST(target_at_rest),
 		TEST(urgent_encounter_survives_candidate_limit),
 	});
 }

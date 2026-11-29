@@ -1,3 +1,4 @@
+#include <algorithm>
 #include <chrono>
 #include <cstdio>
 #include <fstream>
@@ -5,29 +6,30 @@
 #include <string>
 #include <string_view>
 #include <thread>
+#include <utility>
 #include <vector>
 
 #include "app/airgrep.h"
 #include "app/connection.hpp"
 #include "app/display.h"
+#include "device/fixtures.hpp"
 #include "display_loader.hpp"
 #include "gestures.hpp"
-#include "png.hpp"
 
 namespace {
 using namespace std::chrono_literals;
-using gestures::Gesture, gestures::kGestureMs;
+using gestures::kGestureMs;
 
-// The device of docs/ui-design/sketch.
-constexpr char kSerial[] = "a1b2c3d4e5f6";
 constexpr uint32_t kStepMs = 10;
 // Display time for the screen to come to rest: transitions and the radar. It
 // ends in the bright half of the alert blink.
 constexpr uint32_t kSettleMs = 2500, kSettleAfterGesturesMs = 300;
-constexpr int kPicturesBeforeSettling = 3;
-// The conflict engine has answered when what the display explains holds over
-// this many pictures.
-constexpr uint64_t kPicturesUnchanged = 10;
+// How long a device that restarted shows its Startup screen.
+constexpr uint32_t kStartupMs = 2000;
+constexpr uint64_t kPicturesBeforeSettling = 3;
+// The picture being read at a change may hold what was before it.
+constexpr uint64_t kPicturesAfterChange = 2;
+constexpr uint32_t kConflictsWithinMs = 5000;
 
 // The day of the time of day the fixtures say, in winter as the design.
 constexpr std::chrono::sys_days kDay =
@@ -39,17 +41,11 @@ int fail(const char* what) {
 }
 
 bool write(const char* path, const airgrep_display_api& display) {
-	const size_t count = static_cast<size_t>(display.width) *
-						 static_cast<size_t>(display.height);
-	const uint8_t* bgrx = display.pixels();
-	std::vector<uint16_t> rgb565(count);
-	for (size_t at = 0; at < count; at++) {
-		const unsigned blue = bgrx[at * 4], green = bgrx[at * 4 + 1],
-					   red = bgrx[at * 4 + 2];
-		rgb565[at] = static_cast<uint16_t>(red >> 3U << 11U |
-										   green >> 2U << 5U | blue >> 3U);
-	}
-	return png::write(path, rgb565, display.width, display.height);
+	std::ofstream file(path, std::ios::binary);
+	file.write(reinterpret_cast<const char*>(display.pixels()),
+			   std::streamsize{display.width} * display.height * 4);
+	file.close();
+	return file.good();
 }
 }
 
@@ -57,7 +53,7 @@ int main(int argc, char* const* argv) {
 	bool startup = false;
 	const char* frames_path = nullptr;
 	std::chrono::sys_days day = kDay;
-	std::vector<Gesture> steps;
+	std::vector<gestures::Step> steps;
 	bool understood = argc >= 4;
 	for (int i = 4; understood && i < argc; i++) {
 		const std::string_view option = argv[i];
@@ -75,7 +71,11 @@ int main(int argc, char* const* argv) {
 				  std::chrono::day{of_month};
 		} else if (option == "--do" && i + 1 < argc) {
 			i++;
-			understood = gestures::parse(argv[i], steps.emplace_back());
+			const auto step = gestures::parse(argv[i]);
+			understood = step.has_value();
+			if (step) {
+				steps.push_back(*step);
+			}
 		} else {
 			understood = false;
 		}
@@ -83,9 +83,9 @@ int main(int argc, char* const* argv) {
 	if (!understood) {
 		(void)std::fprintf(
 			stderr,
-			"usage: %s display-library fixture png [--startup] [--date "
+			"usage: %s display-library fixture bgrx-file [--startup] [--date "
 			"YYYY-MM-DD] [--frames bgr0-file] [--do gesture]...\n"
-			"Draws what a display shows of a fixture into a PNG file and "
+			"Draws what a display shows of a fixture into a raw BGRX file and "
 			"prints what the display explains.\n"
 			"  fixture    its name and the display settings, in one word "
 			"list: \"busy tracks range=16\"\n"
@@ -95,11 +95,12 @@ int main(int argc, char* const* argv) {
 			"  --frames   record gestures at 25 fps, advancing the fixture "
 			"once per simulated second\n"
 			"  --do       tap:X,Y  drag:X,Y,X,Y  hold:X,Y,X,Y  wait:MS  "
-			"gnss:FIXTURE  device:MS, one after the other.\n"
+			"gnss:FIXTURE  device:MS  restart, one after the other.\n"
 			"             gnss hands the device the GNSS data of that "
 			"fixture\n"
 			"             device lets the device run on that long, it stays "
-			"at its scene otherwise\n",
+			"at its scene otherwise\n"
+			"             restart restarts the device\n",
 			argv[0]);
 		return 2;
 	}
@@ -109,6 +110,7 @@ int main(int argc, char* const* argv) {
 	if (!display) {
 		return fail(load_error.c_str());
 	}
+	display->load_zones(AIRGREP_TIME_ZONE_TABLE);
 
 	struct ConnectionGuard {
 		void operator()(airgrep_connection* c) const {
@@ -116,13 +118,18 @@ int main(int argc, char* const* argv) {
 			airgrep_disconnect(c);
 		}
 	};
-	const std::unique_ptr<airgrep_connection, ConnectionGuard> owned_connection(
+	std::unique_ptr<airgrep_connection, ConnectionGuard> owned_connection(
 		airgrep_connect_fixture(argv[2]));
-	airgrep_connection* connection = owned_connection.get();
-	airgrep_set_day(connection, day.time_since_epoch().count());
-	airgrep_watch(connection, startup ? 0 : 20);
+	airgrep_connection* connection = nullptr;
+	const auto talk_to = [&](airgrep_connection* device) {
+		owned_connection.reset(device);
+		connection = device;
+		airgrep_set_day(connection, day.time_since_epoch().count());
+		airgrep_watch(connection, startup ? 0 : 20);
+	};
+	talk_to(owned_connection.release());
 	const auto pass = [&](uint32_t display_ms) {
-		display->follow(connection, kSerial);
+		display->follow(connection, device::fixtures::kSerial);
 		display->step(display_ms);
 	};
 	airgrep_status status;
@@ -131,23 +138,23 @@ int main(int argc, char* const* argv) {
 	// for the device takes no display time, so every run shows the same
 	// moment.
 	const auto rest = [&] {
-		std::string explained;
-		uint64_t explained_at = 0;
+		airgrep_status_of(connection, &status);
+		const uint64_t pictures =
+			std::max(kPicturesBeforeSettling,
+					 status.pictures_read + kPicturesAfterChange);
 		const auto deadline = std::chrono::steady_clock::now() + 5s;
 		do {
 			pass(0);
 			std::this_thread::sleep_for(1ms);
 			airgrep_status_of(connection, &status);
-			if (explained != display->explained()) {
-				explained = display->explained();
-				explained_at = status.pictures_read;
-			}
 			shown = startup ? status.phase == AIRGREP_CONNECTED
-							: status.pictures_read >= kPicturesBeforeSettling &&
-								  status.pictures_read >=
-									  explained_at + kPicturesUnchanged;
+							: status.pictures_read >= pictures;
 		} while (!shown && status.phase != AIRGREP_ENDED &&
 				 std::chrono::steady_clock::now() < deadline);
+		if (shown && !startup) {
+			shown = display->wait_for_conflicts(kConflictsWithinMs);
+			pass(0);
+		}
 	};
 	rest();
 	for (uint32_t at = 0; shown && at < kSettleMs; at += kStepMs) {
@@ -161,19 +168,8 @@ int main(int argc, char* const* argv) {
 		}
 	}
 	uint32_t recorded_ms = 0;
-	for (const Gesture& gesture : steps) {
-		if (shown && gesture.kind == Gesture::gnss) {
-			connection->connection.update_gnss(gesture.reported);
-			rest();
-			continue;
-		}
-		if (shown && gesture.kind == Gesture::device) {
-			airgrep_fixture_pass(connection, gesture.wait_ms);
-			rest();
-			continue;
-		}
-		const uint32_t lasts =
-			gesture.kind == Gesture::wait ? gesture.wait_ms : kGestureMs;
+	// Display time that is recorded: a touch moves in it, or nothing does.
+	const auto show = [&](uint32_t lasts, const gestures::Touch* touch) {
 		for (uint32_t at = 0; shown && at < lasts; at += kStepMs) {
 			// Sample before publishing inputs at the same timestamp.
 			if (frames_path && recorded_ms % 40 == 0) {
@@ -185,9 +181,59 @@ int main(int argc, char* const* argv) {
 				airgrep_fixture_pass(connection, 1000);
 				rest();
 			}
-			gestures::touch(*display, gesture, at);
+			if (touch) {
+				gestures::touch(*display, *touch, at);
+			}
 			pass(kStepMs);
 			recorded_ms += kStepMs;
+		}
+	};
+	for (const gestures::Step& step : steps) {
+		if (const auto* report = std::get_if<gestures::GnssReport>(&step);
+			shown && report) {
+			connection->connection.update_gnss(report->gnss);
+			rest();
+			continue;
+		}
+		if (const auto* time = std::get_if<gestures::DeviceTime>(&step);
+			shown && time) {
+			airgrep_fixture_pass(connection, time->elapsed_ms);
+			rest();
+			continue;
+		}
+		if (std::holds_alternative<gestures::Restart>(step)) {
+			if (!shown) {
+				continue;
+			}
+			airgrep_reboot(connection);
+			const auto reaches = [&](int phase) {
+				const auto deadline = std::chrono::steady_clock::now() + 5s;
+				do {
+					pass(0);
+					std::this_thread::sleep_for(1ms);
+					airgrep_status_of(connection, &status);
+				} while (status.phase != phase &&
+						 std::chrono::steady_clock::now() < deadline);
+			};
+			reaches(AIRGREP_ENDED);
+			// A recording shows the Startup screen, which is that of a device
+			// before its first picture.
+			const bool asked_for_startup = std::exchange(startup, true);
+			talk_to(airgrep_reconnect_fixture(connection));
+			reaches(AIRGREP_CONNECTED);
+			show(frames_path ? kStartupMs : 0, nullptr);
+			startup = asked_for_startup;
+			airgrep_watch(connection, startup ? 0 : 20);
+			rest();
+			continue;
+		}
+		const auto* touch = std::get_if<gestures::Touch>(&step);
+		const auto* wait = std::get_if<gestures::Wait>(&step);
+		show(wait ? wait->display_ms : kGestureMs, touch);
+		// A touch can ask the device for a change, such as a mute. The next
+		// gesture comes after its answer, as a hand is slower than the device.
+		if (touch) {
+			rest();
 		}
 	}
 	if (frames_path) {
@@ -208,5 +254,5 @@ int main(int argc, char* const* argv) {
 	if (!shown) {
 		return fail(status.error[0] ? status.error : "The device sent nothing");
 	}
-	return written ? 0 : fail("Cannot write the PNG file");
+	return written ? 0 : fail("Cannot write the BGRX file");
 }

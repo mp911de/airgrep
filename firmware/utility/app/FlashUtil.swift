@@ -7,19 +7,27 @@ struct Failure: LocalizedError {
     init(_ description: String) { errorDescription = description }
 }
 
+/// Espressif's chip ids, as an image header and the ROM give them.
+enum Chip: UInt8 {
+    case esp32s3 = 9, esp32p4 = 18
+
+    static let p4Board = "P4 Nano"
+
+    init(board: String) { self = board == Self.p4Board ? .esp32p4 : .esp32s3 }
+}
+
 /// The ROM bootloader of an ESP32-S3 as a flash writer: Espressif's serial protocol, spoken to the
 /// ROM itself. No stub is loaded into the chip, so the application carries no code of Espressif.
 final class FlashUtil {
     enum Step: Equatable {
         case erasing
-        /// The share of the data that is on the device.
-        case writing(Double)
+        case writing(share: Double)
         case verifying
     }
 
     private enum Command: UInt8 {
         case writeRegister = 0x09, readRegister = 0x0A, setFlashParameters = 0x0B, attachFlash = 0x0D
-        case securityInfo = 0x14
+        case changeSpeed = 0x0F, securityInfo = 0x14
         case sync = 0x08, beginCompressed = 0x10, compressedData = 0x11, flashMD5 = 0x13
     }
 
@@ -34,20 +42,19 @@ final class FlashUtil {
         static let bootOption: UInt32 = 0x6000_812C, forceDownload: UInt32 = 1
     }
 
-    /// What the ROM takes in one request.
-    static let blockSize = 0x400
+    static let romBlockSize = 0x400
     private static let reply = Duration.seconds(3)
     private static let syncReply = Duration.milliseconds(100), syncAttempts = 30
+    private static let speedSettles = Duration.milliseconds(50)
     /// The ROM erases before it answers a begin, and writes a block before it answers that.
     private static let erasePerMegabyte = 30.0, writePerMegabyte = 40.0, digestPerMegabyte = 8.0
-    private static let checksumSeed: UInt8 = 0xEF
+    static let checksumSeed: UInt8 = 0xEF
 
     private let link: SerialLink
     /// What is left of a time that starts now, on the clock that measures every wait for the device.
     private let timeLeft: (Duration) -> () -> Duration
     private let pause: (Duration) async throws -> Void
-    /// Bytes that arrived and belong to a frame not complete yet.
-    private var received: [UInt8] = []
+    private var incompleteFrame: [UInt8] = []
 
     init(_ link: SerialLink, clock: some Clock<Duration>) {
         self.link = link
@@ -64,7 +71,7 @@ final class FlashUtil {
         for _ in 0..<Self.syncAttempts where !answered {
             try Task.checkCancellation()
             link.discardInput()
-            received = []
+            incompleteFrame = []
             answered = (try? exchange(.sync, [0x07, 0x07, 0x12, 0x20] + [UInt8](repeating: 0x55, count: 32), within: Self.syncReply)) != nil
         }
         try Task.checkCancellation()
@@ -77,7 +84,7 @@ final class FlashUtil {
 
         if p4 {
             let info = try check(.securityInfo, [], "Checking chip", replyBytes: 20)
-            guard Array(info[12..<16]) == [18, 0, 0, 0] else { throw Failure("Expected an ESP32-P4.") }
+            guard Array(info[12..<16]) == [Chip.esp32p4.rawValue, 0, 0, 0] else { throw Failure("Expected an ESP32-P4.") }
             try powerP4Flash()
             return
         }
@@ -92,6 +99,15 @@ final class FlashUtil {
                 Register.superWatchdogConfiguration,
                 try readRegister(Register.superWatchdogConfiguration) | Register.superWatchdogAutoFeed)
         }
+    }
+
+    /// The ROM answers at the speed it was found at, then both sides talk at the new one.
+    func changeSpeed(to baud: Int) throws {
+        try check(.changeSpeed, Self.words(UInt32(baud), 0), "Changing the speed")
+        try link.setSpeed(baud)
+        // What the ROM sent while it changed is noise.
+        while try !link.read(atMost: 256, within: Self.speedSettles).isEmpty {}
+        incompleteFrame = []
     }
 
     /// P4 ECO6 and ECO7 ROMs require flash power before SPI attach.
@@ -132,23 +148,23 @@ final class FlashUtil {
         // The ROM writes whole words.
         let image = image + [UInt8](repeating: 0xFF, count: (4 - image.count % 4) % 4)
         let compressed = try Self.compress(image)
-        let blocks = stride(from: 0, to: compressed.count, by: Self.blockSize).map {
-            Array(compressed[$0..<min($0 + Self.blockSize, compressed.count)])
+        let blocks = stride(from: 0, to: compressed.count, by: Self.romBlockSize).map {
+            Array(compressed[$0..<min($0 + Self.romBlockSize, compressed.count)])
         }
-        let erased = (image.count + Self.blockSize - 1) / Self.blockSize * Self.blockSize
+        let erased = (image.count + Self.romBlockSize - 1) / Self.romBlockSize * Self.romBlockSize
 
         try check(.attachFlash, Self.words(0, 0), "Attaching the flash")
         try check(.setFlashParameters, Self.words(0, UInt32(flashSize), 64 * 1024, 4 * 1024, 256, 0xFFFF), "Setting the flash size")
         try Task.checkCancellation()
         progress(.erasing)
         try check(
-            .beginCompressed, Self.words(UInt32(erased), UInt32(blocks.count), UInt32(Self.blockSize), UInt32(offset), 0),
+            .beginCompressed, Self.words(UInt32(erased), UInt32(blocks.count), UInt32(Self.romBlockSize), UInt32(offset), 0),
             "Erasing", within: Self.time(Self.erasePerMegabyte, for: erased))
 
         // A block of zeros unpacks to far more than its size, so every block gets the time of the whole image.
         let blockTime = Self.time(Self.writePerMegabyte, for: image.count)
         for (sequence, block) in blocks.enumerated() {
-            progress(.writing(Double(sequence) / Double(blocks.count)))
+            progress(.writing(share: Double(sequence) / Double(blocks.count)))
             try check(
                 .compressedData, Self.words(UInt32(block.count), UInt32(sequence), 0, 0) + block,
                 "Writing block \(sequence + 1) of \(blocks.count)",
@@ -166,7 +182,6 @@ final class FlashUtil {
         }
     }
 
-    /// Leaves the bootloader for the application.
     func restart() async throws {
         // Entered from the application, the bootloader would come back after a reset.
         try writeRegister(Register.bootOption, 0, mask: Register.forceDownload)
@@ -185,7 +200,6 @@ final class FlashUtil {
         try check(.writeRegister, Self.words(address, value, mask, 0), "Writing a register")
     }
 
-    /// A request that has to succeed. Returns the data of the reply.
     @discardableResult
     private func check(
         _ command: Command, _ data: [UInt8], _ doing: String, checksum: UInt32 = 0, replyBytes: Int = 0,
@@ -222,15 +236,14 @@ final class FlashUtil {
         }
     }
 
-    /// The next frame, or nil when none is complete while time is left.
     private func frame(within left: () -> Duration) throws -> [UInt8]? {
         while true {
-            if let frame = Slip.take(from: &received) {
+            if let frame = Slip.take(from: &incompleteFrame) {
                 return frame
             }
             let time = left()
             guard time > .zero else { return nil }
-            received += try link.read(atMost: 4096, within: time)
+            incompleteFrame += try link.read(atMost: 4096, within: time)
         }
     }
 

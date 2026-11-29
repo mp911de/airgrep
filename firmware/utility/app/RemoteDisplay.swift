@@ -32,7 +32,6 @@ final class DisplayLibrary {
 
     private static let prefix = "display-"
     private static var loaded: [String: DisplayLibrary] = [:]
-    /// The library folder of the application.
     private static let folder = Bundle.main.privateFrameworksPath ?? ""
 
     /// The variants the application carries, by the names of their libraries.
@@ -65,11 +64,14 @@ final class DisplayLibrary {
         guard let api = getAPI(AIRGREP_DISPLAY_ABI, MemoryLayout<airgrep_display_api>.size)?.pointee,
               api.width > 0, api.height > 0, Int(api.width) <= Int.max / 4 / Int(api.height),
               api.follow != nil, api.step != nil, api.pixels != nil, api.touch != nil,
-              api.muted != nil, api.explained != nil
+              api.muted != nil, api.explained != nil, api.load_zones != nil
         else {
             return nil
         }
         self.api = api
+        if let table = Bundle.main.path(forResource: "tzdata", ofType: "bin") {
+            api.load_zones(table)
+        }
     }
 
     /// Points on screen per panel pixel: a small panel is shown larger.
@@ -80,44 +82,47 @@ struct RemoteDisplayWindow: View {
     static let id = "remote-display"
 
     @EnvironmentObject private var utility: Utility
+    @Environment(\.dismissWindow) private var dismissWindow
 
     var body: some View {
-        if let session = utility.session {
-            Group {
-                switch utility.display {
-                case .success(let library):
-                    Watched(session: session, library: library)
-                        // Another conversation is another display, from its startup screen on.
-                        // A panel keeps the library it was made with.
-                        .id([ObjectIdentifier(session), ObjectIdentifier(library)])
-                case .failure(let failure):
-                    ContentUnavailableView(
-                        "Display Unavailable", systemImage: "rectangle.slash", description: Text(failure.reason)
-                    )
-                    .frame(width: 480, height: 320)
-                case nil:
-                    Color.clear.frame(width: 320, height: 200)
+        Group {
+            if let session = utility.session {
+                Group {
+                    switch utility.displayLibrary {
+                    case .success(let library):
+                        Watched(session: session, library: library)
+                            // Another conversation is another display, from its startup screen on.
+                            // A panel keeps the library it was made with.
+                            .id([ObjectIdentifier(session), ObjectIdentifier(library)])
+                    case .failure(let failure):
+                        ContentUnavailableView(
+                            "Display Unavailable", systemImage: "rectangle.slash", description: Text(failure.reason)
+                        )
+                        .frame(width: 480, height: 320)
+                    case nil:
+                        Color.clear.frame(width: 320, height: 200)
+                    }
                 }
+                .task(id: utility.variant) { utility.loadDisplay() }
             }
-            .task(id: utility.variant) { utility.loadDisplay() }
-        } else {
-            EmptyWindow(id: Self.id)
+        }
+        .onChange(of: utility.session == nil) { _, ended in
+            if ended { dismissWindow(id: Self.id) }
         }
     }
 }
 
-/// The display of a session.
 private struct Watched: View {
     @EnvironmentObject private var utility: Utility
     @ObservedObject var session: Session
     let library: DisplayLibrary
 
     var body: some View {
-        Panel(session: session, library: library, clicks: utility.clicks)
+        Panel(session: session, library: library, clickSound: utility.clickSound)
             .overlay { if session.details.phase == .ended { ended } }
             .frame(width: CGFloat(library.width) * library.scale, height: CGFloat(library.height) * library.scale)
             .navigationTitle(session.device.name)
-            .onAppear { session.watch(every: utility.interval) }
+            .onAppear { session.watch(every: utility.pictureInterval) }
             .onDisappear { session.unwatch() }
     }
 
@@ -125,8 +130,8 @@ private struct Watched: View {
     private var ended: some View {
         VStack(spacing: 10) {
             Image(systemName: "cable.connector.slash").font(.system(size: 36))
-            Text(session.asked == nil ? "Disconnected" : "Restarting").font(.title2)
-            if session.asked == nil {
+            Text(session.requestedEnding == nil ? "Disconnected" : "Restarting").font(.title2)
+            if session.requestedEnding == nil {
                 Text(session.details.error).font(.callout).multilineTextAlignment(.center)
             }
             Button("Connect Again") { utility.connect(session.device) }
@@ -140,15 +145,15 @@ private struct Watched: View {
 private struct Panel: NSViewRepresentable {
     let session: Session
     let library: DisplayLibrary
-    let clicks: Bool
+    let clickSound: Bool
 
     func makeNSView(context: Context) -> PanelView { PanelView(session, library) }
-    func updateNSView(_ view: PanelView, context: Context) { view.clicks = clicks }
+    func updateNSView(_ view: PanelView, context: Context) { view.clickSound = clickSound }
     static func dismantleNSView(_ view: PanelView, coordinator: ()) { view.stop() }
 }
 
 /// Shows the pixels of a display and sends the pointer back as its finger.
-final class PanelView: NSView {
+final class PanelView: NSView, @MainActor NSAccessibilityImage {
     private let session: Session
     private let library: DisplayLibrary
     private var timer: Timer?
@@ -159,17 +164,22 @@ final class PanelView: NSView {
     /// The finger is down. It lifts on mouse up, when the pointer leaves or the window loses focus,
     /// and then stays up until the next mouse down, however the mouse is dragged on.
     private var pressed = false
-    private var lastTouch: (x: Int32, y: Int32) = (0, 0)
+    private var lastTouch: (panelX: Int32, panelY: Int32) = (0, 0)
     private var image: CGImage?
-    /// Whether a press sounds, as the user chose it for this computer.
-    var clicks = true
+    var clickSound = true
 
     init(_ session: Session, _ library: DisplayLibrary) {
         self.session = session
         self.library = library
         super.init(frame: .zero)
         addTrackingArea(NSTrackingArea(rect: .zero, options: [.mouseEnteredAndExited, .activeAlways, .inVisibleRect], owner: self))
+        setAccessibilityElement(true)
+        setAccessibilityRole(.image)
+        setAccessibilityEnabled(true)
+        setAccessibilityIdentifier("remote-display-picture")
     }
+
+    override func accessibilityLabel() -> String? { "Display of \(session.device.name)" }
 
     @available(*, unavailable)
     required init?(coder: NSCoder) { fatalError("not in a nib") }
@@ -247,34 +257,35 @@ final class PanelView: NSView {
         needsDisplay = true
     }
 
-    /// The finger at the place of the pointer, in panel pixels.
     private func touch(at location: NSPoint, down: Bool) {
         guard bounds.width > 0, bounds.height > 0 else { return }
         let point = convert(location, from: nil)
-        let x = Int32(min(max((point.x / bounds.width * CGFloat(library.width)).rounded(.down), 0), CGFloat(library.width - 1)))
-        let y = Int32(min(max((point.y / bounds.height * CGFloat(library.height)).rounded(.down), 0), CGFloat(library.height - 1)))
-        lastTouch = (x, y)
-        library.api.touch(x, y, down)
+        let panelX = Int32(min(max((point.x / bounds.width * CGFloat(library.width)).rounded(.down), 0), CGFloat(library.width - 1)))
+        let panelY = Int32(min(max((point.y / bounds.height * CGFloat(library.height)).rounded(.down), 0), CGFloat(library.height - 1)))
+        touch(panelX: panelX, panelY: panelY, down: down)
+    }
+
+    private func touch(panelX: Int32, panelY: Int32, down: Bool) {
+        let landed = down && !pressed
+        pressed = down
+        lastTouch = (panelX, panelY)
+        library.api.touch(panelX, panelY, down)
+        // One click per press, as the buzzer of the device gives, unless its mute slider is on.
+        if landed, clickSound, !library.api.muted() {
+            Buzzer.shared.click()
+        }
     }
 
     private func lift() {
         guard pressed else { return }
-        pressed = false
-        if let location = window?.mouseLocationOutsideOfEventStream {
+        if let location = window?.mouseLocationOutsideOfEventStream, bounds.width > 0, bounds.height > 0 {
             touch(at: location, down: false)
         } else {
-            library.api.touch(lastTouch.x, lastTouch.y, false)
+            touch(panelX: lastTouch.panelX, panelY: lastTouch.panelY, down: false)
         }
     }
 
-    override func mouseDown(with event: NSEvent) {
-        pressed = true
-        touch(at: event.locationInWindow, down: true)
-        // One click per press, as the buzzer of the device gives, unless its mute slider is on.
-        if clicks, !library.api.muted() {
-            Buzzer.shared.click()
-        }
-    }
+    override func mouseDown(with event: NSEvent) { touch(at: event.locationInWindow, down: true) }
 
     override func mouseDragged(with event: NSEvent) {
         if pressed {

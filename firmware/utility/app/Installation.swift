@@ -14,11 +14,10 @@ final class Installation: ObservableObject, Identifiable {
     let image: Maintenance.Image
     let device: Device
     @Published private(set) var phase = Phase.waiting {
-        didSet { DockStatus.show(progress: written) }
+        didSet { DockStatus.show(progress: writeProgress) }
     }
 
-    /// How far the write is, while there is one. The sheet tells how an install ended.
-    private var written: Double? {
+    private var writeProgress: Double? {
         switch phase {
         case .waiting, .connecting, .erasing: 0
         case .writing(let share): share
@@ -51,26 +50,25 @@ final class Installation: ObservableObject, Identifiable {
     func start() {
         phase = .waiting
         let (phases, reporter) = AsyncStream.makeStream(of: Phase.self)
-        let image = image, serial = device.serial
+        let image = image, device = device
         let write = Task.detached(priority: .userInitiated) { () -> SerialPort? in
             defer { reporter.finish() }
             var touched = false
-            /// What the device is left with when the install stops here.
-            var left: String {
+            var deviceStateAfterStop: String {
                 touched
                     ? "What the device held there is incomplete. It stays in its bootloader, install again."
                     : "Nothing was written. The device stays in its bootloader until it is power cycled."
             }
             do {
-                let port = try Self.install(image, on: serial) { phase in
+                let port = try Self.install(image, on: device) { phase in
                     touched = touched || phase == .erasing
                     reporter.yield(phase)
                 }
                 return port
             } catch is CancellationError {
-                reporter.yield(.cancelled(left))
+                reporter.yield(.cancelled(deviceStateAfterStop))
             } catch {
-                reporter.yield(.failed("\(error.localizedDescription)\n\(left)"))
+                reporter.yield(.failed("\(error.localizedDescription)\n\(deviceStateAfterStop)"))
             }
             return nil
         }
@@ -99,9 +97,16 @@ final class Installation: ObservableObject, Identifiable {
         guard let port = rebootPort else { return }
         rebootPort = nil
         phase = .restarting
+        let bridge = device.bridge
         Task {
             do {
-                try await Task.detached { try await FlashUtil(port, clock: ContinuousClock()).restart() }.value
+                try await Task.detached {
+                    if bridge {
+                        try Bridge.reset(port, intoBootloader: false)
+                    } else {
+                        try await FlashUtil(port, clock: ContinuousClock()).restart()
+                    }
+                }.value
                 onSuccess()
             } catch {
                 phase = .rebootFailed(error.localizedDescription)
@@ -109,25 +114,33 @@ final class Installation: ObservableObject, Identifiable {
         }
     }
 
-    nonisolated private static func install(_ image: Maintenance.Image, on serial: String, report: (Phase) -> Void) throws -> SerialPort {
+    nonisolated private static func bootloaderPath(of serial: String) throws -> String {
         let deadline = ContinuousClock.now + appears
-        let path: String
         while true {
             try Task.checkCancellation()
             if let found = SerialPort.path(vendor: bootloader.vendor, product: bootloader.product, serial: serial) {
-                path = found
-                break
+                return found
             }
             guard ContinuousClock.now < deadline else {
                 throw Failure("The bootloader of the device did not appear.")
             }
             Thread.sleep(forTimeInterval: 0.25)
         }
+    }
+
+    nonisolated private static func install(_ image: Maintenance.Image, on device: Device, report: (Phase) -> Void) throws -> SerialPort {
+        let path = try device.bridge ? device.console : bootloaderPath(of: device.serial)
         report(.connecting)
         let port = try SerialPort(path: path)
         let flash = FlashUtil(port, clock: ContinuousClock())
-        try flash.connect()
-        try flash.write(image.bytes, in: image.partition, flashSize: image.flashSize) { step in
+        if device.bridge {
+            try Bridge.reset(port, intoBootloader: true)
+            try flash.connect(p4: true)
+            try flash.changeSpeed(to: Bridge.installSpeed)
+        } else {
+            try flash.connect()
+        }
+        try flash.write(image.bytes, in: image.partition, flashSize: firmwareFlashSize) { step in
             switch step {
             case .erasing: report(.erasing)
             case .writing(let share): report(.writing(share))
@@ -152,8 +165,8 @@ struct InstallSheet: View {
                 Label("Upgrade finished.", systemImage: "checkmark.circle.fill")
             case .rebootFailed(let reason):
                 ended("Installed, but reboot failed.\n\(reason)", systemImage: "exclamationmark.triangle.fill")
-            case .cancelled(let left):
-                ended("Cancelled.\n\(left)", systemImage: "xmark.circle")
+            case .cancelled(let deviceStateAfterStop):
+                ended("Cancelled.\n\(deviceStateAfterStop)", systemImage: "xmark.circle")
             case .failed(let reason):
                 ended(reason, systemImage: "exclamationmark.triangle.fill")
             case .writing(let share):

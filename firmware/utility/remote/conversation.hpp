@@ -1,6 +1,7 @@
 #pragma once
 
 #include <chrono>
+#include <map>
 #include <optional>
 #include <string>
 #include <vector>
@@ -15,19 +16,20 @@ class Conversation {
    public:
 	using Time = std::chrono::steady_clock::time_point;
 	enum class Restart { reboot, bootloader, factory_reset };
-	struct SettingsWrite {
-		std::string key;
-		std::vector<uint8_t> bytes;
+	struct Mute {
+		uint32_t address;
+		traffic::Source source;
+		bool muted;
 	};
-	// What the user of the device wants at the time of a step.
-	struct Asked {
-		// A picture every interval, or none for a zero interval.
-		std::chrono::milliseconds interval{0};
+	struct Requests {
+		std::optional<std::chrono::milliseconds> picture_interval;
 		std::optional<Restart> restart;
 		std::optional<std::string> settings_key;
-		std::optional<SettingsWrite> settings_write;
-		// GNSS data the device takes in place of what its receiver says.
+		// The bytes to write under each key.
+		std::map<std::string, std::vector<uint8_t>> settings_writes;
 		std::optional<adsbee::Gnss> gnss;
+		// In the order they were asked.
+		std::vector<Mute> mutes;
 		// Ends the conversation once the settings are written and the restart
 		// is sent.
 		bool stop = false;
@@ -42,12 +44,11 @@ class Conversation {
 		std::optional<std::vector<uint8_t>> settings;
 	};
 
-	// Opens the session: HELLO, and whether the device knows READ.
 	explicit Conversation(device::Transport& transport);
 	const device::Hello& hello() const { return hello_; }
 	bool supports_component_reads() const { return can_read_; }
 	// Sends what is due at this time. A failure of the device is an Error.
-	Step step(Time now, Asked asked);
+	Step step(Time now, Requests requests);
 
    private:
 	device::Session session_;

@@ -3,7 +3,6 @@ import Foundation
 import Synchronization
 import zlib
 
-/// Time that passes when a test says so.
 final class ManualClock: Clock {
     struct Instant: InstantProtocol {
         var sinceStart: Duration
@@ -31,6 +30,10 @@ final class FakeRom: SerialLink {
     var registers: [UInt32: UInt32] = [0x3FCE_F14C: 4, 0x6000_812C: 1]
     var modemLines: [(dtr: Bool, rts: Bool)] = []
     var flashSize = 0
+    var speed = 115_200
+    /// The speed of the link when the ROM was asked for another, and what it was asked for.
+    var speedChange: (at: Int, to: UInt32, from: UInt32)?
+    var fixedSpeed = false
 
     var silentBlock: Int?
     var unplugAtBlock: Int?
@@ -59,6 +62,7 @@ final class FakeRom: SerialLink {
 
     func discardInput() { outgoing = [] }
     func setModemLines(dtr: Bool, rts: Bool) { modemLines.append((dtr, rts)) }
+    func setSpeed(_ baud: Int) { speed = baud }
 
     private func word(_ bytes: [UInt8], _ index: Int) -> UInt32 {
         (0..<4).reduce(0) { $0 | UInt32(bytes[index * 4 + $1]) << (8 * UInt32($1)) }
@@ -87,6 +91,10 @@ final class FakeRom: SerialLink {
             reply(command)
         case 0x0D:
             reply(command, error: data.count == 8 ? 0 : 0x05)
+        case 0x0F:
+            guard data.count == 8, !fixedSpeed else { return reply(command, error: 0x05) }
+            speedChange = (speed, word(data, 0), word(data, 1))
+            reply(command)
         case 0x0B:
             flashSize = Int(word(data, 1))
             reply(command)
@@ -105,7 +113,7 @@ final class FakeRom: SerialLink {
             if sequence == unplugAtBlock {
                 throw Failure("The port closed: the device is gone.")
             }
-            guard block.count == Int(word(data, 0)), block.count <= FlashUtil.blockSize, sequence < blocks else {
+            guard block.count == Int(word(data, 0)), block.count <= FlashUtil.romBlockSize, sequence < blocks else {
                 return reply(command, error: 0x0A)
             }
             guard UInt32(block.reduce(0xEF, ^)) == word(request, 1) else { return reply(command, error: 0x07) }
@@ -197,6 +205,26 @@ func testInstall() async {
     check(rom.modemLines.map(\.rts) == [false, true, false] && rom.modemLines.allSatisfy { !$0.dtr },
           "the USB download flag clears before reset, with DTR low throughout")
     check(rom.registers[0x6000_812C] == 0, "after the bootloader was told to let go")
+}
+
+func testSpeed() {
+    let rom = FakeRom()
+    let flash = FlashUtil(rom, clock: rom.clock)
+    check(failure { try flash.connect() } == nil, "the ROM answers")
+    check(failure { try flash.changeSpeed(to: 921_600) } == nil, "the ROM takes another speed")
+    check(rom.speedChange?.at == 115_200, "it was asked at the speed it was found at")
+    // The ROM takes a zero for the speed before, its stub would take the speed itself.
+    check(rom.speedChange?.to == 921_600 && rom.speedChange?.from == 0, "for 921600 baud")
+    check(rom.speed == 921_600, "and the link follows")
+    check(failure { try flash.write(image, in: factory, flashSize: flashSize) { _ in } } == nil, "the image is written at that speed")
+
+    let fixed = FakeRom()
+    fixed.fixedSpeed = true
+    let slow = FlashUtil(fixed, clock: fixed.clock)
+    check(failure { try slow.connect() } == nil, "a ROM of one speed answers")
+    check(failure { try slow.changeSpeed(to: 921_600) } == "Changing the speed failed: the request was invalid.",
+          "and refuses another")
+    check(fixed.speed == 115_200, "so the link stays where the ROM is")
 }
 
 func testFailures() {
@@ -340,10 +368,10 @@ func testTerminal() {
     check(terminal.text.hasSuffix("\ngrün"), "and so does a character: \(terminal.text)")
     _ = terminal.feed(Array("\u{1B}[H\u{1B}[2J\rairgrep> \u{1B}[0K\r\u{1B}[9C".utf8))
     check(terminal.text.hasSuffix("\ngrün\nairgrep> "), "a cleared screen keeps what was printed and starts a line: \(terminal.text)")
-    check(terminal.column == 9 && terminal.lines.last == "grün", "the cursor stands behind the prompt")
+    check(terminal.cursorColumn == 9 && terminal.finishedLines.last == "grün", "the cursor stands behind the prompt")
     let drops = terminal.drops
     terminal.clear()
-    check(terminal.text.isEmpty && terminal.column == 0 && terminal.drops == drops + 1, "clear forgets the text and says the lines moved")
+    check(terminal.text.isEmpty && terminal.cursorColumn == 0 && terminal.drops == drops + 1, "clear forgets the text and says the lines moved")
 
     // Clear resets incomplete escape and UTF-8 state, control bytes flush partial UTF-8, and huge or zero widths stay safe.
     _ = terminal.feed([0x1B, UInt8(ascii: "["), UInt8(ascii: "3")])
@@ -353,7 +381,7 @@ func testTerminal() {
     _ = terminal.feed([0xC3, UInt8(ascii: "\n")] + Array("next".utf8))
     check(terminal.text == "plain\u{FFFD}\nnext", "control byte flushes partial UTF-8: \(terminal.text)")
     _ = terminal.feed(Array("\u{1B}[99999999999999999999C\u{1B}[6n".utf8), columns: 40)
-    check(terminal.column == 39, "overflowing count clamps to width: \(terminal.column)")
+    check(terminal.cursorColumn == 39, "overflowing count clamps to width: \(terminal.cursorColumn)")
     _ = terminal.feed(Array("\u{1B}[1\u{1B}[2K\rhi".utf8), columns: 0)
     check(terminal.text.hasSuffix("\nhi"), "nested ESC and zero width stay safe: \(terminal.text)")
 }
@@ -363,6 +391,7 @@ enum Tests {
     static func main() async {
         testSlip()
         await testInstall()
+        testSpeed()
         testFailures()
         testImages()
         testPresence()

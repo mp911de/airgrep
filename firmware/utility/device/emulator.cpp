@@ -1,15 +1,17 @@
 #include "emulator.hpp"
 
 #include <algorithm>
+#include <array>
 #include <cmath>
+#include <iterator>
 #include <mutex>
 #include <numbers>
-#include <string_view>
 
-#include "800x480-touch/display_settings.hpp"
+#include "display/settings.hpp"
+#include "earth/atmosphere.hpp"
+#include "earth/great_circle.hpp"
+#include "earth/units.hpp"
 #include "maneuvers.hpp"
-#include "navigation/units.h"
-#include "seeed-172x320-touch/display_settings.hpp"
 #include "system/power_mode.h"
 #include "traffic/traffic_table.hpp"
 #include "usb/usb_commands.hpp"
@@ -56,14 +58,22 @@ usb::protocol::StateAccess find(void* owner, uint8_t id) {
 bool update_traffic(void* owner, const uint8_t* payload, size_t count,
 					int64_t now_us) {
 	auto& device = *static_cast<EmulatedDevice*>(owner);
+	if (!count) {
+		return false;
+	}
 	std::vector<traffic::Target> targets(count);
 	std::memcpy(targets.data(), payload, count * sizeof(traffic::Target));
-	return device.traffic_table().upsert_batch(targets.data(), count, now_us);
+	auto table = device.traffic_table();
+	for (const traffic::Target& target : targets) {
+		table.upsert(target, now_us);
+	}
+	return true;
 }
 
 bool update_gnss(void* owner, const uint8_t* payload, int64_t now_us) {
 	auto& device = *static_cast<EmulatedDevice*>(owner);
-	std::memcpy(&device.states.adsbee.gnss, payload, sizeof(adsbee::Gnss));
+	std::memcpy(&device.states.adsbee.last_gnss_report, payload,
+				sizeof(adsbee::Gnss));
 	device.states.adsbee.last_gnss_report_us = now_us;
 	return true;
 }
@@ -76,23 +86,47 @@ std::optional<usb::protocol::ListedTraffic> list_traffic(void* owner,
 		return std::nullopt;
 	}
 	const auto table = device.traffic_table();
-	const adsbee::Gnss& gnss = device.states.adsbee.gnss;
-	traffic::Reference own{gnss.latitude, gnss.longitude};
+	const adsbee::Gnss& gnss = device.states.adsbee.last_gnss_report;
+	traffic::Reference own{gnss.position.latitude, gnss.position.longitude};
 	std::vector<traffic::Tracked> listed(traffic::kListed);
 	const uint16_t present = static_cast<uint16_t>(table.size());
-	const size_t count = table.nearest(
-		gnss.fix != adsbee::Fix::none ? &own : nullptr, listed.data(), limit);
+	const size_t count =
+		table.nearest(gnss.position.fix != adsbee::Fix::none ? &own : nullptr,
+					  listed.data(), limit);
 	std::memcpy(out, listed.data(), count * sizeof(traffic::Tracked));
 	return usb::protocol::ListedTraffic{present, count};
 }
 
-constexpr usb::protocol::Stored kStored[] = {
-	usb::kSettings,
-	usb::protocol::stored<display::touch_800x480::Settings>(
-		display::touch_800x480::kSettingsKey),
-	usb::protocol::stored<display::touch_172x320::Settings>(
-		display::touch_172x320::kSettingsKey),
-};
+bool set_muted(void* owner, uint32_t address, uint8_t source, bool muted) {
+	if (source >= traffic::source_count) {
+		return false;
+	}
+	(void)static_cast<EmulatedDevice*>(owner)->traffic_table().set_muted(
+		address, static_cast<traffic::Source>(source), muted);
+	return true;
+}
+
+int64_t uptime_us(const EmulatedDevice& device) {
+	return static_cast<int64_t>(device.hello.uptime_seconds) * 1'000'000;
+}
+
+constexpr usb::protocol::Stored settings_in_use() {
+	auto schema = usb::kSettings;
+	schema.load = [](void* owner, const char*, uint8_t* out, size_t size) {
+		std::memcpy(out, &static_cast<EmulatedDevice*>(owner)->settings, size);
+		return true;
+	};
+	schema.save = [](void* owner, const char*, const uint8_t* blob,
+					 size_t size) {
+		auto& device = *static_cast<EmulatedDevice*>(owner);
+		if (!settings::decode(blob, size, device.settings)) {
+			return false;
+		}
+		device.settings_write.write_later(uptime_us(device));
+		return true;
+	};
+	return schema;
+}
 
 bool load_settings(void* owner, const char* key, uint8_t* out, size_t size) {
 	auto& flash = *static_cast<EmulatedDevice*>(owner)->flash;
@@ -114,10 +148,41 @@ bool store_settings(void* owner, const char* key, const uint8_t* blob,
 	return true;
 }
 
+constexpr auto kStored = [] {
+	std::array<usb::protocol::Stored, 1 + std::size(display::kSettingsKeys)>
+		stored{settings_in_use()};
+	std::ranges::transform(
+		display::kSettingsKeys, stored.begin() + 1, [](const char* key) {
+			auto schema = usb::protocol::stored<display::UiSettings>(key);
+			schema.load = load_settings;
+			schema.save = store_settings;
+			return schema;
+		});
+	return stored;
+}();
+
+bool write_settings_in_use(EmulatedDevice& device) {
+	return store_settings(&device, settings::kNvsKey,
+						  reinterpret_cast<const uint8_t*>(&device.settings),
+						  sizeof device.settings);
+}
+
+void start_from_flash(EmulatedDevice& device) {
+	uint8_t stored[sizeof(settings::Settings)];
+	if (!load_settings(&device, settings::kNvsKey, stored, sizeof stored) ||
+		!settings::decode(stored, sizeof stored, device.settings)) {
+		device.settings = settings::defaults();
+	}
+	device.settings_write.cancel();
+}
+
 bool erase_settings(void* owner) {
-	auto& flash = *static_cast<EmulatedDevice*>(owner)->flash;
-	const std::scoped_lock lock(flash.mutex);
-	flash.values.clear();
+	auto& device = *static_cast<EmulatedDevice*>(owner);
+	{
+		const std::scoped_lock lock(device.flash->mutex);
+		device.flash->values.clear();
+	}
+	start_from_flash(device);
 	return true;
 }
 
@@ -126,25 +191,27 @@ constexpr double kFlightCenterLatitude = 50.03, kFlightCenterLongitude = 8.57;
 // flight begins where the nearest of that traffic passes.
 constexpr double kRacetrackEast = 1.5, kRacetrackNorth = 1.0;
 constexpr int32_t kAltitudeFt = 3000;
+// EGM2008 at the flight center is 48.0006 m (GeographicLib GeoidEval), which
+// the ADSBee sends rounded to feet.
+constexpr int32_t kGeoidSeparationFt = 157;
 constexpr int64_t kInitialUptimeUs = 600'000'000;
-
-void offset_from_flight_center(double east_nm, double north_nm, float& latitude,
-							   float& longitude) {
-	latitude = static_cast<float>(kFlightCenterLatitude +
-								  north_nm / units::nm_per_degree_latitude);
-	longitude =
-		static_cast<float>(kFlightCenterLongitude +
-						   east_nm / units::nm_per_degree_latitude /
-							   std::cos(kFlightCenterLatitude *
-										units::radians_per_degree<double>));
-}
 
 void position_at_bearing(double bearing_deg, double distance_nm,
 						 float& latitude, float& longitude) {
-	offset_from_flight_center(
-		distance_nm * std::sin(bearing_deg * units::radians_per_degree<double>),
-		distance_nm * std::cos(bearing_deg * units::radians_per_degree<double>),
-		latitude, longitude);
+	const earth::LatitudeLongitude there = earth::destination(
+		kFlightCenterLatitude, kFlightCenterLongitude,
+		{static_cast<float>(distance_nm), static_cast<float>(bearing_deg)});
+	latitude = there.latitude;
+	longitude = there.longitude;
+}
+
+void offset_from_flight_center(double east_nm, double north_nm, float& latitude,
+							   float& longitude) {
+	const earth::LatitudeLongitude there = earth::destination(
+		kFlightCenterLatitude, kFlightCenterLongitude,
+		static_cast<float>(north_nm), static_cast<float>(east_nm));
+	latitude = there.latitude;
+	longitude = there.longitude;
 }
 
 struct OrbitingAircraft {
@@ -163,22 +230,26 @@ struct OrbitingAircraft {
 		put(target.callsign, callsign);
 		target.mode_s_category = category;
 		target.flarm_aircraft_type = aircraft_type;
-		target.airborne = target.position_valid = target.baro_alt_valid =
-			target.direction_valid = target.speed_valid =
-				target.baro_rate_valid = true;
+		target.airborne = target.position_valid = target.direction_valid =
+			target.speed_valid = true;
 		const double bearing = bearing_deg + seconds / lap_seconds * 360;
 		position_at_bearing(bearing, distance_nm, target.latitude,
 							target.longitude);
-		target.baro_alt_ft = altitude_ft;
-		target.baro_rate_fpm = rate_fpm;
+		if (source == traffic::Source::flarm) {
+			target.gnss_alt_valid = target.gnss_rate_valid = true;
+			target.gnss_alt_ft = altitude_ft + kGeoidSeparationFt;
+			target.gnss_rate_fpm = rate_fpm;
+			target.flarm_turn_rate_dps = static_cast<float>(360 / lap_seconds);
+		} else {
+			target.baro_alt_valid = target.baro_rate_valid = true;
+			target.baro_alt_ft = altitude_ft;
+			target.baro_rate_fpm = rate_fpm;
+		}
 		const double ahead = lap_seconds > 0 ? 90 : -90;
 		target.track_deg = static_cast<float>(
 			std::fmod(std::fmod(bearing + ahead, 360.0) + 360, 360.0));
 		target.speed_kt = static_cast<int16_t>(
 			2 * std::numbers::pi * distance_nm / std::fabs(lap_seconds) * 3600);
-		if (source == traffic::Source::flarm) {
-			target.flarm_turn_rate_dps = static_cast<float>(360 / lap_seconds);
-		}
 		return target;
 	}
 };
@@ -259,18 +330,19 @@ void fly(EmulatedDevice& device, double elapsed_flight_s) {
 	adsbee::StateData& link = device.states.adsbee;
 	link.known = link.tx_attached = link.initialized = true;
 	link.updated_us = link.reply_us = link.last_gnss_report_us = now_us;
-	adsbee::Gnss& gnss = link.gnss;
-	gnss.fix = adsbee::Fix::fix_3d;
+	adsbee::Gnss& gnss = link.last_gnss_report;
+	gnss.position.fix = adsbee::Fix::fix_3d;
 	gnss.utc_known = true;
 	gnss.quality = adsbee::FixQuality::gps;
 	gnss.satellites_used = 11;
 	gnss.used = 11;
 	offset_from_flight_center(kRacetrackEast + own.east_nm,
-							  kRacetrackNorth + own.north_nm, gnss.latitude,
-							  gnss.longitude);
-	gnss.altitude_ft = kAltitudeFt;
-	gnss.speed_kt = static_cast<float>(own.speed_kt);
-	gnss.track_deg = static_cast<float>(own.track_deg);
+							  kRacetrackNorth + own.north_nm,
+							  gnss.position.latitude, gnss.position.longitude);
+	gnss.position.altitude_ft = kAltitudeFt;
+	gnss.position.geoid_separation_ft = kGeoidSeparationFt;
+	gnss.position.speed_kt = static_cast<float>(own.speed_kt);
+	gnss.position.track_deg = static_cast<float>(own.track_deg);
 	gnss.hdop = 0.9f;
 	const uint32_t clock =
 		14 * 3600 + 32 * 60 + static_cast<uint32_t>(elapsed_flight_s);
@@ -281,6 +353,12 @@ void fly(EmulatedDevice& device, double elapsed_flight_s) {
 	gnss.antenna_power = adsbee::AntennaPower::on;
 	gnss.max_cno_dbhz = 42;
 
+	// The flight is drawn anew each time, the Targets that stay keep their
+	// mute.
+	std::vector<traffic::Target> muted;
+	std::ranges::copy_if(
+		device.states.traffic, std::back_inserter(muted),
+		[](const traffic::Target& held) { return held.muted; });
 	std::ranges::fill(device.states.traffic, traffic::Target{});
 	std::ranges::fill(device.history, traffic::Position{});
 	auto table = device.traffic_table();
@@ -308,6 +386,9 @@ void fly(EmulatedDevice& device, double elapsed_flight_s) {
 		table.upsert(flown.at(elapsed_flight_s), now_us);
 	}
 	table.upsert(maneuvering(elapsed_flight_s), now_us);
+	for (const traffic::Target& target : muted) {
+		(void)table.set_muted(target.address, target.source, true);
+	}
 	device.history_head = table.history_head();
 
 	device.states.barometer.status = ::Status::ok;
@@ -315,8 +396,9 @@ void fly(EmulatedDevice& device, double elapsed_flight_s) {
 		device.states.barometer.configured = true;
 	device.states.barometer.osr = {2, 8, true};
 	device.states.barometer.altitude_m =
-		static_cast<float>(kAltitudeFt / units::feet_per_metre);
-	device.states.barometer.pressure_hpa = 908;
+		static_cast<float>(kAltitudeFt / earth::feet_per_metre);
+	device.states.barometer.pressure_hpa =
+		earth::pressure_hpa(device.states.barometer.altitude_m);
 	device.states.barometer.temperature_c = 21;
 	device.states.barometer.updated_us = now_us;
 
@@ -352,6 +434,11 @@ void fly(EmulatedDevice& device, double elapsed_flight_s) {
 	wifi.reported_us = now_us;
 }
 
+Emulator::Emulator(EmulatedDevice& device, bool service_commands)
+	: device_(device), decoder_(service_commands) {
+	start_from_flash(device_);
+}
+
 void Emulator::reset_session() {
 	decoder_.reset();
 	input_.clear();
@@ -370,6 +457,8 @@ void Emulator::write(std::span<const uint8_t> frame) {
 }
 
 void Emulator::reply() {
+	const auto write = [&] { return write_settings_in_use(device_); };
+	device_.settings_write.poll(uptime_us(device_), write);
 	std::vector<uint8_t> response(kFrameCapacity);
 	auto immediate = usb::protocol::route(
 		decoder_, response, [&] -> const Hello& { return device_.hello; });
@@ -378,6 +467,8 @@ void Emulator::reply() {
 		length = immediate->size;
 		if (immediate->after_send != Command::status) {
 			restart_command = immediate->after_send;
+			device_.settings_write.flush(write);
+			start_from_flash(device_);
 		}
 	} else {
 		const usb::protocol::Services services{&device_,
@@ -389,13 +480,14 @@ void Emulator::reply() {
 											   sizeof(traffic::Tracked),
 											   list_traffic,
 											   kStored,
-											   load_settings,
-											   store_settings,
-											   erase_settings};
-		length = usb::protocol::execute_data(
-			decoder_.command(), input_.data() + 6, input_.size() - 6,
-			static_cast<int64_t>(device_.hello.uptime_seconds) * 1'000'000,
-			services, response.data(), response.size());
+											   erase_settings,
+											   set_muted};
+		length =
+			usb::protocol::execute_data(
+				decoder_.command(), input_.data() + usb::protocol::kHeaderSize,
+				input_.size() - usb::protocol::kHeaderSize, uptime_us(device_),
+				services, response.data(), response.size())
+				.size;
 	}
 	output_.insert(output_.end(), response.begin(),
 				   response.begin() + static_cast<std::ptrdiff_t>(length));
@@ -415,9 +507,8 @@ namespace {
 
 class Flight : public Transport {
    public:
-	explicit Flight(const std::shared_ptr<EmulatorFlash>& flash) {
-		device_.flash = flash;
-	}
+	explicit Flight(const std::shared_ptr<EmulatorFlash>& flash)
+		: device_(with_flash(flash)) {}
 	void reset_session() override { emulator_.reset_session(); }
 	void write(std::span<const uint8_t> frame) override {
 		const std::chrono::duration<double> flown =
@@ -431,7 +522,14 @@ class Flight : public Transport {
 	}
 
    private:
-	EmulatedDevice device_ = make_booted_service_device();
+	static EmulatedDevice with_flash(
+		const std::shared_ptr<EmulatorFlash>& flash) {
+		EmulatedDevice device = make_booted_service_device();
+		device.flash = flash;
+		return device;
+	}
+
+	EmulatedDevice device_;
 	Emulator emulator_{device_};
 	std::chrono::steady_clock::time_point began_ =
 		std::chrono::steady_clock::now();

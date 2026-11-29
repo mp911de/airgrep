@@ -4,13 +4,15 @@
 #include <vector>
 
 #include "check.hpp"
+#include "radar_scene.hpp"
 #include "widgets/radar/radar_bands.h"
 
 namespace {
 constexpr radar_band_level_t P = RADAR_BAND_PREVENTIVE,
 							 C = RADAR_BAND_CORRECTIVE, W = RADAR_BAND_WARNING,
 							 OUT = RADAR_BAND_RECOVERY;
-constexpr int32_t inner_radius_px = 32, outer_radius_px = 176;
+constexpr int32_t inner_radius_px = RADAR_WEDGE_INNER_RADIUS_PX,
+				  outer_radius_px = scene::kOuterPx;
 
 radar_track_bands_t track(std::initializer_list<radar_track_band_t> bands) {
 	radar_track_bands_t found;
@@ -133,8 +135,9 @@ void as_many_as_fit() {
 std::vector<radar_stretch_t> tape(
 	std::initializer_list<radar_tape_band_t> bands) {
 	std::vector<radar_stretch_t> found(bands.size());
-	found.resize(radar_bands_tape(
-		bands.begin(), static_cast<uint32_t>(bands.size()), 352, found.data()));
+	found.resize(radar_bands_tape(bands.begin(),
+								  static_cast<uint32_t>(bands.size()),
+								  2 * outer_radius_px, found.data()));
 	return found;
 }
 
@@ -145,26 +148,32 @@ void check(const radar_stretch_t& stretch, int y, int height,
 	CHECK(stretch.level == level);
 }
 
+// The middle of a tape is the own ship and its ends are the span to either
+// side. A stretch begins and ends on the whole row nearest to its limit: on a
+// tape of 352 rows 800 ft of 2000 above lie at 105.6, row 106, on one of 528
+// rows at 158.4, row 158.
 void stretches() {
+	using scene::on;
 	constexpr float half_span_ft = 2000;
 	CHECK_EQUAL(0u, tape({}).size());
 	auto found = tape({{-100 / half_span_ft, 800 / half_span_ft, P}});
 	CHECK_EQUAL(1u, found.size());
-	check(found[0], 106, 79, P);
+	check(found[0], on(106, 158), on(185 - 106, 277 - 158), P);
 	found = tape({{-200 / half_span_ft, 600 / half_span_ft, C},
 				  {-450 / half_span_ft, 850 / half_span_ft, P}});
 	CHECK_EQUAL(2u, found.size());
-	check(found[0], 101, 115, P);
-	check(found[1], 123, 71, C);
+	check(found[0], on(101, 152), on(216 - 101, 323 - 152), P);
+	check(found[1], on(123, 185), on(194 - 123, 290 - 185), C);
 }
 
 void beyond_the_tape() {
+	const int quarter = outer_radius_px / 2;
 	auto found = tape({{-1, 1, W}});
-	check(found[0], 0, 352, W);
+	check(found[0], 0, 4 * quarter, W);
 	found = tape({{0.5f, 3, C}, {-4, -0.5f, P}});
 	CHECK_EQUAL(2u, found.size());
-	check(found[0], 264, 88, P);
-	check(found[1], 0, 88, C);
+	check(found[0], 3 * quarter, quarter, P);
+	check(found[1], 0, quarter, C);
 	CHECK_EQUAL(0u, tape({{1.5f, 2, C}}).size());
 	CHECK_EQUAL(0u, tape({{-0.5f, 0.5f, OUT}}).size());
 }
@@ -179,29 +188,23 @@ void quarter_turn_wedge_perimeter() {
 	const float quarter = std::numbers::pi_v<float> / 2;
 	const float length =
 		radar_bands_edge_length(&wedge, inner_radius_px, outer_radius_px);
-	const float radial_px = outer_radius_px - inner_radius_px;
-	const float inner_arc_px = quarter * inner_radius_px,
-				outer_arc_px = quarter * outer_radius_px;
+	const float inner = scene::px(32), outer = scene::kOuterPx;
+	const float radial_px = outer - inner;
+	const float inner_arc_px = quarter * inner, outer_arc_px = quarter * outer;
 	CHECK(std::abs(length - (2 * radial_px + inner_arc_px + outer_arc_px)) <
 		  0.01f);
-	check_point(radar_bands_edge(&wedge, inner_radius_px, outer_radius_px, 0),
-				0, -32);
-	check_point(radar_bands_edge(&wedge, inner_radius_px, outer_radius_px, 72),
-				0, -104);
-	check_point(radar_bands_edge(&wedge, inner_radius_px, outer_radius_px, 144),
-				0, -176);
-	check_point(radar_bands_edge(&wedge, inner_radius_px, outer_radius_px,
-								 144 + quarter * 88),
-				124.45f, -124.45f);
-	check_point(radar_bands_edge(&wedge, inner_radius_px, outer_radius_px,
-								 144 + quarter * 176),
-				176, 0);
-	check_point(radar_bands_edge(&wedge, inner_radius_px, outer_radius_px,
-								 288 + quarter * 176),
-				32, 0);
-	check_point(
-		radar_bands_edge(&wedge, inner_radius_px, outer_radius_px, length), 0,
-		-32);
+	const auto edge = [&](float along) {
+		return radar_bands_edge(&wedge, inner_radius_px, outer_radius_px,
+								along);
+	};
+	check_point(edge(0), 0, -inner);
+	check_point(edge(radial_px / 2), 0, -(inner + outer) / 2);
+	check_point(edge(radial_px), 0, -outer);
+	const float diagonal = outer * std::numbers::sqrt2_v<float> / 2;
+	check_point(edge(radial_px + outer_arc_px / 2), diagonal, -diagonal);
+	check_point(edge(radial_px + outer_arc_px), outer, 0);
+	check_point(edge(2 * radial_px + outer_arc_px), inner, 0);
+	check_point(edge(length), 0, -inner);
 }
 }
 

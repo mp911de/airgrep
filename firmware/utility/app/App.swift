@@ -52,18 +52,6 @@ struct UtilityApp: App {
     }
 }
 
-/// A window whose conversation or console is gone has nothing left to show, so it dismisses itself.
-struct EmptyWindow: View {
-    let id: String
-    @Environment(\.dismissWindow) private var dismissWindow
-
-    var body: some View {
-        Color.clear
-            .frame(width: 320, height: 200)
-            .onAppear { dismissWindow(id: id) }
-    }
-}
-
 /// View menu: the text of the console and the Device Data window, whichever is in front.
 struct TerminalCommands: Commands {
     @ObservedObject var utility: Utility
@@ -105,7 +93,6 @@ struct TerminalCommands: Commands {
     }
 }
 
-/// The font panel of the system, which tells what the user chose in it.
 @MainActor
 final class FontChooser: NSObject {
     /// A font of the panel may have any size. These are the ones that are legible in a console.
@@ -135,51 +122,43 @@ final class FontChooser: NSObject {
 /// The devices on this computer and the one the user talks to.
 @MainActor
 final class Utility: ObservableObject {
-    /// What is on the USB bus now.
-    @Published private(set) var devices: [Device] = []
+    @Published private(set) var devicesOnBus: [Device] = []
     /// Why the USB bus could not be asked, or empty.
     @Published private(set) var listingProblem = ""
     @Published var selected: Device.ID?
     /// The one conversation. A device is talked to after Connect only.
     @Published private(set) var session: Session?
-    /// The display variant a Remote Display shows, remembered between launches.
+    /// The bridge whose device is being talked to. It has no session: its port is opened for each request.
+    @Published private(set) var bridge: Device.ID?
     @Published var variant: String {
         didSet { UserDefaults.standard.set(variant, forKey: "variant") }
     }
-    /// The time from one picture of the device to the next.
-    @Published var interval = Duration.milliseconds(500) {
-        didSet { session?.rewatch(every: interval) }
+    @Published var pictureInterval = Duration.milliseconds(500) {
+        didSet { session?.rewatch(every: pictureInterval) }
     }
-    /// Whether a press on a Remote Display clicks as the buzzer of the device does.
-    @Published var clicks: Bool {
-        didSet { UserDefaults.standard.set(clicks, forKey: "clicks") }
+    @Published var clickSound: Bool {
+        didSet { UserDefaults.standard.set(clickSound, forKey: "clicks") }
     }
-    /// The font of the console and the Device Data window, remembered between launches.
     @Published var terminalFont: TerminalFont {
         didSet {
             UserDefaults.standard.set(terminalFont.name, forKey: "terminalFont")
             UserDefaults.standard.set(Double(terminalFont.size), forKey: "terminalFontSize")
         }
     }
-    /// A file the user gave the application, until the page of the connected device has taken it.
-    @Published var offered: URL?
-    /// Why a file the user gave could not be taken, as title and text.
+    @Published var offeredFile: URL?
     @Published var refusal: (title: String, text: String)?
-    /// The console that is open, one at a time.
     @Published private(set) var console: Console?
-    /// The library of the chosen variant, once a Remote Display asked for it.
-    @Published private(set) var display: Result<DisplayLibrary, DisplayLibrary.Failure>?
+    @Published private(set) var displayLibrary: Result<DisplayLibrary, DisplayLibrary.Failure>?
 
     private var listing = false
     private var timer: Timer?
-    /// Whether the device of the conversation is still on the bus.
     private var presence = Presence()
 
     init() {
         let stored = UserDefaults.standard.string(forKey: "variant")
         variant = stored.flatMap { DisplayLibrary.variants.contains($0) ? $0 : nil }
             ?? DisplayLibrary.variants.first ?? ""
-        clicks = UserDefaults.standard.object(forKey: "clicks") as? Bool ?? true
+        clickSound = UserDefaults.standard.object(forKey: "clicks") as? Bool ?? true
         let size = UserDefaults.standard.double(forKey: "terminalFontSize")
         terminalFont = TerminalFont(
             name: UserDefaults.standard.string(forKey: "terminalFont") ?? "",
@@ -197,16 +176,20 @@ final class Utility: ObservableObject {
             ?? session.flatMap { $0.device.id == selected ? $0.device : nil }
     }
 
-    /// The devices of the list: the demo device, then what is on the bus.
-    var listed: [Device] { [Device.demo] + devices }
+    var listed: [Device] { [Device.demo] + devicesOnBus }
 
     func connect(_ device: Device) {
-        guard device.hasDataInterface else { return }
+        guard device.hasDataInterface || device.bridge else { return }
         disconnect()
-        session = Session(device)
+        if device.bridge {
+            bridge = device.id
+        } else {
+            session = Session(device)
+        }
     }
 
     func disconnect() {
+        bridge = nil
         session?.close()
         session = nil
         presence = Presence()
@@ -232,12 +215,11 @@ final class Utility: ObservableObject {
             return
         }
         selected = session.device.id
-        offered = file
+        offeredFile = file
     }
 
     private let fontChooser = FontChooser()
 
-    /// Shows the font panel of the system, for a font the View menu does not list.
     func chooseFont() {
         fontChooser.show(terminalFont.font) { [weak self] in
             self?.terminalFont = TerminalFont(name: $0.fontName, size: $0.pointSize)
@@ -245,7 +227,7 @@ final class Utility: ObservableObject {
     }
 
     func loadDisplay() {
-        display = DisplayLibrary.load(variant)
+        displayLibrary = DisplayLibrary.load(variant)
     }
 
     /// The console stays when its window closes, with its port closed and its text kept. A window
@@ -259,6 +241,11 @@ final class Utility: ObservableObject {
         }
     }
 
+    /// A device with one port for its console and its ROM gives the port up before it is reset or written.
+    func closeConsole(of device: Device) {
+        if console?.device == device { console?.close() }
+    }
+
     /// Listing asks the USB bus, which may take a moment, so it runs beside the user interface.
     private func list() {
         guard !listing else { return }
@@ -267,8 +254,8 @@ final class Utility: ObservableObject {
             let (found, problem) = Device.connected()
             await MainActor.run {
                 self.listing = false
-                if found != self.devices {
-                    self.devices = found
+                if found != self.devicesOnBus {
+                    self.devicesOnBus = found
                 }
                 if problem != self.listingProblem {
                     self.listingProblem = problem
@@ -276,8 +263,11 @@ final class Utility: ObservableObject {
                 // The demo device is on no bus. A bus that could not be asked says nothing of a device.
                 if let session = self.session, !session.device.isEmulated, problem.isEmpty,
                    self.presence.isOver(
-                       ended: session.details.phase == .ended, asked: session.asked != nil,
+                       ended: session.details.phase == .ended, asked: session.requestedEnding != nil,
                        listed: found.contains { $0.id == session.device.id }, held: session.isHeld) {
+                    self.disconnect()
+                }
+                if let bridge = self.bridge, problem.isEmpty, !found.contains(where: { $0.id == bridge }) {
                     self.disconnect()
                 }
                 if self.selectedDevice == nil, let first = found.first {

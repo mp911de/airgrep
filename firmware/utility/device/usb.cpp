@@ -34,12 +34,14 @@ libusb_context* context() {
 	return instance;
 }
 
-// The devices that are present. None and a negative count where libusb fails.
 struct DeviceList {
 	DeviceList() {
 		libusb_device** list = nullptr;
-		count = libusb_get_device_list(context(), &list);
-		devices = {list, static_cast<size_t>(std::max<ssize_t>(count, 0))};
+		const ssize_t count = libusb_get_device_list(context(), &list);
+		if (count < 0) {
+			fail("Cannot list USB devices", static_cast<int>(count));
+		}
+		devices = {list, static_cast<size_t>(count)};
 	}
 	DeviceList(const DeviceList&) = delete;
 	DeviceList& operator=(const DeviceList&) = delete;
@@ -51,7 +53,6 @@ struct DeviceList {
 		}
 	}
 	std::span<libusb_device*> devices;
-	ssize_t count;
 };
 
 bool ours(libusb_device* device) {
@@ -216,9 +217,6 @@ std::vector<Found> list() {
 	std::vector<Found> found;
 	const DeviceList all;
 	{
-		if (all.count < 0) {
-			fail("Cannot list USB devices", static_cast<int>(all.count));
-		}
 		const std::scoped_lock lock(serials_mutex);
 		std::erase_if(serials, [&](const auto& known) {
 			return std::ranges::find(all.devices, known.first) ==
@@ -240,16 +238,13 @@ std::vector<Found> list() {
 
 std::unique_ptr<Transport> open(const std::string& serial) {
 	const DeviceList all;
-	if (all.count < 0) {
-		fail("Cannot list USB devices", static_cast<int>(all.count));
-	}
 	for (libusb_device* device : all.devices) {
 		if (!ours(device) || serial_of(device) != serial) {
 			continue;
 		}
 		const Endpoints endpoints = endpoints_of(device);
 		if (endpoints.interface < 0) {
-			throw Error("Device has no data interface. Upgrade the firmware");
+			throw Error("Device has no data interface");
 		}
 		libusb_device_handle* handle = nullptr;
 		if (const int code = libusb_open(device, &handle); code < 0) {

@@ -2,14 +2,12 @@ import SwiftUI
 
 /// What a device said about itself, as the user interface shows it.
 struct Details: Equatable {
-    enum Phase { case connecting, connected, ended }
-
-    var phase = Phase.connecting
+    var phase = airgrep_phase.connecting
     var error = ""
     var isReadable = false
     var uptime: UInt64 = 0
     var firmware = "", board = "", chip = ""
-    var health: UInt16 = 0
+    var health: UInt32 = 0
     var healthText = ""
     var mode = ""
     /// Percent of core 0, core 1 and both, or nil when the firmware does not measure it.
@@ -22,8 +20,7 @@ struct Details: Equatable {
     init() {}
 
     init(_ status: airgrep_status) {
-        phase = status.phase == AIRGREP_CONNECTED ? .connected
-            : status.phase == AIRGREP_ENDED ? .ended : .connecting
+        phase = status.phase
         error = text(status.error)
         isReadable = status.readable
         uptime = status.uptime_seconds
@@ -50,24 +47,18 @@ struct Details: Equatable {
 final class Session: ObservableObject {
     let device: Device
     @Published private(set) var details = Details()
-    /// A Remote Display window shows the device, so pictures of it are read.
-    @Published private(set) var watching = false
-    /// What the user asked the device to do that ends the conversation.
-    @Published private(set) var asked: Ending?
-    /// The install the page of the device shows, until the user has read how it ended.
+    @Published private(set) var remoteDisplayOpen = false
+    @Published private(set) var requestedEnding: Ending?
     @Published var installation: Installation?
 
     enum Ending { case restart, bootloader }
 
-    var isHeld: Bool { installation != nil || readers > 0 }
+    var isHeld: Bool { installation != nil || windowsReadingPictures > 0 }
 
     /// The connection of the C interface, nil once closed. It never leaves this class.
     private var connection: OpaquePointer?
     private var timer: Timer?
-    /// The windows that need pictures of the device.
-    private var readers = 0
-    /// Room for the data text, kept so a picture is turned into text once.
-    private var dataBytes = [CChar](repeating: 0, count: 256 * 1024)
+    private var windowsReadingPictures = 0
 
     init(_ device: Device) {
         self.device = device
@@ -90,34 +81,33 @@ final class Session: ObservableObject {
     /// Reads a picture every interval for a window that opened. Pictures are read while one needs them.
     func startReading(every interval: Duration) {
         guard let connection else { return }
-        readers += 1
+        windowsReadingPictures += 1
         airgrep_watch(connection, UInt32(interval.milliseconds))
     }
 
     func stopReading() {
-        guard readers > 0 else { return }
-        readers -= 1
-        if readers == 0, let connection {
+        guard windowsReadingPictures > 0 else { return }
+        windowsReadingPictures -= 1
+        if windowsReadingPictures == 0, let connection {
             airgrep_watch(connection, 0)
         }
     }
 
     /// The same for the display window, which the rest of the user interface knows about.
     func watch(every interval: Duration) {
-        guard connection != nil, !watching else { return }
-        watching = true
+        guard connection != nil, !remoteDisplayOpen else { return }
+        remoteDisplayOpen = true
         startReading(every: interval)
     }
 
     func unwatch() {
-        guard watching else { return }
-        watching = false
+        guard remoteDisplayOpen else { return }
+        remoteDisplayOpen = false
         stopReading()
     }
 
-    /// A new interval for the windows that are open.
     func rewatch(every interval: Duration) {
-        if readers > 0, let connection {
+        if windowsReadingPictures > 0, let connection {
             airgrep_watch(connection, UInt32(interval.milliseconds))
         }
     }
@@ -125,51 +115,43 @@ final class Session: ObservableObject {
     /// The newest picture as text, headed by what a display made of it when one shows this device.
     func dataText(shownBy library: DisplayLibrary?) -> String {
         guard let connection else { return "" }
-        var length = airgrep_data_text(connection, &dataBytes, dataBytes.count)
-        guard length > 0 else { return "No picture of the device yet." }
-        if length >= dataBytes.count {
-            dataBytes = [CChar](repeating: 0, count: length * 2)
-            length = airgrep_data_text(connection, &dataBytes, dataBytes.count)
-            guard length > 0 else { return "No picture of the device yet." }
-        }
+        guard let data = airgrep_data_text(connection) else { return "No picture of the device yet." }
         let shown = library.flatMap { $0.isFollowing(self) ? $0.api.explained() : nil }.map { String(cString: $0) } ?? ""
-        return (shown.isEmpty ? "" : shown + "\n") + text(dataBytes)
+        return (shown.isEmpty ? "" : shown + "\n") + String(cString: data)
     }
 
-    /// Lets a display show what was read since it last asked.
     func follow(on library: DisplayLibrary) {
         guard let connection else { return }
         library.follow(self, connection: connection)
     }
 
-    /// Stops the display's background work when this session is no longer shown.
     func unfollow(on library: DisplayLibrary) {
         library.unfollow(self)
     }
 
     func reboot() {
         guard let connection else { return }
-        asked = .restart
+        requestedEnding = .restart
         airgrep_reboot(connection)
     }
 
     func enterBootloader() {
         guard let connection else { return }
-        asked = .bootloader
+        requestedEnding = .bootloader
         airgrep_enter_bootloader(connection)
     }
 
     func resetSettings() {
         guard let connection else { return }
-        asked = .restart
+        requestedEnding = .restart
         airgrep_reset_settings(connection)
     }
 
     /// Ends the conversation. It waits for a request that is on its way, so it leaves the main thread.
     func close() {
         timer?.invalidate()
-        watching = false
-        readers = 0
+        remoteDisplayOpen = false
+        windowsReadingPictures = 0
         guard let connection else { return }
         nonisolated(unsafe) let closing = connection
         self.connection = nil

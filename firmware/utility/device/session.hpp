@@ -45,8 +45,6 @@ class Session {
 	Hello hello();
 	std::vector<uint8_t> read(Component component);
 	void read(Component component, std::span<uint8_t> state);
-	TrafficListing list_traffic(uint16_t limit);
-	// HELLO, the State of these Components and the nearest Targets.
 	DeviceState read_device_state(std::span<const Component> components,
 								  uint16_t target_limit);
 	// The settings the device stores under a key, or their defaults when it
@@ -58,8 +56,7 @@ class Session {
 	void write_settings(std::string_view key,
 						std::span<const uint8_t> settings);
 	void erase_settings();
-	void reboot();
-	void enter_bootloader();
+	void set_muted(uint32_t address, traffic::Source source, bool muted);
 
    private:
 	TrafficListing read_traffic_listing(uint16_t limit);

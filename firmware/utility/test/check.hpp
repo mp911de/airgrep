@@ -1,9 +1,12 @@
 #pragma once
 
+#include <chrono>
 #include <cstdio>
 #include <exception>
 #include <initializer_list>
 #include <iostream>
+#include <string>
+#include <thread>
 #include <type_traits>
 
 namespace check {
@@ -37,6 +40,29 @@ void equal(const Expected& expected, const Actual& actual, const char* file,
 		std::cout << "  expected " << printable(expected) << ", got "
 				  << printable(actual) << "\n";
 	}
+}
+
+template <typename Reached>
+bool eventually(Reached reached) {
+	using namespace std::chrono_literals;
+	const auto deadline = std::chrono::steady_clock::now() + 2s;
+	while (!reached()) {
+		if (std::chrono::steady_clock::now() >= deadline) {
+			return false;
+		}
+		std::this_thread::sleep_for(1ms);
+	}
+	return true;
+}
+
+template <typename Action>
+std::string failure(Action action) {
+	try {
+		action();
+	} catch (const std::exception& error) {
+		return error.what();
+	}
+	return "";
 }
 
 struct Test {

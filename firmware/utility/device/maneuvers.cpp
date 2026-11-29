@@ -8,7 +8,7 @@
 #include <string_view>
 #include <utility>
 
-#include "navigation/units.h"
+#include "earth/units.hpp"
 
 namespace device::maneuvers {
 namespace {
@@ -54,9 +54,12 @@ constexpr Maneuver kManeuvers[] = {
 	 .height_above_own_at_meeting_ft = -100},
 };
 constexpr size_t kCount = std::size(kManeuvers);
-constexpr size_t kOpeningHeadOn = 0;
-static_assert(std::string_view(kManeuvers[kOpeningHeadOn].callsign) ==
-			  "HEADON");
+constexpr size_t kOpeningHeadOn =
+	std::ranges::find(kManeuvers, std::string_view("HEADON"),
+					  [](const Maneuver& maneuver) {
+						  return std::string_view(maneuver.callsign);
+					  }) -
+	std::begin(kManeuvers);
 constexpr double kOwnTurnRadiusNm = kOwnKt / 3600 * kTurnS / std::numbers::pi;
 constexpr double kHalfLeg = kOwnKt / 3600 * kLegS / 2;
 
@@ -88,8 +91,8 @@ struct Place {
 };
 
 Place along(double track_deg, double distance) {
-	return {distance * std::sin(track_deg * units::radians_per_degree<double>),
-			distance * std::cos(track_deg * units::radians_per_degree<double>)};
+	return {distance * std::sin(track_deg * earth::radians_per_degree<double>),
+			distance * std::cos(track_deg * earth::radians_per_degree<double>)};
 }
 
 // The track of a maneuver at a time, against the own one at the meeting.
@@ -109,10 +112,10 @@ Place flown_to(const Maneuver& maneuver, double time) {
 		return along(maneuver.track_deg, mile_per_s * (time - from));
 	}
 	const double turned = std::min(time, to);
-	const double begin = maneuver.track_deg * units::radians_per_degree<double>;
+	const double begin = maneuver.track_deg * earth::radians_per_degree<double>;
 	const double end =
-		track(maneuver, turned) * units::radians_per_degree<double>;
-	const double rate = maneuver.turn_dps * units::radians_per_degree<double>;
+		track(maneuver, turned) * earth::radians_per_degree<double>;
+	const double rate = maneuver.turn_dps * earth::radians_per_degree<double>;
 	const Place arc =
 		rate != 0 ? Place{mile_per_s * (std::cos(begin) - std::cos(end)) / rate,
 						  mile_per_s * (std::sin(end) - std::sin(begin)) / rate}
@@ -157,9 +160,9 @@ State own(double seconds) {
 	const double turned = 180 * (within - kLegS) / kTurnS;
 	return {side * (kHalfLeg +
 					kOwnTurnRadiusNm *
-						std::sin(turned * units::radians_per_degree<double>)),
+						std::sin(turned * earth::radians_per_degree<double>)),
 			side * kOwnTurnRadiusNm *
-				std::cos(turned * units::radians_per_degree<double>),
+				std::cos(turned * earth::radians_per_degree<double>),
 			std::fmod(eastbound + turned, 360.0),
 			kOwnKt,
 			180 / kTurnS,
@@ -180,7 +183,7 @@ State target(double seconds) {
 	const Place own_track_frame = {at.east - aimed.east - onward.east,
 								   at.north - aimed.north - onward.north};
 	const double own_track =
-		meeting.track_deg * units::radians_per_degree<double>;
+		meeting.track_deg * earth::radians_per_degree<double>;
 	const bool turning =
 		time > maneuver.turn_from_s && time < maneuver.turn_to_s;
 	return {

@@ -5,31 +5,32 @@ struct DataWindow: View {
     static let id = "device-data"
 
     @EnvironmentObject private var utility: Utility
+    @Environment(\.dismissWindow) private var dismissWindow
 
     var body: some View {
-        if let session = utility.session {
-            Shown(session: session)
-                .id(ObjectIdentifier(session))
-        } else {
-            EmptyWindow(id: Self.id)
+        Group {
+            if let session = utility.session {
+                Shown(session: session)
+                    .id(ObjectIdentifier(session))
+            }
+        }
+        .onChange(of: utility.session == nil) { _, ended in
+            if ended { dismissWindow(id: Self.id) }
         }
     }
 }
 
-/// What the window shows. An object, as the command line tools build no `@State`.
 final class Reading: ObservableObject {
     @Published var text = ""
     /// A text that changes under the pointer cannot be selected, so the user holds it.
     @Published var paused = false
-    /// The device the text is of, for the name of an export.
-    var device = ""
+    var deviceName = ""
 
     @MainActor func export() {
-        Export.save(text, as: Export.name(of: device, "data"))
+        Export.save(text, as: Export.name(of: deviceName, "data"))
     }
 }
 
-/// The text of a session.
 private struct Shown: View {
     @EnvironmentObject private var utility: Utility
     @ObservedObject var session: Session
@@ -39,7 +40,6 @@ private struct Shown: View {
         SelectableText(text: reading.text, font: utility.terminalFont.font)
             .frame(minWidth: 560, minHeight: 360)
             .navigationTitle("Data of \(session.device.name)")
-            // The window looks as the console does.
             .preferredColorScheme(.dark)
             .focusedSceneObject(reading)
             .toolbar {
@@ -56,8 +56,8 @@ private struct Shown: View {
                     .help("Saves the text to a file")
             }
             .onAppear {
-                reading.device = session.device.name
-                session.startReading(every: utility.interval)
+                reading.deviceName = session.device.name
+                session.startReading(every: utility.pictureInterval)
                 refresh()
             }
             .onDisappear { session.stopReading() }
@@ -67,7 +67,7 @@ private struct Shown: View {
 
     private func refresh() {
         if !reading.paused {
-            reading.text = session.dataText(shownBy: session.watching ? try? utility.display?.get() : nil)
+            reading.text = session.dataText(shownBy: session.remoteDisplayOpen ? try? utility.displayLibrary?.get() : nil)
         }
     }
 }

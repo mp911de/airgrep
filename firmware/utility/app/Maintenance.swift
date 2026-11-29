@@ -35,8 +35,6 @@ enum Maintenance {
         let version: String
         let bytes: [UInt8]
         let partition: Range<Int>
-        /// The size of the flash the partition table was made for.
-        let flashSize: Int
         /// What the file says about itself, for the user to read before a yes.
         var summary: String { "Version: \(version)\nSize: \(bytes.count / 1024) KB" }
 
@@ -113,9 +111,6 @@ enum Maintenance {
             self.kind = kind
             self.bytes = bytes
             self.partition = partition.offset..<partition.offset + partition.size
-            // Flash comes in powers of two, and the table ends where the flash does or before.
-            let end = partitions.values.map { $0.offset + $0.size }.max() ?? 0
-            flashSize = 1 << Int(log2(Double(max(end, 1))).rounded(.up))
         }
 
         private static func word(_ bytes: [UInt8], at: Int) -> Int {
@@ -123,12 +118,12 @@ enum Maintenance {
         }
 
         private static func checkFirmware(_ bytes: [UInt8], board: String) throws {
-            guard bytes[12] == (board == "P4 Nano" ? 18 : 9), bytes[13] == 0 else { throw Failure("The firmware is for another chip.") }
+            guard bytes[12] == Chip(board: board).rawValue, bytes[13] == 0 else { throw Failure("The firmware is for another chip.") }
             guard (1...16).contains(bytes[1]), bytes[23] <= 1 else { throw Failure("Invalid ESP image header.") }
             let boardAt = descriptionAt + 256
             let descriptor = Array("airgrep-board:\(board)".utf8) + [0]
             var cursor = 24
-            var checksum: UInt8 = 0xEF
+            var checksum = FlashUtil.checksumSeed
             for segment in 0..<Int(bytes[1]) {
                 guard bytes.count - cursor >= 8 else { throw Failure("Incomplete ESP segment header.") }
                 let length = word(bytes, at: cursor + 4)

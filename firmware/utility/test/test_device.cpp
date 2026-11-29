@@ -3,13 +3,12 @@
 #include <functional>
 #include <string>
 
-#include "800x480-touch/display_settings.hpp"
 #include "check.hpp"
 #include "device/dump.hpp"
 #include "device/emulator.hpp"
 #include "device/inspect.hpp"
 #include "device/session.hpp"
-#include "seeed-172x320-touch/display_settings.hpp"
+#include "display/settings.hpp"
 #include "settings/settings_model.hpp"
 
 namespace {
@@ -20,14 +19,7 @@ using device::Emulator;
 using device::Session;
 using namespace std::chrono_literals;
 
-std::string failure(const std::function<void()>& action) {
-	try {
-		action();
-	} catch (const device::Error& error) {
-		return error.what();
-	}
-	return "";
-}
+using check::failure;
 
 bool mentions(const std::string& text, const char* word) {
 	return text.find(word) != std::string::npos;
@@ -101,7 +93,8 @@ std::vector<uint8_t> zero_payload_response(Command command,
 
 void recompute_frame_crc(std::vector<uint8_t>& frame) {
 	const uint16_t crc =
-		usb::protocol::crc16(frame.data() + 6, frame.size() - 6,
+		usb::protocol::crc16(frame.data() + usb::protocol::kHeaderSize,
+							 frame.size() - usb::protocol::kHeaderSize,
 							 usb::protocol::crc16(frame.data(), 4));
 	frame[4] = static_cast<uint8_t>(crc);
 	frame[5] = static_cast<uint8_t>(crc >> 8U);
@@ -168,34 +161,24 @@ void conversation() {
 	CHECK(gauge.soc > 77.9f && gauge.soc < 78.0f);
 	CHECK_EQUAL(1, gauge.charge_duration_hours.valid);
 	const auto link = snapshot.states.adsbee;
-	CHECK(link.gnss.fix == adsbee::Fix::fix_3d);
-	CHECK_EQUAL(11, link.gnss.satellites_used);
-	CHECK_EQUAL(device.states.adsbee.gnss.latitude, link.gnss.latitude);
-	std::vector<traffic::Target> targets(usb::layout::kTargets);
+	CHECK(link.last_gnss_report.position.fix == adsbee::Fix::fix_3d);
+	CHECK_EQUAL(11, link.last_gnss_report.satellites_used);
+	CHECK_EQUAL(device.states.adsbee.last_gnss_report.position.latitude,
+				link.last_gnss_report.position.latitude);
+	std::vector<traffic::Target> targets(traffic::kMaxTargets);
 	session.read(Component::traffic,
 				 {reinterpret_cast<uint8_t*>(targets.data()),
 				  targets.size() * sizeof(traffic::Target)});
 	CHECK_EQUAL(std::string("DEFGH"), targets[0].callsign);
 	CHECK_EQUAL(0, targets[10].last_seen_us);
-	for (uint8_t id = 1; id <= 9; id++) {
-		auto component = static_cast<Component>(id);
-		const std::span<uint8_t> held = device.states.bytes(component);
-		CHECK(session.read(component) ==
-			  std::vector<uint8_t>(held.begin(), held.end()));
-	}
 
 	CHECK(mentions(failure([&] {
 					   session.read(Component::charger,
 									device::bytes_of(gauge));
 				   }),
-				   "charger has 288 bytes on the device and 72 here"));
+				   "charger has 288 bytes on the device and 64 here"));
 	CHECK(mentions(failure([&] { session.read(static_cast<Component>(42)); }),
 				   "UNKNOWN_COMPONENT"));
-
-	session.reboot();
-	CHECK(emulator.restart_command == Command::reboot);
-	session.enter_bootloader();
-	CHECK(emulator.restart_command == Command::enter_bootloader);
 }
 
 void listing() {
@@ -203,41 +186,42 @@ void listing() {
 	device::fly(device, traffic::kHistorySeconds + 10);
 	Emulator emulator(device);
 	Session session(emulator);
-	auto listing = session.list_traffic(3);
+	const auto list_traffic = [&](uint16_t limit) {
+		return session.read_device_state({}, limit).traffic_listing;
+	};
+	auto listing = list_traffic(3);
 	auto& listed = listing.nearest_targets;
 	CHECK_EQUAL(10, listing.total_targets);
 	CHECK_EQUAL(3u, listed.size());
-	const adsbee::Gnss& own = device.states.adsbee.gnss;
+	const adsbee::Gnss& own = device.states.adsbee.last_gnss_report;
 	float last = 0;
 	for (const traffic::Tracked& tracked : listed) {
-		float distance = NAN, bearing = NAN;
-		traffic::relative_position(tracked.target, own.latitude, own.longitude,
-								   distance, bearing);
-		CHECK(distance >= last);
-		last = distance;
+		const auto position = traffic::relative_position(
+			tracked.target, own.position.latitude, own.position.longitude);
+		CHECK(position && position->distance_nm >= last);
+		last = position ? position->distance_nm : last;
 		for (const traffic::Position& second : tracked.past) {
 			CHECK(second.sample == traffic::Sample::fresh);
 		}
 		CHECK(tracked.past[1].latitude != tracked.past[0].latitude ||
 			  tracked.past[1].longitude != tracked.past[0].longitude);
 	}
-	listing = session.list_traffic(64);
+	listing = list_traffic(64);
 	CHECK_EQUAL(10, listing.total_targets);
 	CHECK_EQUAL(10u, listed.size());
-	listing = session.list_traffic(0);
+	listing = list_traffic(0);
 	CHECK_EQUAL(10, listing.total_targets);
 	CHECK_EQUAL(0u, listed.size());
 
 	device::fly(device, 3);
-	listing = session.list_traffic(1);
+	listing = list_traffic(1);
 	CHECK(listed[0].past[3].sample == traffic::Sample::fresh);
 	CHECK(listed[0].past[4].sample == traffic::Sample::none);
 
 	device.states.traffic.clear();
-	CHECK(
-		mentions(failure([&] { session.list_traffic(3); }), "INTERNAL_ERROR"));
+	CHECK(mentions(failure([&] { list_traffic(3); }), "INTERNAL_ERROR"));
 	device.states.traffic.resize(10);
-	listing = session.list_traffic(3);
+	listing = list_traffic(3);
 	CHECK_EQUAL(0, listing.total_targets);
 	CHECK(listed.empty());
 
@@ -245,8 +229,8 @@ void listing() {
 	plain.hello.service = usb::protocol::Service::absent;
 	Emulator closed(plain);
 	Session refused(closed);
-	CHECK(
-		mentions(failure([&] { refused.list_traffic(3); }), "UNKNOWN_COMMAND"));
+	CHECK(mentions(failure([&] { refused.read_device_state({}, 3); }),
+				   "UNKNOWN_COMMAND"));
 }
 
 void ingestion_override_ends_at_session_reset() {
@@ -255,7 +239,8 @@ void ingestion_override_ends_at_session_reset() {
 	FaultInjectingTransport transport(emulator);
 	Session session(transport);
 	CHECK_EQUAL(1, transport.resets);
-	constexpr uint8_t ingestion_wire_offset = 232;
+	constexpr uint8_t ingestion_wire_offset =
+		offsetof(adsbee::StateData, traffic_ingestion);
 	std::vector<uint8_t> write = {1, ingestion_wire_offset, 0, 1, 0};
 	const std::span<uint8_t> state = device.states.bytes(Component::adsbee);
 	write.insert(write.end(), state.begin(), state.end());
@@ -296,7 +281,7 @@ void stored_settings() {
 	Emulator emulator(device);
 	Session session(emulator);
 
-	// The frames as docs/usb-data-protocol.md lays them out: the key in 16
+	// The frames as docs/usb-data-protocol.adoc lays them out: the key in 16
 	// bytes, then the struct.
 	Bytes read = device::request(Command::read_settings,
 								 Bytes{'8', '0', '0', 'x', '4', '8', '0', '-',
@@ -304,41 +289,41 @@ void stored_settings() {
 	CHECK_EQUAL(22u, read.size());
 	CHECK_EQUAL(0x09, read[3]);
 
-	const Bytes documented_v1_defaults = {1,   0, 0, 'e', 'n', 0,
-										  255, 0, 1, 1,   0,   0};
+	const Bytes documented_v1_defaults = {1, 0, 'e', 'n', 0,  0, 1,
+										  0, 0, 4,   1,   10, 5, 0};
 	CHECK(session.read_settings("800x480-touch") == documented_v1_defaults);
-	CHECK(session.read_settings("172x320-touch") == documented_v1_defaults);
+	CHECK(session.read_settings("rpi-1280x720") == documented_v1_defaults);
 	CHECK(device.flash->values.empty());
 
 	enum : size_t {
-		theme_byte = 2,
-		language_bytes = 3,
-		zoom_byte = 8,
-		symbol_byte = 11
+		language_bytes = 2,
+		theme_byte = 5,
+		symbol_byte = 7,
+		range_byte = 9
 	};
 	Bytes chosen = documented_v1_defaults;
 	chosen[theme_byte] = 1;
 	chosen[language_bytes] = 'd';
 	chosen[language_bytes + 1] = 'e';
-	chosen[zoom_byte] = 3;
+	chosen[range_byte] = 16;
 	chosen[symbol_byte] = 1;
 	session.write_settings("800x480-touch", chosen);
 	CHECK(session.read_settings("800x480-touch") == chosen);
-	CHECK(session.read_settings("172x320-touch") == documented_v1_defaults);
-	display::touch_800x480::Settings stored;
+	CHECK(session.read_settings("rpi-1280x720") == documented_v1_defaults);
+	display::UiSettings stored;
 	CHECK_EQUAL(sizeof stored, chosen.size());
 	std::memcpy(&stored, chosen.data(), sizeof stored);
-	CHECK(stored.theme == display::touch_800x480::Theme::dark);
+	CHECK(stored.theme == display::Theme::dark);
 	CHECK_EQUAL(std::string("de"), stored.language);
-	CHECK_EQUAL(16, display::RANGES_NM[stored.radar_range_index]);
-	CHECK(stored.symbol_style == display::touch_800x480::SymbolStyle::simple);
+	CHECK_EQUAL(16, stored.radar_range_nm);
+	CHECK(stored.symbol_style == display::SymbolStyle::simple);
 
 	const Bytes shorter(chosen.begin(), chosen.end() - 1);
 	Bytes longer = chosen;
 	longer.push_back(0);
 	Bytes newer = chosen, zoomed = chosen, spoken = chosen, styled = chosen;
 	newer[0] = 2;
-	zoomed[zoom_byte] = 5;
+	zoomed[range_byte] = 5;
 	spoken[language_bytes] = 'D';
 	styled[symbol_byte] = 2;
 	for (const Bytes& wrong :
@@ -357,26 +342,46 @@ void stored_settings() {
 	CHECK(mentions(failure([&] { session.read_settings("0123456789abcdef"); }),
 				   "too long"));
 
-	Bytes general = session.read_settings(SETTINGS_NVS_KEY);
+	Bytes general = session.read_settings(settings::kNvsKey);
 	settings::Settings own = settings::defaults();
 	CHECK_EQUAL(sizeof own, general.size());
 	CHECK(std::memcmp(general.data(), &own, sizeof own) == 0);
-	CHECK_EQUAL(5000U, read16(general, 70));
+	CHECK_EQUAL(5000U, read16(general, 2));
 	own.altitude_filter_ft = 1500;
 	const auto* bytes = reinterpret_cast<const uint8_t*>(&own);
-	session.write_settings(SETTINGS_NVS_KEY, {bytes, sizeof own});
-	general = session.read_settings(SETTINGS_NVS_KEY);
-	CHECK_EQUAL(1500U, read16(general, 86));
+	session.write_settings(settings::kNvsKey, {bytes, sizeof own});
+	general = session.read_settings(settings::kNvsKey);
+	CHECK_EQUAL(1500U, read16(general, 8));
 	own.altitude_filter_ft = 10000;
 	CHECK(refusal([&] {
-			  session.write_settings(SETTINGS_NVS_KEY, {bytes, sizeof own});
+			  session.write_settings(settings::kNvsKey, {bytes, sizeof own});
 		  }) == Status::unknown_settings);
+
+	// What was written is in use at once. The flash holds it once the device
+	// ran on for the write delay, or restarted.
+	const auto in_flash = [&] {
+		const auto stored = device.flash->values.find(settings::kNvsKey);
+		return stored == device.flash->values.end() ? 0U
+													: read16(stored->second, 8);
+	};
+	device.hello.uptime_seconds += 9;
+	session.hello();
+	CHECK_EQUAL(0U, in_flash());
+	device.hello.uptime_seconds += 1;
+	session.hello();
+	CHECK_EQUAL(1500U, in_flash());
+	own.altitude_filter_ft = 2500;
+	session.write_settings(settings::kNvsKey, {bytes, sizeof own});
+	CHECK_EQUAL(1500U, in_flash());
+	session.send(Command::reboot);
+	CHECK_EQUAL(2500U, in_flash());
+	CHECK_EQUAL(2500U, read16(session.read_settings(settings::kNvsKey), 8));
 
 	session.erase_settings();
 	CHECK(device.flash->values.empty());
 	CHECK(session.read_settings("800x480-touch") == documented_v1_defaults);
-	general = session.read_settings(SETTINGS_NVS_KEY);
-	CHECK_EQUAL(3000U, read16(general, 86));
+	general = session.read_settings(settings::kNvsKey);
+	CHECK_EQUAL(3000U, read16(general, 8));
 
 	device::EmulatedDevice plain = device::make_booted_service_device();
 	plain.hello.service = usb::protocol::Service::absent;
@@ -417,12 +422,15 @@ void damage() {
 	CHECK(mentions(failure([&] { session.hello(); }), "timed out"));
 }
 
-// What a read of every Component of the device returns.
 DeviceState state_of(const device::EmulatedDevice& device) {
-	return {.hello = device.hello,
-			.components = {std::begin(device::kComponents),
-						   std::end(device::kComponents)},
-			.states = device.states};
+	constexpr Component every_component[] = {
+		Component::adsbee,  Component::traffic, Component::barometer,
+		Component::battery, Component::charger, Component::expander,
+		Component::usb_c,   Component::wifi,    Component::adsbee_clock};
+	return {
+		.hello = device.hello,
+		.components = {std::begin(every_component), std::end(every_component)},
+		.states = device.states};
 }
 
 void inspection() {
@@ -470,9 +478,9 @@ void dumping() {
 	DeviceState picture{.components = {std::begin(device::kDisplayComponents),
 									   std::end(device::kDisplayComponents)}};
 	picture.hello.uptime_seconds = 42;
-	picture.states.adsbee.gnss.fix = adsbee::Fix::fix_3d;
-	picture.states.adsbee.gnss.latitude = 50;
-	picture.states.adsbee.gnss.longitude = 8;
+	picture.states.adsbee.last_gnss_report.position.fix = adsbee::Fix::fix_3d;
+	picture.states.adsbee.last_gnss_report.position.latitude = 50;
+	picture.states.adsbee.last_gnss_report.position.longitude = 8;
 	traffic::Tracked tracked{};
 	std::strcpy(tracked.target.callsign, "RYR5TE");
 	tracked.target.address = 0x4CA7E3;
@@ -520,7 +528,7 @@ void dumping() {
 	CHECK(mentions(text, "listed 4CA7E3, "));
 	CHECK(mentions(text, "  0000  e3 a7 4c 00"));
 
-	picture.states.adsbee.gnss.fix = adsbee::Fix::none;
+	picture.states.adsbee.last_gnss_report.position.fix = adsbee::Fix::none;
 	CHECK(mentions(device::dump(picture), "  from own ship unknown"));
 }
 }

@@ -35,7 +35,7 @@ void wire_layout() {
 					 .psram_free = 2300,
 					 .psram_minimum = 2100,
 					 .psram_total = 2500,
-					 .health = 0x4102,
+					 .health = 0x00014102,
 					 .mode = 1,
 					 .cpu_core0 = 17,
 					 .cpu_core1 = 63,
@@ -55,7 +55,7 @@ void wire_layout() {
 	CHECK_EQUAL(2300u, hello.psram_free);
 	CHECK_EQUAL(2100u, hello.psram_minimum);
 	CHECK_EQUAL(2500u, hello.psram_total);
-	CHECK_EQUAL(0x4102, hello.health);
+	CHECK_EQUAL(0x00014102u, hello.health);
 	CHECK_EQUAL(1, hello.mode);
 	CHECK_EQUAL(17, hello.cpu_core0);
 	CHECK_EQUAL(63, hello.cpu_core1);
@@ -65,21 +65,23 @@ void wire_layout() {
 	CHECK_EQUAL(std::string("Board"), hello.board);
 	CHECK_EQUAL(std::string("Chip"), hello.chip);
 
-	transport.response.resize(kStatusSize + 240);
+	transport.response.resize(kStatusSize + 256);
 	const auto payload = std::span(transport.response).subspan(kStatusSize);
 	// V1 GNSS starts at byte 56. Coordinates are little-endian binary32.
-	const uint8_t gnss[] = {2, 1, 11, 0, 0, 0, 0x41, 0x42, 0, 0, 0x38, 0xc1};
-	std::ranges::copy(gnss, payload.begin() + 56);
-	payload[232] = 1;
+	const uint8_t position[] = {2, 0, 0, 0, 0, 0, 0x41, 0x42, 0, 0, 0x38, 0xc1};
+	std::ranges::copy(position, payload.begin() + 56);
+	payload[56 + 32] = 1;
+	payload[56 + 33] = 11;
+	payload[248] = 1;
 	encode_response(Command::read, usb::protocol::Status::ok,
 					transport.response, payload.size());
 	adsbee::StateData state;
 	session.read(device::Component::adsbee, device::bytes_of(state));
-	CHECK(state.gnss.fix == adsbee::Fix::fix_3d);
-	CHECK(state.gnss.quality == adsbee::FixQuality::gps);
-	CHECK_EQUAL(11, state.gnss.satellites_used);
-	CHECK_EQUAL(48.25f, state.gnss.latitude);
-	CHECK_EQUAL(-11.5f, state.gnss.longitude);
+	CHECK(state.last_gnss_report.position.fix == adsbee::Fix::fix_3d);
+	CHECK(state.last_gnss_report.quality == adsbee::FixQuality::gps);
+	CHECK_EQUAL(11, state.last_gnss_report.satellites_used);
+	CHECK_EQUAL(48.25f, state.last_gnss_report.position.latitude);
+	CHECK_EQUAL(-11.5f, state.last_gnss_report.position.longitude);
 	CHECK(state.traffic_ingestion == adsbee::Ingestion::ignore);
 	CHECK(state.gnss_ingestion == adsbee::Ingestion::read);
 }

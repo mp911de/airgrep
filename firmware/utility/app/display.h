@@ -26,6 +26,11 @@ typedef struct {
 	bool (*muted)(void);
 	// What the display made of the last picture. Valid until the next call.
 	const char* (*explained)(void);
+	// Reads the time zone table of the device, tzdata.bin, from this file.
+	void (*load_zones)(const char* path);
+	// Waits until the conflict engine has answered all the display asked it,
+	// at most this long. False when it has not.
+	bool (*wait_for_conflicts)(uint32_t timeout_ms);
 } airgrep_display_api;
 
 // Returns a table for the lifetime of the loaded library, or NULL for an

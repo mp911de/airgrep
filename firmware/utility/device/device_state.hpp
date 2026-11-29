@@ -7,20 +7,14 @@
 #include "session.hpp"
 
 namespace device {
-inline constexpr Component kComponents[] = {
-	Component::adsbee,  Component::traffic, Component::barometer,
-	Component::battery, Component::charger, Component::expander,
-	Component::usb_c,   Component::wifi,    Component::adsbee_clock};
-// The Components a display shows.
 inline constexpr Component kDisplayComponents[] = {
 	Component::adsbee,  Component::barometer, Component::battery,
 	Component::charger, Component::expander,  Component::wifi};
 
-// The State of every Component of one device.
 struct States {
 	adsbee::StateData adsbee;
 	std::vector<traffic::Target> traffic =
-		std::vector<traffic::Target>(usb::layout::kTargets);
+		std::vector<traffic::Target>(traffic::kMaxTargets);
 	barometer::StateData barometer;
 	battery::StateData battery;
 	charger::StateData charger;

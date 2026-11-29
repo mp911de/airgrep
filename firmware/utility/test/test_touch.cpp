@@ -1,10 +1,14 @@
 #include <chrono>
 #include <cstdio>
+#include <cstring>
 #include <string>
 #include <thread>
 #include <vector>
 
-#include "app/airgrep.h"
+#include "app/connection.hpp"
+#include "check.hpp"
+#include "device/fixtures.hpp"
+#include "display/display.hpp"
 #include "gestures.hpp"
 #include "lvgl.h"
 #include "src/lvgl_private.h"
@@ -16,41 +20,129 @@
 
 namespace {
 using namespace std::chrono_literals;
-using gestures::Gesture;
+using gestures::Touch;
 
-constexpr char kSerial[] = "a1b2c3d4e5f6";
 constexpr uint32_t kStepMs = 10, kSettleMs = 2500;
-// Longer than the 30 s after which every page returns to Home.
-constexpr uint32_t kHomeAgainMs = 35000;
 
-struct Page {
-	const char* name;
-	std::vector<const char*> gestures;
+// Where a finger goes: the object the names lead to from the screen inward,
+// or the child of it that takes a finger and lies nearest to a corner.
+struct Finger {
+	std::vector<const char*> names;
+	enum Child : uint8_t {
+		itself,
+		upper_left,
+		lower_left,
+		lower_right
+	} child = itself;
+	enum Move : uint8_t {
+		tap,
+		swipe_left,
+		swipe_right,
+		drag_to_end
+	} move = tap;
 };
 
-// The pages of the variant and the way to each from Home, as
-// tools/check-behaviour.py reaches them.
+// What the fingers of a page have to leave on the display and on the device.
+// open: the page that lies on the stage, none on Home. A text: a label of
+// that text inside the object of that name on the open page. at_end: the
+// sheet of the open page rests on its end. stored: what the device stores as
+// the settings of the display.
+struct Page {
+	const char* name;
+	std::vector<Finger> fingers;
+	const char* open = nullptr;
+	const char* inside = nullptr;
+	const char* text = nullptr;
+	bool at_end = false;
+	bool (*stored)(const display::UiSettings&) = nullptr;
+};
+
+constexpr const char* kPages[] = {
+	"page_system",    "page_wifi",  "page_licenses",
+	"page_license",   "page_icao",  "page_callsign",
+	"page_time_zone", "page_zones", "page_altitude"};
+
+// The pages of the variant and the way to each from Home. Together the ways
+// touch a target at each corner of the stage and a row of a list.
 std::vector<Page> pages() {
-	if (std::string_view(AIRGREP_DISPLAY) != "800x480-touch") {
-		return {{"home", {}}};
-	}
-	constexpr const char* left = "tap:100,32";
-	constexpr const char* to_end = "drag:200,460,200,70";
-	// System keeps where it was scrolled to, so its rows come before its end.
+	const Finger left{{"header", "touch_left"}};
+	const Finger first_row{{"traffic"}, Finger::upper_left};
+	const Finger sheet{{"page_system", "sheet"}};
+	const Finger callsign_row{{"page_system", "callsign"}};
+	const Finger time_zone_row{{"page_system", "time_zone"}};
+	const Finger licenses_row{{"page_system", "licenses"}};
+	const Finger keys{{"page_callsign", "keys"}};
+	const auto to_end = [](Finger finger) {
+		finger.move = Finger::drag_to_end;
+		return finger;
+	};
+	const auto swiped = [](Finger finger, Finger::Move move) {
+		finger.move = move;
+		return finger;
+	};
+	const auto child = [](Finger finger, Finger::Child child) {
+		finger.child = child;
+		return finger;
+	};
+	const Finger key_lower_left = child(keys, Finger::lower_left);
+	const Finger save_lower_right = child(keys, Finger::lower_right);
 	return {
 		{"home", {}},
-		{"home, row swiped left", {"drag:700,128,540,128"}},
-		{"home, row swiped right", {"drag:500,128,660,128"}},
-		{"wifi and battery", {"tap:700,32"}},
-		{"system", {left}},
-		{"altitude", {left, "tap:600,192"}},
-		{"callsign", {left, "tap:600,291"}},
-		{"icao address", {left, "tap:600,354"}},
-		{"time zone", {left, "tap:200,256"}},
-		{"time zone, region", {left, "tap:200,256", "tap:200,352"}},
-		{"system, at its end", {left, to_end}},
-		{"licenses", {left, to_end, "tap:200,448"}},
-		{"license", {left, to_end, "tap:200,448", "tap:200,192"}},
+		{"home, row swiped left", {swiped(first_row, Finger::swipe_left)}},
+		{"home, row swiped right", {swiped(first_row, Finger::swipe_right)}},
+		{"wifi and battery, upper right",
+		 {{{"header", "touch_right"}}},
+		 "page_wifi"},
+		{"system, upper left", {left}, "page_system"},
+		{"altitude",
+		 {left, {{"page_system", "altitude_filter"}}},
+		 "page_altitude"},
+		{"callsign", {left, callsign_row}, "page_callsign"},
+		{"callsign, the key at the lower left",
+		 {left, callsign_row, key_lower_left},
+		 "page_callsign",
+		 "field",
+		 "Z"},
+		{"callsign, Save at the lower right",
+		 {left, callsign_row, key_lower_left, save_lower_right},
+		 "page_system",
+		 "callsign",
+		 "Z"},
+		{"icao address",
+		 {left, {{"page_system", "icao_address"}}},
+		 "page_icao"},
+		{"time zone", {left, time_zone_row}, "page_time_zone"},
+		{"time zone, region",
+		 {left,
+		  time_zone_row,
+		  {{"page_time_zone", "region_list", "rows"}, Finger::upper_left}},
+		 "page_zones"},
+		{"system, at its end",
+		 {left, to_end(sheet)},
+		 "page_system",
+		 nullptr,
+		 nullptr,
+		 true},
+		{"licenses", {left, to_end(sheet), licenses_row}, "page_licenses"},
+		{"license, a row of the list",
+		 {left,
+		  to_end(sheet),
+		  licenses_row,
+		  {{"page_licenses", "license_list", "rows"}, Finger::upper_left}},
+		 "page_license"},
+		{"theme Dark, then symbols Simple",
+		 {left,
+		  {{"page_system", "dark"}},
+		  to_end(sheet),
+		  {{"page_system", "simple"}}},
+		 "page_system",
+		 nullptr,
+		 nullptr,
+		 true,
+		 [](const display::UiSettings& stored) {
+			 return stored.symbol_style == display::SymbolStyle::simple &&
+					stored.theme == display::Theme::dark;
+		 }},
 	};
 }
 
@@ -86,6 +178,92 @@ bool shown(lv_obj_t* object) {
 		lv_display_get_horizontal_resolution(lv_display_get_default()) - 1,
 		lv_display_get_vertical_resolution(lv_display_get_default()) - 1};
 	return lv_obj_is_visible(object) && lv_area_intersect(&area, &area, &panel);
+}
+
+lv_obj_t* object_of(const Finger& finger) {
+	lv_obj_t* object = lv_screen_active();
+	for (const char* name : finger.names) {
+		object = object ? lv_obj_find_by_name(object, name) : nullptr;
+	}
+	if (!object || finger.child == Finger::itself) {
+		return object;
+	}
+	lv_obj_t* nearest = nullptr;
+	lv_area_t nearest_area{};
+	for (uint32_t i = 0; i < lv_obj_get_child_count(object); i++) {
+		lv_obj_t* child = lv_obj_get_child(object, static_cast<int32_t>(i));
+		if (!shown(child) || !lv_obj_is_clickable(child)) {
+			continue;
+		}
+		lv_area_t area;
+		lv_obj_get_coords(child, &area);
+		const bool lower = area.y1 > nearest_area.y1,
+				   level = area.y1 == nearest_area.y1;
+		const bool nearer = finger.child == Finger::upper_left
+								? area.y1 < nearest_area.y1 ||
+									  (level && area.x1 < nearest_area.x1)
+							: finger.child == Finger::lower_left
+								? lower || (level && area.x1 < nearest_area.x1)
+								: lower || (level && area.x2 > nearest_area.x2);
+		if (!nearest || nearer) {
+			nearest = child;
+			nearest_area = area;
+		}
+	}
+	return nearest;
+}
+
+Touch touch_of(Finger::Move move, lv_obj_t* object) {
+	lv_area_t area;
+	lv_obj_get_coords(object, &area);
+	const int32_t width = lv_area_get_width(&area),
+				  height = lv_area_get_height(&area);
+	const int32_t center_x = area.x1 + width / 2,
+				  center_y = area.y1 + height / 2;
+	const int32_t left = area.x1 + width / 4, right = area.x2 - width / 4;
+	switch (move) {
+		case Finger::tap:
+			break;
+		case Finger::swipe_left:
+			return {Touch::drag, right, center_y, left, center_y};
+		case Finger::swipe_right:
+			return {Touch::drag, left, center_y, right, center_y};
+		case Finger::drag_to_end:
+			return {Touch::drag, left, area.y2 - height / 8, left,
+					area.y1 + height / 8};
+	}
+	return {Touch::tap, center_x, center_y, center_x, center_y};
+}
+
+lv_obj_t* open_page() {
+	for (const char* name : kPages) {
+		lv_obj_t* page = lv_obj_find_by_name(lv_screen_active(), name);
+		if (page && shown(page)) {
+			return page;
+		}
+	}
+	return nullptr;
+}
+
+template <typename Pass>
+bool stores(airgrep_connection& device, Pass pass,
+			bool (*expected)(const display::UiSettings&)) {
+	bool asked = false;
+	return check::eventually([&] {
+		pass(0);
+		if (!asked) {
+			device.connection.read_settings(display::kSettingsKey);
+			asked = true;
+		}
+		const auto bytes = device.connection.settings_read();
+		display::UiSettings stored;
+		if (!bytes || bytes->size() != sizeof stored) {
+			return false;
+		}
+		asked = false;
+		std::memcpy(&stored, bytes->data(), sizeof stored);
+		return expected(stored);
+	});
 }
 
 // The target a touch on the object is taken from, or none: the object
@@ -136,6 +314,51 @@ void audit(const char* page, lv_obj_t* object, Audit& found) {
 	}
 }
 
+bool has_text(lv_obj_t* object, const char* text) {
+	if (lv_obj_check_type(object, &lv_label_class) &&
+		std::string_view(lv_label_get_text(object)) == text) {
+		return true;
+	}
+	for (uint32_t i = 0; i < lv_obj_get_child_count(object); i++) {
+		if (has_text(lv_obj_get_child(object, static_cast<int32_t>(i)), text)) {
+			return true;
+		}
+	}
+	return false;
+}
+
+// What the gestures of the page did not leave on the display, counted. A
+// touch zone that is not where the finger went leaves another page open,
+// another key typed or the sheet short of its end.
+int arrived(const Page& page) {
+	int findings = 0;
+	lv_obj_t* open = nullptr;
+	for (const char* name : kPages) {
+		lv_obj_t* found = lv_obj_find_by_name(lv_screen_active(), name);
+		const bool wanted = page.open && std::string_view(page.open) == name;
+		open = wanted ? found : open;
+		if (found && wanted != shown(found) && (wanted || !page.open)) {
+			std::printf("%s: %s is %s\n", page.name, name,
+						wanted ? "not open" : "open");
+			findings++;
+		}
+	}
+	if (page.text && open) {
+		lv_obj_t* inside = lv_obj_find_by_name(open, page.inside);
+		if (!inside || !has_text(inside, page.text)) {
+			std::printf("%s: %s does not show %s\n", page.name, page.inside,
+						page.text);
+			findings++;
+		}
+	}
+	if (page.at_end && open &&
+		lv_obj_get_scroll_bottom(lv_obj_find_by_name(open, "sheet")) > 0) {
+		std::printf("%s: the sheet is not at its end\n", page.name);
+		findings++;
+	}
+	return findings;
+}
+
 // The audit has to find an object that takes a touch: a plain object is
 // clickable and passes nothing on.
 bool finds_a_planted_thief() {
@@ -153,12 +376,14 @@ bool finds_a_planted_thief() {
 int main() {
 	const airgrep_display_api* display = airgrep_display_get_api(
 		AIRGREP_DISPLAY_ABI, sizeof(airgrep_display_api));
-	// A manual zone, so the Time zone row takes its tap.
+	display->load_zones(AIRGREP_TIME_ZONE_TABLE);
+	// A manual zone, so the Time zone row takes its tap. A light sensor, so
+	// System has its brightness rows.
 	airgrep_connection* connection =
-		airgrep_connect_fixture("advisory zone=Europe/Berlin");
+		airgrep_connect_fixture("advisory zone=Europe/Berlin light-sensor");
 	airgrep_watch(connection, 20);
 	const auto pass = [&](uint32_t display_ms) {
-		display->follow(connection, kSerial);
+		display->follow(connection, device::fixtures::kSerial);
 		display->step(display_ms);
 	};
 	airgrep_status status{};
@@ -177,29 +402,51 @@ int main() {
 		std::printf("The audit misses an object that takes a touch\n");
 		findings++;
 	}
-	for (const Page& page : pages()) {
-		for (uint32_t at = 0; !findings && at < kHomeAgainMs; at += 100) {
-			pass(100);
-		}
-		for (const char* text : page.gestures) {
-			Gesture gesture;
-			if (!gestures::parse(text, gesture)) {
-				std::printf("%s: %s is no gesture\n", page.name, text);
-				findings++;
-			}
-			for (uint32_t at = 0; at < gestures::kGestureMs; at += kStepMs) {
-				gestures::touch(*display, gesture, at);
-				pass(kStepMs);
-			}
-		}
+	const auto settle = [&] {
 		for (uint32_t at = 0; at < kSettleMs; at += kStepMs) {
 			pass(kStepMs);
+		}
+	};
+	const auto touch = [&](Finger::Move move, lv_obj_t* object) {
+		const Touch gesture = touch_of(move, object);
+		for (uint32_t at = 0; at < gestures::kGestureMs; at += kStepMs) {
+			gestures::touch(*display, gesture, at);
+			pass(kStepMs);
+		}
+	};
+	for (const Page& page : pages()) {
+		if (open_page()) {
+			touch(Finger::tap, object_of(Finger{{"header", "touch_left"}}));
+			settle();
+		}
+		for (const Finger& finger : page.fingers) {
+			lv_obj_t* object = object_of(finger);
+			if (!object || !shown(object)) {
+				std::printf("%s: %s is not on the display\n", page.name,
+							finger.names.back());
+				findings++;
+				break;
+			}
+			if (finger.move != Finger::drag_to_end) {
+				touch(finger.move, object);
+			}
+			for (int drags = 0;
+				 finger.move == Finger::drag_to_end &&
+				 lv_obj_get_scroll_bottom(object) > 0 && drags < 4;
+				 drags++) {
+				touch(finger.move, object);
+			}
+		}
+		settle();
+		if (page.stored && !stores(*connection, pass, page.stored)) {
+			std::printf("%s: the device does not store it\n", page.name);
+			findings++;
 		}
 		Audit found;
 		audit(page.name, lv_screen_active(), found);
 		audit(page.name, lv_layer_top(), found);
 		std::printf("%s: %d targets\n", page.name, found.targets);
-		findings += found.findings;
+		findings += found.findings + arrived(page);
 	}
 	airgrep_watch(connection, 0);
 	airgrep_disconnect(connection);

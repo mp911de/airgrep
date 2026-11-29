@@ -86,10 +86,9 @@ class Report {
 			 length == Size ? Severity::invalid : Severity::advisory);
 	}
 
-	template <size_t WireBytes, typename Flags>
+	template <typename Flags>
 	void flag_bytes(const char* name, const Flags& value) {
-		static_assert(sizeof(Flags) == WireBytes &&
-					  std::has_unique_object_representations_v<Flags>);
+		static_assert(std::has_unique_object_representations_v<Flags>);
 		flags(name, bytes_of(value));
 	}
 
@@ -182,7 +181,7 @@ class Report {
 
 template <typename State>
 void driver(Report& report, const State& state, Status status) {
-	report.choice("status", status, 3);
+	report.choice("status", status, status_count);
 	report.time(FIELD(updated_us));
 	report.time(FIELD(error_us));
 	report.shown(FIELD(last_error));
@@ -213,22 +212,23 @@ void inspect(Report& report, const Hello& state) {
 			report.number(name, load, 0, 100);
 		}
 	}
-	report.choice(FIELD(service), 3);
-	report.number(FIELD(reserved), 0, 0);
+	report.choice(FIELD(service), usb::protocol::service_count);
+	report.number("reserved", std::ranges::max(state.reserved), 0, 0);
 	report.text(FIELD(firmware_description));
 	report.text(FIELD(board));
 	report.text(FIELD(chip));
 }
 
 void inspect(Report& report, const adsbee::Gnss& state) {
-	report.choice(FIELD(fix), static_cast<int>(adsbee::Fix::fix_3d) + 1);
+	report.choice(FIELD(position.fix),
+				  static_cast<int>(adsbee::Fix::fix_3d) + 1);
 	report.number(FIELD(quality), -1, 8);
 	report.number("satellites", state.satellites_used, -1, 127);
-	report.real(FIELD(latitude), -90, 90);
-	report.real(FIELD(longitude), -180, 180);
-	report.number(FIELD(altitude_ft), -2000, 100000);
-	report.real(FIELD(speed_kt), 0, 2000);
-	report.real(FIELD(track_deg), 0, 360);
+	report.real(FIELD(position.latitude), -90, 90);
+	report.real(FIELD(position.longitude), -180, 180);
+	report.number(FIELD(position.altitude_ft), -2000, 100000);
+	report.real(FIELD(position.speed_kt), 0, 2000);
+	report.real(FIELD(position.track_deg), 0, 360);
 	report.real(FIELD(hdop), -1, 100);
 	report.flags(FIELD(utc_known));
 	report.number(FIELD(utc_hour), 0, 23);
@@ -278,10 +278,10 @@ void inspect(Report& report, const adsbee::StateData& state) {
 	report.shown(FIELD(framing_errors));
 	report.shown(FIELD(overruns));
 	report.time("gnss_us", state.last_gnss_report_us);
-	report.choice(FIELD(traffic_ingestion), 2);
-	report.choice(FIELD(gnss_ingestion), 2);
+	report.choice(FIELD(traffic_ingestion), adsbee::ingestion_count);
+	report.choice(FIELD(gnss_ingestion), adsbee::ingestion_count);
 	report.begin("adsbee.gnss");
-	inspect(report, state.gnss);
+	inspect(report, state.last_gnss_report);
 }
 
 void inspect(Report& report, const traffic::Target& state, size_t slot,
@@ -292,12 +292,11 @@ void inspect(Report& report, const traffic::Target& state, size_t slot,
 	report.time("seen_us", state.last_seen_us);
 	report.text(FIELD(callsign));
 	report.squawk(FIELD(squawk));
-	static_assert(offsetof(traffic::Target, gnss_rate_valid) -
-					  offsetof(traffic::Target, airborne) ==
-				  7);
 	report.flags(
 		"airborne and valid flags",
-		bytes_of(state).subspan(offsetof(traffic::Target, airborne), 8));
+		bytes_of(state).subspan(offsetof(traffic::Target, airborne),
+								offsetof(traffic::Target, gnss_rate_valid) + 1 -
+									offsetof(traffic::Target, airborne)));
 	report.real(FIELD(latitude), -90, 90);
 	report.real(FIELD(longitude), -180, 180);
 	report.number(FIELD(baro_alt_ft), -5000, 150000);
@@ -315,7 +314,8 @@ void inspect(Report& report, const traffic::Target& state, size_t slot,
 	report.number("adsb_version", state.mode_s_adsb_version, 0, 7);
 	report.shown("squitter_fps", state.mode_s_squitter_fps);
 	report.shown("es_fps", state.mode_s_es_fps);
-	report.choice("id_type", state.flarm_id_type, 2);
+	report.choice("id_type", state.flarm_id_type,
+				  traffic::flarm_address_type_count);
 	report.flags("stealth", state.flarm_stealth);
 	report.flags("no_track", state.flarm_no_track);
 	report.number("aircraft_type", state.flarm_aircraft_type, 0, 31);
@@ -347,7 +347,7 @@ void inspect(Report& report, const barometer::StateData& state) {
 	report.shown(FIELD(raw_fifo));
 	report.shown(FIELD(raw_osr_eff));
 	report.raw(FIELD(data));
-	report.flag_bytes<3>(FIELD(nvm));
+	report.flag_bytes(FIELD(nvm));
 	report.number(FIELD(odr.mode), 0, 3);
 	report.number(FIELD(odr.rate), 0, 31);
 	report.flags(FIELD(odr.deep_disabled));
@@ -380,8 +380,7 @@ void inspect(Report& report, const battery::StateData& state) {
 	report.real(FIELD(soc), 0, 256);
 	report.real(FIELD(rate), -1000, 1000);
 	report.flags(FIELD(low));
-	report.shown(FIELD(version));
-	report.flag_bytes<6>(FIELD(alerts));
+	report.flag_bytes(FIELD(alerts));
 	const auto hours = state.charge_duration_hours;
 	report.number("charge_duration_hours.valid", hours.valid, 0, 1,
 				  Severity::invalid);
@@ -396,7 +395,7 @@ void inspect(Report& report, const charger::StateData& state) {
 	report.raw("raw", state.readings.raw);
 	report.shown("identity.part", state.readings.identity.part);
 	report.shown("identity.revision", state.readings.identity.revision);
-	report.flag_bytes<7>("status0", state.readings.status0);
+	report.flag_bytes("status0", state.readings.status0);
 	report.number("status1.charge", state.readings.status1.charge, 0, 7);
 	report.number("status1.vbus", state.readings.status1.vbus, 0, 15);
 	report.flags("status1.detection_done",
@@ -405,18 +404,18 @@ void inspect(Report& report, const charger::StateData& state) {
 	report.flags("status2 flags",
 				 bytes_of(state.readings.status2)
 					 .subspan(offsetof(charger::Status2, thermal), 3));
-	report.flag_bytes<7>("status3", state.readings.status3);
-	report.flag_bytes<5>("status4", state.readings.status4);
-	report.flag_bytes<8>("fault0", state.readings.fault0);
-	report.flag_bytes<8>("fault_flag0", state.readings.fault_flag0);
-	report.flag_bytes<5>("fault1", state.readings.fault1);
-	report.flag_bytes<5>("fault_flag1", state.readings.fault_flag1);
-	report.flag_bytes<8>("flag0", state.readings.flag0);
-	report.flag_bytes<2>("control0", state.readings.control0);
+	report.flag_bytes("status3", state.readings.status3);
+	report.flag_bytes("status4", state.readings.status4);
+	report.flag_bytes("fault0", state.readings.fault0);
+	report.flag_bytes("fault_flag0", state.readings.fault_flag0);
+	report.flag_bytes("fault1", state.readings.fault1);
+	report.flag_bytes("fault_flag1", state.readings.fault_flag1);
+	report.flag_bytes("flag0", state.readings.flag0);
+	report.flag_bytes("control0", state.readings.control0);
 	report.number("control1.watchdog_ms", state.readings.control1.watchdog_ms,
 				  0, 160000);
 	report.flags("control1.reset", state.readings.control1.reset);
-	report.flag_bytes<3>("control5", state.readings.control5);
+	report.flag_bytes("control5", state.readings.control5);
 	report.flags("adc_control.enabled", state.readings.adc_control.enabled);
 	report.flags("adc_control.continuous",
 				 state.readings.adc_control.continuous);
@@ -431,23 +430,23 @@ void inspect(Report& report, const charger::StateData& state) {
 	report.number("vbus_mv", state.readings.vbus_mv, 0, 30000);
 	report.number("vbat_mv", state.readings.vbat_mv, 0, 20000);
 	report.number("vsys_mv", state.readings.vsys_mv, 0, 24000);
-	report.choice(FIELD(battery_detected), 4);
+	report.choice(FIELD(battery_detected), battery_detected_count);
 	report.number(FIELD(battery_detection_vbat_mv), 0, 20000);
 	report.flags(FIELD(battery_detection_vbat_valid));
 	report.real(FIELD(ts_percent), 0, 100);
 	report.real(FIELD(die_c), -60, 200);
 	report.time(FIELD(adc_ready_us));
 	report.flags(FIELD(adc_valid));
-	report.choice(FIELD(target.mode), 2);
+	report.choice(FIELD(target.mode), charger::control_mode_count);
 	report.flags("target.decided", state.target.target_available);
-	report.choice(FIELD(target.supply), 4);
+	report.choice(FIELD(target.supply), charger::supply_count);
 	report.number("target.vbus_type", state.target.detected_vbus_type, 0, 15);
 	report.time("target.waiting_us", state.target.vbus_elapsed_us);
 	report.number(FIELD(target.input_ma), 0, 3300);
 	report.flags(FIELD(target.hardware_limit));
 	report.number(FIELD(target.charge_ma), 0, 5000);
 	report.flags(FIELD(target.charge_enabled));
-	report.choice(FIELD(target.stop), 6);
+	report.choice(FIELD(target.stop), charger::charge_stop_count);
 	report.number(FIELD(target.thermal_limit_c), 0, 120);
 }
 
@@ -458,10 +457,10 @@ void inspect(Report& report, const expander::StateData& state) {
 	report.shown(FIELD(raw_output));
 	report.shown(FIELD(raw_polarity));
 	report.shown(FIELD(raw_configuration));
-	report.flag_bytes<11>(FIELD(input));
-	report.flag_bytes<8>(FIELD(output));
-	report.flag_bytes<8>(FIELD(polarity));
-	report.flag_bytes<8>(FIELD(configuration));
+	report.flag_bytes(FIELD(input));
+	report.flag_bytes(FIELD(output));
+	report.flag_bytes(FIELD(polarity));
+	report.flag_bytes(FIELD(configuration));
 }
 
 void inspect(Report& report, const fusb::StateData& state) {
@@ -479,7 +478,7 @@ void inspect(Report& report, const fusb::StateData& state) {
 	report.number(FIELD(port.orientation), 0, 3);
 	report.number(FIELD(port.advertised_ma), 0, 3000);
 	report.flags(FIELD(port.default_current));
-	report.choice(FIELD(role), 9);
+	report.choice(FIELD(role), fusb::role_count);
 	report.flags(FIELD(control.enabled));
 	report.number(FIELD(control.debounce_ms), 0, 1000);
 	report.number(FIELD(cc_limit_ma), 0, 3000);
@@ -488,7 +487,7 @@ void inspect(Report& report, const fusb::StateData& state) {
 
 void inspect(Report& report, const wifi::StateData& state) {
 	report.begin("wifi");
-	report.choice(FIELD(status), 3);
+	report.choice(FIELD(status), status_count);
 	report.flags("switch_known", state.slider_sampled);
 	report.flags("wanted", state.slider_enabled);
 	report.flags(FIELD(reported_known));
@@ -541,12 +540,6 @@ static void inspect(Report& report, const TrafficListing& listing) {
 		inspect(report, listing.nearest_targets[i].target, i, "listed");
 		report.past("past", listing.nearest_targets[i].past);
 	}
-}
-
-Inspection inspect(const TrafficListing& listing) {
-	Report report(INT64_MAX);
-	inspect(report, listing);
-	return std::move(report.result);
 }
 
 static void inspect(Report& report, const States& states, Component component) {

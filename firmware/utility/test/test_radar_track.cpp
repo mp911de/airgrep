@@ -7,11 +7,20 @@
 #include <vector>
 
 #include "check.hpp"
-#include "navigation/units.h"
+#include "earth/units.hpp"
+#include "radar_scene.hpp"
 #include "widgets/radar/radar_track.h"
 
+// Lengths are in points, as the design counts. The dots begin at the nose of
+// the symbol, 16 points from its middle, and keep 20 points clear of it. They
+// are 12, 6 or 3 points apart before one is left out. A tail is at most 72
+// points long.
+
 namespace {
-constexpr float outer_ring_radius_px = 176;
+using scene::length_px;
+using scene::px;
+
+constexpr float outer_ring_radius_px = scene::kOuterPx;
 
 float distance(radar_point_t from, radar_point_t to) {
 	return std::hypot(to.x - from.x, to.y - from.y);
@@ -51,7 +60,7 @@ void dot_places() {
 		const float step = speed / 3600 * dot_interval_s *
 						   outer_ring_radius_px / static_cast<float>(range);
 		for (size_t i = 0; i < drawn.size(); i++) {
-			CHECK(near(RADAR_TRACK_NOSE + step * (1 + i * every), drawn[i].x));
+			CHECK(near(px(16) + step * (1 + i * every), drawn[i].x));
 			CHECK(near(0, drawn[i].y));
 		}
 	}
@@ -62,10 +71,9 @@ void dot_places() {
 					eastbound_dots(speed, range, turn);
 				CHECK(!drawn.empty());
 				for (size_t i = 0; i < drawn.size(); i++) {
-					CHECK(distance({0, 0}, drawn[i]) >=
-						  RADAR_TRACK_CLEAR - 0.05f);
-					CHECK(i == 0 || distance(drawn[i - 1], drawn[i]) >=
-										RADAR_DOT_STEP_SOME);
+					CHECK(distance({0, 0}, drawn[i]) >= px(20) - 0.05f);
+					CHECK(i == 0 ||
+						  distance(drawn[i - 1], drawn[i]) >= length_px(6));
 				}
 			}
 		}
@@ -76,29 +84,30 @@ void fixed_dot() {
 	for (const int range : {4, 16, 32}) {
 		std::vector<radar_point_t> slow_straight = eastbound_dots(5, range);
 		CHECK_EQUAL(1u, slow_straight.size());
-		CHECK(near(RADAR_TRACK_CLEAR, slow_straight[0].x));
+		CHECK(near(px(20), slow_straight[0].x));
 		CHECK(near(0, slow_straight[0].y));
 	}
 	std::vector<radar_point_t> tight_turn = eastbound_dots(100, 8, 6);
 	CHECK_EQUAL(1u, tight_turn.size());
-	CHECK(near(RADAR_TRACK_CLEAR, tight_turn[0].x));
+	CHECK(near(px(20), tight_turn[0].x));
 	CHECK(near(0, tight_turn[0].y));
 	// In a wide turn the dots lie on the arc, to the side the target turns
 	// to. East and a turn to the right lead south, down.
 	radar_point_t wide[RADAR_DOT_COUNT];
-	CHECK_EQUAL(2u, radar_track_dots(0.5f, 90, 1, wide));
-	CHECK(near(RADAR_TRACK_CLEAR, distance({0, 0}, wide[0])));
-	CHECK(wide[0].x > 0 && wide[0].y > 1 && wide[1].y > wide[0].y);
-	CHECK_EQUAL(2u, radar_track_dots(0.5f, 90, -1, wide));
-	CHECK(near(RADAR_TRACK_CLEAR, distance({0, 0}, wide[0])));
-	CHECK(wide[0].x > 0 && wide[0].y < -1 && wide[1].y < wide[0].y);
+	const float half_a_point_per_s = length_px(0.5f);
+	CHECK_EQUAL(2u, radar_track_dots(half_a_point_per_s, 90, 1, wide));
+	CHECK(near(px(20), distance({0, 0}, wide[0])));
+	CHECK(wide[0].x > 0 && wide[0].y > length_px(1) && wide[1].y > wide[0].y);
+	CHECK_EQUAL(2u, radar_track_dots(half_a_point_per_s, 90, -1, wide));
+	CHECK(near(px(20), distance({0, 0}, wide[0])));
+	CHECK(wide[0].x > 0 && wide[0].y < -length_px(1) && wide[1].y < wide[0].y);
 }
 
-std::vector<radar_point_t> westward_history(int places, float spacing_px) {
+std::vector<radar_point_t> westward_history(int places, float spacing_points) {
 	std::vector<radar_point_t> path;
 	path.reserve(static_cast<size_t>(places));
 	for (int i = 0; i < places; i++) {
-		path.push_back({-spacing_px * static_cast<float>(i), 0});
+		path.push_back({-length_px(spacing_points) * static_cast<float>(i), 0});
 	}
 	return path;
 }
@@ -112,7 +121,7 @@ std::vector<radar_tail_part_t> tail(std::vector<radar_point_t> path) {
 
 void tail_length() {
 	const auto clipped = tail(westward_history(61, 2));
-	const float clipped_step_px = RADAR_MAX_TAIL_LENGTH_PX / 5.f;
+	const float clipped_step_px = px(72) / 5.f;
 	CHECK_EQUAL(size_t{RADAR_TAIL_STEPS}, clipped.size());
 	for (size_t i = 0; i < clipped.size(); i++) {
 		CHECK_EQUAL(i, clipped[i].step);
@@ -121,8 +130,8 @@ void tail_length() {
 	}
 	const auto unclipped = tail(westward_history(61, 0.5f));
 	CHECK_EQUAL(size_t{RADAR_TAIL_STEPS}, unclipped.size());
-	CHECK(near(-30, unclipped.back().to.x));
-	constexpr float unclipped_step_px = 30.f / 5;
+	CHECK(near(-px(30), unclipped.back().to.x));
+	constexpr float unclipped_step_px = px(30) / 5.f;
 	CHECK(near(-unclipped_step_px, unclipped[0].to.x));
 	CHECK(tail(westward_history(1, 2)).empty());
 	CHECK(tail({}).empty());
@@ -132,7 +141,7 @@ void tail_length() {
 void tail_shape() {
 	std::vector<radar_point_t> path = westward_history(11, 2);
 	for (int i = 1; i <= 10; i++) {
-		path.push_back({-20, 2.0f * static_cast<float>(i)});
+		path.push_back({-px(20), length_px(2) * static_cast<float>(i)});
 	}
 	std::vector<radar_tail_part_t> parts = tail(path);
 	float length = 0;
@@ -141,25 +150,23 @@ void tail_shape() {
 		CHECK(i == 0 || parts[i].step >= parts[i - 1].step);
 		CHECK(i == 0 || near(0, distance(parts[i - 1].to, parts[i].from)));
 	}
-	CHECK(near(40, length));
-	CHECK(near(-20, parts.back().to.x));
-	CHECK(near(20, parts.back().to.y));
+	CHECK(near(px(40), length));
+	CHECK(near(-px(20), parts.back().to.x));
+	CHECK(near(px(20), parts.back().to.y));
 	path = westward_history(5, 4);
 	const auto held_position = path[2];
 	path.insert(path.begin() + 2, held_position);
-	CHECK(near(-16, tail(path).back().to.x));
+	CHECK(near(-px(16), tail(path).back().to.x));
 }
 
 struct Pixels {
-	static constexpr int kReach = 100;
+	static constexpr int kReach = px(80);
 	uint8_t opacity[2 * kReach][2 * kReach] = {};
-	int runs = 0;
 	float sum = 0;
 	bool twice = false;
 	static void run(void* user, int32_t x, int32_t y, int32_t length,
 					uint8_t opa) {
 		Pixels& pixels = *static_cast<Pixels*>(user);
-		pixels.runs++;
 		for (int32_t i = x; i < x + length; i++) {
 			pixels.twice |= pixels.opacity[y + kReach][i + kReach] != 0;
 			pixels.opacity[y + kReach][i + kReach] = opa;
@@ -171,51 +178,61 @@ struct Pixels {
 Pixels pixels(const std::vector<radar_point_t>& path) {
 	std::vector<radar_tail_part_t> parts = tail(path);
 	Pixels drawn;
-	radar_track_tail_runs(parts.data(), static_cast<uint32_t>(parts.size()), 3,
-						  Pixels::run, &drawn);
+	radar_track_tail_runs(parts.data(), static_cast<uint32_t>(parts.size()),
+						  RADAR_STROKE_WIDTH_PX, Pixels::run, &drawn);
 	return drawn;
 }
 
 void tail_pixels() {
-	// A straight tail of 30 px, 3 px wide, to the west on the line between
-	// two rows: both rows in full, half of the row above and of the one below.
-	// It fades in five steps of 6 px.
+	// A straight tail of 30 points to the west, on the line between two rows.
+	// A row is covered by what of the half stroke reaches into it: of 3 pixels
+	// the two rows at the line in full and half of the next two, of 4 pixels
+	// two rows in full on either side. It fades in five steps of 6 points.
 	const Pixels straight = pixels(westward_history(16, 2));
+	const int step_px = px(6);
 	for (int step = 0; step < RADAR_TAIL_STEPS; step++) {
 		const int full = 255 * (RADAR_TAIL_STEPS - step) / RADAR_TAIL_STEPS;
-		const int x = Pixels::kReach - 3 - 6 * step;
-		CHECK_EQUAL(full, straight.opacity[Pixels::kReach - 1][x]);
-		CHECK_EQUAL(full, straight.opacity[Pixels::kReach][x]);
-		CHECK(std::abs(full / 2 - straight.opacity[Pixels::kReach - 2][x]) <=
-			  1);
-		CHECK(std::abs(full / 2 - straight.opacity[Pixels::kReach + 1][x]) <=
-			  1);
-		CHECK_EQUAL(0, straight.opacity[Pixels::kReach - 3][x]);
+		const int x = Pixels::kReach - step_px * step - (step_px + 1) / 2;
+		for (int away = 0; away < 3; away++) {
+			const float covered = std::clamp(
+				RADAR_STROKE_WIDTH_PX / 2.0f - static_cast<float>(away), 0.0f,
+				1.0f);
+			const int expected =
+				static_cast<int>(static_cast<float>(full) * covered);
+			for (const int row :
+				 {Pixels::kReach - 1 - away, Pixels::kReach + away}) {
+				CHECK(std::abs(expected - straight.opacity[row][x]) <=
+					  (covered == 0.5f ? 1 : 0));
+			}
+		}
 	}
-	// A stretch of a row at one opacity is one run: four rows, each with its
-	// five steps and the pixels where one step ends in the next.
-	CHECK(straight.runs <= 4 * (RADAR_TAIL_STEPS + 4));
 	// A tail that turns is as heavy as a straight one of its length, within
 	// its round ends: no pixel is given twice and none is darker where two
 	// parts meet.
+	const float radius_px = px(12);
 	std::vector<radar_point_t> turning;
 	for (int i = 0; i <= 30; i++) {
 		const float angle =
-			static_cast<float>(i * 6) * units::radians_per_degree<float>;
-		turning.push_back({12 * (std::cos(angle) - 1), 12 * std::sin(angle)});
+			static_cast<float>(i * 6) * earth::radians_per_degree<float>;
+		turning.push_back(
+			{radius_px * (std::cos(angle) - 1), radius_px * std::sin(angle)});
 	}
 	const Pixels turned = pixels(turning);
 	CHECK(!turned.twice);
-	const float length = 12 * std::numbers::pi_v<float>;
-	const float weight = 3 * length * (1 + 2 + 3 + 4 + 5) / 5 / 5;
+	const float length = radius_px * std::numbers::pi_v<float>;
+	const float weight = static_cast<float>(RADAR_STROKE_WIDTH_PX) * length *
+						 (1 + 2 + 3 + 4 + 5) / 5 / 5;
 	CHECK(std::fabs(turned.sum - weight) < 0.1f * weight);
 }
 
 void tail_reversal_pixels() {
-	const Pixels drawn = pixels({{0, 0}, {10, 0}, {5, 0}});
-	CHECK(drawn.opacity[Pixels::kReach][Pixels::kReach + 9] > 0);
+	const Pixels drawn =
+		pixels({{0, 0}, {length_px(10), 0}, {length_px(5), 0}});
+	CHECK(drawn.opacity[Pixels::kReach][Pixels::kReach + px(10) - 1] > 0);
 }
 
+// The ribbon is the faster way to the same pixels, cut to a window. Both draw
+// the stroke of the display, which tail_pixels holds to the design.
 void clipped_ribbon_matches_reference() {
 	const std::vector<radar_point_t> path{
 		{0, 0}, {-13, -8}, {-4, 9}, {-10, -5}, {6, 2}};
