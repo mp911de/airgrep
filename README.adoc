@@ -69,7 +69,7 @@ image::assets/oshw.png[Open Source Hardware,10%]
 
 This project (hardware design and software) is licensed under the link:LICENSE.txt[Apache License 2.0] except where noted.
 
-Firmware builds and the device include third-party components under their own licenses, listed on the device under Licenses and in `firmware/utility/remote/notices/`.
+Firmware builds and the device include third-party components under their own licenses, listed on the device under Licenses and in `firmware/components/display/licenses/notices/`.
 These include:
 
 * https://github.com/mp911de/daidalus[DAIDALUS], NASA Open Source Agreement 1.3

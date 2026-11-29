@@ -94,40 +94,9 @@ For the P4 Nano with the Raspberry Pi 5-inch Touch Display 2, use `p4+rpi-1280x7
 These builds run the device firmware: the same components and console commands as on the S3, plus `hello`, `brightness` and the panel.
 A component whose hardware is not wired reports `OFF` at boot.
 
-.Device signals on the P4 Nano, set in link:components/airgrep/Kconfig[`components/airgrep/Kconfig`]
-[cols="2,1,2,3",options="header"]
-|===
-| Signal | GPIO | Header pin | Connects to
-
-| I2C SDA
-| 5
-| left 11
-| Carrier I2C_SDA. I2C port 1, internal pull-ups on.
-
-| I2C SCL
-| 6
-| right 12
-| Carrier I2C_SCL
-
-| UART RX
-| 20
-| left 13
-| ADSBee COMMS TX (ESP_UART_RX)
-
-| UART TX
-| 21
-| left 15
-| ADSBee COMMS RX (ESP_UART_TX)
-
-| Buzzer PWM
-| 22
-| left 16
-| BUZZ_PWM
-
-|===
-
 The left header is the one beside the speaker socket.
-GPIO7 and GPIO8 are the board's own I2C bus with the panel and its touch controller, GPIO37 and GPIO38 the console.
+GPIO7 and GPIO8 are the board's own I2C bus with 2.2 kΩ pull-ups, the panel, its touch controller and the audio codec at 0x18. GPIO37 and GPIO38 are the console.
+"Device I2C bus" in menuconfig chooses between this shared bus and an own bus on other pins, for example GPIO5 and GPIO6 on port 1.
 The P4 has no health LED.
 
 An S3 preset is the `s3` board plus `+` mixins, one sdkconfig fragment each.
