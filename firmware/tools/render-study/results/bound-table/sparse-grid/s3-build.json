@@ -1,0 +1,18 @@
+{
+  "device": "68:EE:8F:4D:0C:74",
+  "variant": "s3+800x480-touch",
+  "app_sha256": "5cfe141268b231758b16c44a083d1daec03a9a2385c8a5980482e4e0db98fac9",
+  "elf_sha256": "b7dd347f034f2fba1e5b1869721c7412ce9c544c6804c5746391361e4a391d75",
+  "capture": "A8",
+  "experiment_sources": {
+    "tools/render-study/grid/stage.py": "db9619377d30967646cae1cf560e454b4b4ee1fbf625063ac6e2cdb321c19634",
+    "tools/render-study/grid/radar_grid_sparse.h": "51926ddc4186fe5893c20dd21a970d29915ee2148c8ff1c17d6a2e4f0ab584db",
+    "tools/render-study/grid/radar_grid_sparse_hooks.h": "887df0a493890b59194f5b20dd04837378c49235381933c09775798bae06c2ed",
+    "tools/render-study/grid/board/build.py": "da547e84d01cb0e31bc4fb976c1810e78c762c19154c517885aae11f923e871f",
+    "tools/render-study/grid/board/study.inc": "2292aa3816363c1c121e39aa5e6dab74e093630488b8d5452be8c5f04df47bb5",
+    "tools/render-study/grid/board/measure.py": "0645864e59318b5dc51e4cc3274bf2a383797e5cd3662f70e545eaa3d17a5cec"
+  },
+  "staged_overlay_verified": true,
+  "render": "800x480 RGB565 headless single direct framebuffer; PSRAM 80 MHz/64-byte cache lines, 64KiB data cache",
+  "timing": "LVGL render-start to render-ready, excluding display transfer; grid substage drained in separate passes; newly created grid vs 4 warm frames, 3 balanced repeats. Each CRC32 is checked against same-step native and full."
+}

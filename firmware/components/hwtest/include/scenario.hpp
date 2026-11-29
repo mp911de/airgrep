@@ -46,7 +46,7 @@ class Traffic {
 	void fly(Aircraft& aircraft, Plan& plan, float seconds) const;
 
 	double latitude_, longitude_;
-	float cos_centre_latitude_;
+	float half_latitude_deg_ = 0, half_longitude_deg_ = 0;
 	std::vector<Aircraft> aircraft_;
 	std::vector<Plan> plans_;
 };

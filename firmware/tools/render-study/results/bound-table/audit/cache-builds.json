@@ -1,0 +1,32 @@
+{
+  "project_source_files": 362,
+  "source_manifest_sha256": "e372587dc9117f473aa6fba0b8d3f1792c97e9e60558366da5c8558630b24cd3",
+  "resolved_configuration_diff": {
+    "CONFIG_ESP32S3_DATA_CACHE_32KB": [
+      "y",
+      null
+    ],
+    "CONFIG_ESP32S3_DATA_CACHE_64KB": [
+      null,
+      "y"
+    ],
+    "CONFIG_ESP32S3_DATA_CACHE_SIZE": [
+      "0x8000",
+      "0x10000"
+    ]
+  },
+  "firmware": {
+    "32": {
+      "airgrep.bin": "fd84e1487d40a46cc44bf03b83ed93b71b186fac534fe7e70d546312294a0257",
+      "airgrep.elf": "e4613a102a2d61c315294bff8613a5c301445c00ee467f83dcecfb6907cf2eaf",
+      "bootloader.bin": "17f6ebbc306ca67c5ded2a63589acb7e77a5319ebc4ead6934eaa3a250db4138",
+      "partition-table.bin": "9e521a0f6e23ddc9d04eb72b66c6a8832208e92b72bf1b2538c8cc8f0c7d3aa2"
+    },
+    "64": {
+      "airgrep.bin": "86393dbc02b774d23e288fc69f140cf14933816a76a754f4f6f982e86e5a9922",
+      "airgrep.elf": "16f8fd9b226d2c950c195243cb6f2569c1391eb66a3a4235b1da23ec46ae594b",
+      "bootloader.bin": "3292ea79e91c7a84c09cea29e9d49c76ef03bd896cb1c19c25be2971aa3cf2b9",
+      "partition-table.bin": "9e521a0f6e23ddc9d04eb72b66c6a8832208e92b72bf1b2538c8cc8f0c7d3aa2"
+    }
+  }
+}

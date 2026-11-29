@@ -1,0 +1,102 @@
+--- a/firmware/components/display/include/display/render_study.h
++++ b/firmware/components/display/include/display/render_study.h
+@@ -18,6 +18,7 @@
+ 	RENDER_STUDY_INTERNAL_BUFFER = 512,
+ 	RENDER_STUDY_INVALIDATION = 1024,
+ 	RENDER_STUDY_GRID_CACHE = 2048,
++	RENDER_STUDY_TARGET_DAMAGE = 4096,
+ 	RENDER_STUDY_TEXT_CACHE = 8192,
+ 	RENDER_STUDY_DRAW_FINE = 16384,
+ 	RENDER_STUDY_GENERATIONS = 32768,
+--- a/firmware/components/display/ui/widgets/radar/radar.c
++++ b/firmware/components/display/ui/widgets/radar/radar.c
+@@ -193,6 +193,49 @@
+     lv_obj_invalidate(radar);
+ }
+ 
++static void include_damage(lv_area_t * damage, int32_t x, int32_t y, int32_t rx, int32_t ry)
++{
++    damage->x1 = LV_MIN(damage->x1, x - rx);
++    damage->x2 = LV_MAX(damage->x2, x + rx);
++    damage->y1 = LV_MIN(damage->y1, y - ry);
++    damage->y2 = LV_MAX(damage->y2, y + ry);
++}
++
++/* Moving one contact can move another contact's label. Cover all eight possible label
++ * placements for every sparse contact, both before and after the update. */
++static void include_sparse_targets(const radar_t * widget, lv_area_t * damage)
++{
++    lv_area_t area;
++    lv_obj_get_coords(&widget->obj, &area);
++    int32_t outer = lv_area_get_width(&area) / 2 - OUTER_RING_MARGIN_PX;
++    lv_point_t center = {area.x1 + lv_area_get_width(&area) / 2, area.y1 + lv_area_get_height(&area) / 2};
++    for(uint32_t i = 0; i < widget->target_count; i++) {
++        const radar_target_t * target = &widget->targets[i];
++        float radius = target->distance_nm * (float)outer / (float)widget->range_nm;
++        float bearing = (float)target->bearing_deg * radians_per_degree;
++        int32_t x = center.x + (int32_t)lroundf(sinf(bearing) * radius);
++        int32_t y = center.y - (int32_t)lroundf(cosf(bearing) * radius);
++        const lv_image_dsc_t * symbol = symbol_of(widget, target);
++        /* A source side encloses the half-diagonal after scaling and rotating. */
++        int32_t radius_px = (int32_t)LV_MAX(symbol->header.w, symbol->header.h) + 2 * RADAR_OUTLINE_WIDTH_PX + 2;
++        if(widget->tracks && !target->muted && target->tail_count) {
++            radius_px = LV_MAX(radius_px, RADAR_MAX_TAIL_LENGTH_PX + RADAR_STROKE_WIDTH_PX);
++        }
++        lv_point_t text;
++        lv_text_get_size(&text, widget->labels[i], font_label, 0, 0, LV_COORD_MAX, LV_TEXT_FLAG_NONE);
++        int32_t overhang = RADAR_OUTLINE_WIDTH_PX + 2;
++        int32_t trend = target->vertical_trend ? TREND_GAP + TREND_SLOT_WIDTH : 0;
++        include_damage(damage, x, y, LV_MAX(radius_px, RADAR_LABEL_GAP_PX + text.x + trend + overhang),
++                       LV_MAX(radius_px, RADAR_LABEL_GAP_PX + text.y + LV_ABS(LABEL_OPTICAL_Y_PX) + overhang));
++        radar_point_t dots[RADAR_DOT_COUNT];
++        uint32_t n = dots_of(widget, target, outer, dots);
++        for(uint32_t j = 0; j < n; j++) {
++            include_damage(damage, x + (int32_t)lroundf(dots[j].x), y + (int32_t)lroundf(dots[j].y),
++                           RADAR_DOT_RADIUS_PX + 1, RADAR_DOT_RADIUS_PX + 1);
++        }
++    }
++}
++
+ void radar_set_targets(lv_obj_t * radar, const radar_target_t * targets, uint32_t count)
+ {
+     radar_t * widget = (radar_t *)radar;
+@@ -201,12 +244,27 @@
+        (!count || !memcmp(targets, widget->targets, count * sizeof(*targets)))) {
+         return;
+     }
++    lv_area_t damage = {LV_COORD_MAX, LV_COORD_MAX, -LV_COORD_MAX, -LV_COORD_MAX};
++    bool sparse = (airgrep_render_study_flags & RENDER_STUDY_TARGET_DAMAGE) && widget->range_nm > 0 &&
++                  widget->target_count <= 3 && count <= 3 && lv_subject_get_int(subject_gps) != 0 &&
++                  lv_obj_get_width(radar) > 2 * OUTER_RING_MARGIN_PX;
++    if(sparse) {
++        include_sparse_targets(widget, &damage);
++    }
+     widget->target_count = count;
+     lv_memcpy(widget->targets, targets, widget->target_count * sizeof(radar_target_t));
+     for(uint32_t i = 0; i < widget->target_count; i++) {
+         traffic_format_altitude(widget->labels[i], sizeof(widget->labels[i]), targets[i].relative_altitude_ft, targets[i].relative_altitude_unknown);
+     }
+-    lv_obj_invalidate(radar);
++    if(sparse) {
++        include_sparse_targets(widget, &damage);
++        if(damage.x1 <= damage.x2) {
++            lv_obj_invalidate_area(radar, &damage);
++        }
++    }
++    else {
++        lv_obj_invalidate(radar);
++    }
+ }
+ 
+ void radar_set_beyond(lv_obj_t * radar, const int16_t * bearings_deg, const traffic_level_t * levels, uint32_t count)
+--- a/firmware/components/hwtest/hwtest.cpp
++++ b/firmware/components/hwtest/hwtest.cpp
+@@ -252,7 +252,7 @@
+ 		geometry | recovery | table | drawing | RENDER_STUDY_INTERNAL_BUFFER |
+ 		RENDER_STUDY_INVALIDATION | RENDER_STUDY_GRID_CACHE |
+ 		RENDER_STUDY_GENERATIONS | RENDER_STUDY_TEXT_CACHE;
+-	if (mask & ~all) {
++	if (mask & ~(all | RENDER_STUDY_TARGET_DAMAGE)) {
+ 		return false;
+ 	}
+ 	const unsigned groups[] = {geometry, recovery, table, drawing};

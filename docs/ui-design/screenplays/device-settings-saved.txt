@@ -1,0 +1,57 @@
+# The device stores what System changed: altitude filter, callsign, ICAO address and time zone hold over a restart.
+# One step a line: tap:X,Y  wait:MS  restart, as firmware/utility/test/gestures.hpp reads them. A place is in the
+# points of the 480 point high stage, an x below zero from the right edge, as firmware/tools/check-screens.py
+# places a finger: the same steps play on every display.
+# A line that starts with # is a caption for what follows.
+
+# System as the device starts: 3000 ft, DEABC, 3D2A7F, Automatic with Berlin
+tap:100,32
+wait:1500
+
+# Altitude filter 1500 ft
+tap:-200,192
+tap:76,188
+tap:204,268
+tap:204,428
+tap:204,428
+tap:-204,428
+wait:1000
+
+# Callsign DEXAS
+tap:-200,291
+tap:244,348
+tap:205,268
+tap:127,428
+tap:88,348
+tap:166,348
+tap:-88,428
+wait:1000
+
+# ICAO address 4B1A2C
+tap:-200,354
+tap:76,268
+tap:-204,188
+tap:76,188
+tap:-332,188
+tap:204,188
+tap:-76,188
+tap:-204,428
+wait:1000
+
+# Time zone: Automatic off, then UTC
+tap:350,192
+tap:200,256
+tap:200,192
+wait:1000
+
+# Home, for longer than the 10 s after which the device stores a change. The recording lets the device run on a
+# second for each second it shows.
+tap:100,32
+wait:11000
+
+# The device restarts
+restart
+
+# System: what was set
+tap:100,32
+wait:2500

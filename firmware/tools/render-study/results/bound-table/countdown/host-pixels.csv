@@ -1,0 +1,5 @@
+theme,candidate,frames,pixel_different_frames,row_placements,changed_placements,visible_placements,dirty_full_pixel_differences
+light,remove,96,0,761,0,148,0
+light,reveal,96,0,761,0,148,0
+dark,remove,96,0,761,0,148,0
+dark,reveal,96,0,761,0,148,0

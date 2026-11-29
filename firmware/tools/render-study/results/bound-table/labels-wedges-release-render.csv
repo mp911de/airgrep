@@ -1,0 +1,7 @@
+scene,redraw,renders,renders_per_second,draw_p95_ms,mean_update_ms,mean_tick_wait_ms,mean_draw_ms,mean_other_ms,mean_frame_ms
+quiet,dirty,20,25.63,2.61,2.12,31.84,2.58,2.47,39.02
+quiet,full,20,16.66,43.16,2.16,13.01,42.36,2.48,60.01
+traffic,dirty,20,13.50,96.67,3.44,11.42,56.37,2.86,74.08
+traffic,full,20,10.00,86.40,3.27,8.82,85.05,2.85,100.00
+recovery,dirty,20,9.02,98.41,3.45,7.62,96.94,2.87,110.88
+recovery,full,20,6.83,131.83,3.50,10.54,129.54,2.88,146.46

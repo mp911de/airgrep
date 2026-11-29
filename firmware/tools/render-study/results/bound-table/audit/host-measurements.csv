@@ -1,0 +1,1378 @@
+case,condition,sample,metric,value,unit
+ribbon,12-contact complete redraw,0,width,58,px
+ribbon,12-contact complete redraw,0,height,5,px
+ribbon,12-contact complete redraw,0,area,290,pixels
+ribbon,12-contact complete redraw,0,ink,224,pixels
+ribbon,12-contact complete redraw,0,horizontal_runs,4,runs
+ribbon,12-contact complete redraw,0,touched_rows,4,rows
+ribbon,12-contact complete redraw,0,min_to_max_spans,224,pixels
+ribbon,12-contact complete redraw,1,width,51,px
+ribbon,12-contact complete redraw,1,height,32,px
+ribbon,12-contact complete redraw,1,area,1632,pixels
+ribbon,12-contact complete redraw,1,ink,222,pixels
+ribbon,12-contact complete redraw,1,horizontal_runs,30,runs
+ribbon,12-contact complete redraw,1,touched_rows,30,rows
+ribbon,12-contact complete redraw,1,min_to_max_spans,222,pixels
+ribbon,12-contact complete redraw,2,width,32,px
+ribbon,12-contact complete redraw,2,height,51,px
+ribbon,12-contact complete redraw,2,area,1632,pixels
+ribbon,12-contact complete redraw,2,ink,222,pixels
+ribbon,12-contact complete redraw,2,horizontal_runs,50,runs
+ribbon,12-contact complete redraw,2,touched_rows,50,rows
+ribbon,12-contact complete redraw,2,min_to_max_spans,222,pixels
+ribbon,12-contact complete redraw,3,width,5,px
+ribbon,12-contact complete redraw,3,height,58,px
+ribbon,12-contact complete redraw,3,area,290,pixels
+ribbon,12-contact complete redraw,3,ink,224,pixels
+ribbon,12-contact complete redraw,3,horizontal_runs,57,runs
+ribbon,12-contact complete redraw,3,touched_rows,57,rows
+ribbon,12-contact complete redraw,3,min_to_max_spans,224,pixels
+ribbon,12-contact complete redraw,4,width,32,px
+ribbon,12-contact complete redraw,4,height,51,px
+ribbon,12-contact complete redraw,4,area,1632,pixels
+ribbon,12-contact complete redraw,4,ink,222,pixels
+ribbon,12-contact complete redraw,4,horizontal_runs,50,runs
+ribbon,12-contact complete redraw,4,touched_rows,50,rows
+ribbon,12-contact complete redraw,4,min_to_max_spans,222,pixels
+ribbon,12-contact complete redraw,5,width,51,px
+ribbon,12-contact complete redraw,5,height,32,px
+ribbon,12-contact complete redraw,5,area,1632,pixels
+ribbon,12-contact complete redraw,5,ink,222,pixels
+ribbon,12-contact complete redraw,5,horizontal_runs,30,runs
+ribbon,12-contact complete redraw,5,touched_rows,30,rows
+ribbon,12-contact complete redraw,5,min_to_max_spans,222,pixels
+ribbon,12-contact complete redraw,6,width,58,px
+ribbon,12-contact complete redraw,6,height,5,px
+ribbon,12-contact complete redraw,6,area,290,pixels
+ribbon,12-contact complete redraw,6,ink,224,pixels
+ribbon,12-contact complete redraw,6,horizontal_runs,4,runs
+ribbon,12-contact complete redraw,6,touched_rows,4,rows
+ribbon,12-contact complete redraw,6,min_to_max_spans,224,pixels
+ribbon,12-contact complete redraw,7,width,51,px
+ribbon,12-contact complete redraw,7,height,32,px
+ribbon,12-contact complete redraw,7,area,1632,pixels
+ribbon,12-contact complete redraw,7,ink,222,pixels
+ribbon,12-contact complete redraw,7,horizontal_runs,30,runs
+ribbon,12-contact complete redraw,7,touched_rows,30,rows
+ribbon,12-contact complete redraw,7,min_to_max_spans,222,pixels
+ribbon,12-contact complete redraw,8,width,32,px
+ribbon,12-contact complete redraw,8,height,51,px
+ribbon,12-contact complete redraw,8,area,1632,pixels
+ribbon,12-contact complete redraw,8,ink,222,pixels
+ribbon,12-contact complete redraw,8,horizontal_runs,50,runs
+ribbon,12-contact complete redraw,8,touched_rows,50,rows
+ribbon,12-contact complete redraw,8,min_to_max_spans,222,pixels
+ribbon,12-contact complete redraw,9,width,5,px
+ribbon,12-contact complete redraw,9,height,58,px
+ribbon,12-contact complete redraw,9,area,290,pixels
+ribbon,12-contact complete redraw,9,ink,224,pixels
+ribbon,12-contact complete redraw,9,horizontal_runs,57,runs
+ribbon,12-contact complete redraw,9,touched_rows,57,rows
+ribbon,12-contact complete redraw,9,min_to_max_spans,224,pixels
+ribbon,12-contact complete redraw,10,width,32,px
+ribbon,12-contact complete redraw,10,height,51,px
+ribbon,12-contact complete redraw,10,area,1632,pixels
+ribbon,12-contact complete redraw,10,ink,222,pixels
+ribbon,12-contact complete redraw,10,horizontal_runs,50,runs
+ribbon,12-contact complete redraw,10,touched_rows,50,rows
+ribbon,12-contact complete redraw,10,min_to_max_spans,222,pixels
+ribbon,12-contact complete redraw,11,width,51,px
+ribbon,12-contact complete redraw,11,height,32,px
+ribbon,12-contact complete redraw,11,area,1632,pixels
+ribbon,12-contact complete redraw,11,ink,222,pixels
+ribbon,12-contact complete redraw,11,horizontal_runs,30,runs
+ribbon,12-contact complete redraw,11,touched_rows,30,rows
+ribbon,12-contact complete redraw,11,min_to_max_spans,222,pixels
+grid,12-contact complete redraw,0,width,357,px
+grid,12-contact complete redraw,0,height,357,px
+grid,12-contact complete redraw,0,area,127449,pixels
+grid,12-contact complete redraw,0,ink,4073,pixels
+grid,12-contact complete redraw,0,horizontal_runs,941,runs
+grid,12-contact complete redraw,0,touched_rows,354,rows
+grid,12-contact complete redraw,0,min_to_max_spans,98884,pixels
+corners,track,30,changed pixels in rectangle,9,pixels
+corners,track,31,changed pixels in rectangle,18,pixels
+corners,track,32,changed pixels in rectangle,14,pixels
+corners,track,33,changed pixels in rectangle,12,pixels
+corners,track,34,changed pixels in rectangle,6,pixels
+corners,track,35,changed pixels in rectangle,16,pixels
+corners,track,36,changed pixels in rectangle,24,pixels
+corners,track,37,changed pixels in rectangle,48,pixels
+corners,track,38,changed pixels in rectangle,48,pixels
+corners,track,39,changed pixels in rectangle,32,pixels
+corners,track,40,changed pixels in rectangle,29,pixels
+corners,track,41,changed pixels in rectangle,23,pixels
+corners,track,42,changed pixels in rectangle,33,pixels
+corners,track,43,changed pixels in rectangle,41,pixels
+corners,track,44,changed pixels in rectangle,23,pixels
+corners,track,45,changed pixels in rectangle,11,pixels
+corners,track,46,changed pixels in rectangle,2,pixels
+corners,zoom_in,135,changed pixels in rectangle,3,pixels
+corners,zoom_in,136,changed pixels in rectangle,11,pixels
+corners,zoom_in,137,changed pixels in rectangle,21,pixels
+corners,zoom_in,138,changed pixels in rectangle,42,pixels
+corners,zoom_in,139,changed pixels in rectangle,31,pixels
+corners,zoom_in,140,changed pixels in rectangle,21,pixels
+corners,zoom_in,141,changed pixels in rectangle,33,pixels
+corners,zoom_in,142,changed pixels in rectangle,37,pixels
+corners,zoom_in,143,changed pixels in rectangle,51,pixels
+corners,zoom_in,144,changed pixels in rectangle,49,pixels
+corners,zoom_in,145,changed pixels in rectangle,26,pixels
+corners,zoom_in,146,changed pixels in rectangle,17,pixels
+corners,zoom_in,147,changed pixels in rectangle,6,pixels
+corners,zoom_in,148,changed pixels in rectangle,11,pixels
+corners,zoom_in,149,changed pixels in rectangle,13,pixels
+corners,zoom_in,150,changed pixels in rectangle,13,pixels
+corners,zoom_in,151,changed pixels in rectangle,14,pixels
+corners,zoom_in,152,changed pixels in rectangle,8,pixels
+corners,zoom_out,215,changed pixels in rectangle,9,pixels
+corners,zoom_out,216,changed pixels in rectangle,32,pixels
+corners,zoom_out,217,changed pixels in rectangle,57,pixels
+corners,zoom_out,218,changed pixels in rectangle,56,pixels
+corners,zoom_out,219,changed pixels in rectangle,61,pixels
+corners,zoom_out,220,changed pixels in rectangle,84,pixels
+corners,zoom_out,221,changed pixels in rectangle,73,pixels
+corners,zoom_out,222,changed pixels in rectangle,65,pixels
+corners,zoom_out,223,changed pixels in rectangle,53,pixels
+corners,zoom_out,224,changed pixels in rectangle,30,pixels
+corners,zoom_out,225,changed pixels in rectangle,14,pixels
+corners,zoom_out,226,changed pixels in rectangle,3,pixels
+bearing dart,5 degree buckets,0,changed RGB565 pixels,0,pixels
+bearing dart,5 degree buckets,1,changed RGB565 pixels,118,pixels
+bearing dart,5 degree buckets,2,changed RGB565 pixels,118,pixels
+bearing dart,5 degree buckets,3,changed RGB565 pixels,84,pixels
+bearing dart,5 degree buckets,4,changed RGB565 pixels,84,pixels
+bearing dart,5 degree buckets,5,changed RGB565 pixels,0,pixels
+bearing dart,5 degree buckets,6,changed RGB565 pixels,94,pixels
+bearing dart,5 degree buckets,7,changed RGB565 pixels,99,pixels
+bearing dart,5 degree buckets,8,changed RGB565 pixels,86,pixels
+bearing dart,5 degree buckets,9,changed RGB565 pixels,86,pixels
+bearing dart,5 degree buckets,10,changed RGB565 pixels,0,pixels
+bearing dart,5 degree buckets,11,changed RGB565 pixels,46,pixels
+bearing dart,5 degree buckets,12,changed RGB565 pixels,81,pixels
+bearing dart,5 degree buckets,13,changed RGB565 pixels,84,pixels
+bearing dart,5 degree buckets,14,changed RGB565 pixels,84,pixels
+bearing dart,5 degree buckets,15,changed RGB565 pixels,0,pixels
+bearing dart,5 degree buckets,16,changed RGB565 pixels,43,pixels
+bearing dart,5 degree buckets,17,changed RGB565 pixels,43,pixels
+bearing dart,5 degree buckets,18,changed RGB565 pixels,98,pixels
+bearing dart,5 degree buckets,19,changed RGB565 pixels,73,pixels
+bearing dart,5 degree buckets,20,changed RGB565 pixels,0,pixels
+bearing dart,5 degree buckets,21,changed RGB565 pixels,80,pixels
+bearing dart,5 degree buckets,22,changed RGB565 pixels,80,pixels
+bearing dart,5 degree buckets,23,changed RGB565 pixels,114,pixels
+bearing dart,5 degree buckets,24,changed RGB565 pixels,79,pixels
+bearing dart,5 degree buckets,25,changed RGB565 pixels,0,pixels
+bearing dart,5 degree buckets,26,changed RGB565 pixels,46,pixels
+bearing dart,5 degree buckets,27,changed RGB565 pixels,46,pixels
+bearing dart,5 degree buckets,28,changed RGB565 pixels,104,pixels
+bearing dart,5 degree buckets,29,changed RGB565 pixels,95,pixels
+bearing dart,5 degree buckets,30,changed RGB565 pixels,0,pixels
+bearing dart,5 degree buckets,31,changed RGB565 pixels,35,pixels
+bearing dart,5 degree buckets,32,changed RGB565 pixels,35,pixels
+bearing dart,5 degree buckets,33,changed RGB565 pixels,104,pixels
+bearing dart,5 degree buckets,34,changed RGB565 pixels,45,pixels
+bearing dart,5 degree buckets,35,changed RGB565 pixels,0,pixels
+bearing dart,5 degree buckets,36,changed RGB565 pixels,85,pixels
+bearing dart,5 degree buckets,37,changed RGB565 pixels,109,pixels
+bearing dart,5 degree buckets,38,changed RGB565 pixels,46,pixels
+bearing dart,5 degree buckets,39,changed RGB565 pixels,0,pixels
+bearing dart,5 degree buckets,40,changed RGB565 pixels,0,pixels
+bearing dart,5 degree buckets,41,changed RGB565 pixels,0,pixels
+bearing dart,5 degree buckets,42,changed RGB565 pixels,96,pixels
+bearing dart,5 degree buckets,43,changed RGB565 pixels,49,pixels
+bearing dart,5 degree buckets,44,changed RGB565 pixels,0,pixels
+bearing dart,5 degree buckets,45,changed RGB565 pixels,0,pixels
+bearing dart,5 degree buckets,46,changed RGB565 pixels,0,pixels
+bearing dart,5 degree buckets,47,changed RGB565 pixels,49,pixels
+bearing dart,5 degree buckets,48,changed RGB565 pixels,96,pixels
+bearing dart,5 degree buckets,49,changed RGB565 pixels,0,pixels
+bearing dart,5 degree buckets,50,changed RGB565 pixels,0,pixels
+bearing dart,5 degree buckets,51,changed RGB565 pixels,0,pixels
+bearing dart,5 degree buckets,52,changed RGB565 pixels,46,pixels
+bearing dart,5 degree buckets,53,changed RGB565 pixels,109,pixels
+bearing dart,5 degree buckets,54,changed RGB565 pixels,83,pixels
+bearing dart,5 degree buckets,55,changed RGB565 pixels,0,pixels
+bearing dart,5 degree buckets,56,changed RGB565 pixels,44,pixels
+bearing dart,5 degree buckets,57,changed RGB565 pixels,102,pixels
+bearing dart,5 degree buckets,58,changed RGB565 pixels,84,pixels
+bearing dart,5 degree buckets,59,changed RGB565 pixels,84,pixels
+bearing dart,5 degree buckets,60,changed RGB565 pixels,0,pixels
+bearing dart,5 degree buckets,61,changed RGB565 pixels,45,pixels
+bearing dart,5 degree buckets,62,changed RGB565 pixels,90,pixels
+bearing dart,5 degree buckets,63,changed RGB565 pixels,46,pixels
+bearing dart,5 degree buckets,64,changed RGB565 pixels,46,pixels
+bearing dart,5 degree buckets,65,changed RGB565 pixels,0,pixels
+bearing dart,5 degree buckets,66,changed RGB565 pixels,78,pixels
+bearing dart,5 degree buckets,67,changed RGB565 pixels,115,pixels
+bearing dart,5 degree buckets,68,changed RGB565 pixels,81,pixels
+bearing dart,5 degree buckets,69,changed RGB565 pixels,81,pixels
+bearing dart,5 degree buckets,70,changed RGB565 pixels,0,pixels
+bearing dart,5 degree buckets,71,changed RGB565 pixels,75,pixels
+bearing dart,5 degree buckets,72,changed RGB565 pixels,101,pixels
+bearing dart,5 degree buckets,73,changed RGB565 pixels,43,pixels
+bearing dart,5 degree buckets,74,changed RGB565 pixels,43,pixels
+bearing dart,5 degree buckets,75,changed RGB565 pixels,0,pixels
+bearing dart,5 degree buckets,76,changed RGB565 pixels,87,pixels
+bearing dart,5 degree buckets,77,changed RGB565 pixels,87,pixels
+bearing dart,5 degree buckets,78,changed RGB565 pixels,78,pixels
+bearing dart,5 degree buckets,79,changed RGB565 pixels,43,pixels
+bearing dart,5 degree buckets,80,changed RGB565 pixels,0,pixels
+bearing dart,5 degree buckets,81,changed RGB565 pixels,87,pixels
+bearing dart,5 degree buckets,82,changed RGB565 pixels,87,pixels
+bearing dart,5 degree buckets,83,changed RGB565 pixels,100,pixels
+bearing dart,5 degree buckets,84,changed RGB565 pixels,95,pixels
+bearing dart,5 degree buckets,85,changed RGB565 pixels,0,pixels
+bearing dart,5 degree buckets,86,changed RGB565 pixels,87,pixels
+bearing dart,5 degree buckets,87,changed RGB565 pixels,87,pixels
+bearing dart,5 degree buckets,88,changed RGB565 pixels,95,pixels
+bearing dart,5 degree buckets,89,changed RGB565 pixels,95,pixels
+bearing dart,5 degree buckets,90,changed RGB565 pixels,0,pixels
+bearing dart,5 degree buckets,91,changed RGB565 pixels,113,pixels
+bearing dart,5 degree buckets,92,changed RGB565 pixels,113,pixels
+bearing dart,5 degree buckets,93,changed RGB565 pixels,84,pixels
+bearing dart,5 degree buckets,94,changed RGB565 pixels,84,pixels
+bearing dart,5 degree buckets,95,changed RGB565 pixels,0,pixels
+bearing dart,5 degree buckets,96,changed RGB565 pixels,94,pixels
+bearing dart,5 degree buckets,97,changed RGB565 pixels,99,pixels
+bearing dart,5 degree buckets,98,changed RGB565 pixels,88,pixels
+bearing dart,5 degree buckets,99,changed RGB565 pixels,88,pixels
+bearing dart,5 degree buckets,100,changed RGB565 pixels,0,pixels
+bearing dart,5 degree buckets,101,changed RGB565 pixels,43,pixels
+bearing dart,5 degree buckets,102,changed RGB565 pixels,78,pixels
+bearing dart,5 degree buckets,103,changed RGB565 pixels,88,pixels
+bearing dart,5 degree buckets,104,changed RGB565 pixels,88,pixels
+bearing dart,5 degree buckets,105,changed RGB565 pixels,0,pixels
+bearing dart,5 degree buckets,106,changed RGB565 pixels,43,pixels
+bearing dart,5 degree buckets,107,changed RGB565 pixels,43,pixels
+bearing dart,5 degree buckets,108,changed RGB565 pixels,102,pixels
+bearing dart,5 degree buckets,109,changed RGB565 pixels,75,pixels
+bearing dart,5 degree buckets,110,changed RGB565 pixels,0,pixels
+bearing dart,5 degree buckets,111,changed RGB565 pixels,81,pixels
+bearing dart,5 degree buckets,112,changed RGB565 pixels,81,pixels
+bearing dart,5 degree buckets,113,changed RGB565 pixels,116,pixels
+bearing dart,5 degree buckets,114,changed RGB565 pixels,80,pixels
+bearing dart,5 degree buckets,115,changed RGB565 pixels,0,pixels
+bearing dart,5 degree buckets,116,changed RGB565 pixels,46,pixels
+bearing dart,5 degree buckets,117,changed RGB565 pixels,46,pixels
+bearing dart,5 degree buckets,118,changed RGB565 pixels,106,pixels
+bearing dart,5 degree buckets,119,changed RGB565 pixels,98,pixels
+bearing dart,5 degree buckets,120,changed RGB565 pixels,0,pixels
+bearing dart,5 degree buckets,121,changed RGB565 pixels,36,pixels
+bearing dart,5 degree buckets,122,changed RGB565 pixels,36,pixels
+bearing dart,5 degree buckets,123,changed RGB565 pixels,105,pixels
+bearing dart,5 degree buckets,124,changed RGB565 pixels,47,pixels
+bearing dart,5 degree buckets,125,changed RGB565 pixels,0,pixels
+bearing dart,5 degree buckets,126,changed RGB565 pixels,87,pixels
+bearing dart,5 degree buckets,127,changed RGB565 pixels,111,pixels
+bearing dart,5 degree buckets,128,changed RGB565 pixels,46,pixels
+bearing dart,5 degree buckets,129,changed RGB565 pixels,0,pixels
+bearing dart,5 degree buckets,130,changed RGB565 pixels,0,pixels
+bearing dart,5 degree buckets,131,changed RGB565 pixels,0,pixels
+bearing dart,5 degree buckets,132,changed RGB565 pixels,97,pixels
+bearing dart,5 degree buckets,133,changed RGB565 pixels,49,pixels
+bearing dart,5 degree buckets,134,changed RGB565 pixels,0,pixels
+bearing dart,5 degree buckets,135,changed RGB565 pixels,0,pixels
+bearing dart,5 degree buckets,136,changed RGB565 pixels,0,pixels
+bearing dart,5 degree buckets,137,changed RGB565 pixels,49,pixels
+bearing dart,5 degree buckets,138,changed RGB565 pixels,98,pixels
+bearing dart,5 degree buckets,139,changed RGB565 pixels,0,pixels
+bearing dart,5 degree buckets,140,changed RGB565 pixels,0,pixels
+bearing dart,5 degree buckets,141,changed RGB565 pixels,0,pixels
+bearing dart,5 degree buckets,142,changed RGB565 pixels,46,pixels
+bearing dart,5 degree buckets,143,changed RGB565 pixels,111,pixels
+bearing dart,5 degree buckets,144,changed RGB565 pixels,85,pixels
+bearing dart,5 degree buckets,145,changed RGB565 pixels,0,pixels
+bearing dart,5 degree buckets,146,changed RGB565 pixels,45,pixels
+bearing dart,5 degree buckets,147,changed RGB565 pixels,103,pixels
+bearing dart,5 degree buckets,148,changed RGB565 pixels,34,pixels
+bearing dart,5 degree buckets,149,changed RGB565 pixels,34,pixels
+bearing dart,5 degree buckets,150,changed RGB565 pixels,0,pixels
+bearing dart,5 degree buckets,151,changed RGB565 pixels,99,pixels
+bearing dart,5 degree buckets,152,changed RGB565 pixels,107,pixels
+bearing dart,5 degree buckets,153,changed RGB565 pixels,46,pixels
+bearing dart,5 degree buckets,154,changed RGB565 pixels,46,pixels
+bearing dart,5 degree buckets,155,changed RGB565 pixels,0,pixels
+bearing dart,5 degree buckets,156,changed RGB565 pixels,80,pixels
+bearing dart,5 degree buckets,157,changed RGB565 pixels,117,pixels
+bearing dart,5 degree buckets,158,changed RGB565 pixels,82,pixels
+bearing dart,5 degree buckets,159,changed RGB565 pixels,82,pixels
+bearing dart,5 degree buckets,160,changed RGB565 pixels,0,pixels
+bearing dart,5 degree buckets,161,changed RGB565 pixels,76,pixels
+bearing dart,5 degree buckets,162,changed RGB565 pixels,104,pixels
+bearing dart,5 degree buckets,163,changed RGB565 pixels,43,pixels
+bearing dart,5 degree buckets,164,changed RGB565 pixels,43,pixels
+bearing dart,5 degree buckets,165,changed RGB565 pixels,0,pixels
+bearing dart,5 degree buckets,166,changed RGB565 pixels,90,pixels
+bearing dart,5 degree buckets,167,changed RGB565 pixels,90,pixels
+bearing dart,5 degree buckets,168,changed RGB565 pixels,79,pixels
+bearing dart,5 degree buckets,169,changed RGB565 pixels,43,pixels
+bearing dart,5 degree buckets,170,changed RGB565 pixels,0,pixels
+bearing dart,5 degree buckets,171,changed RGB565 pixels,88,pixels
+bearing dart,5 degree buckets,172,changed RGB565 pixels,88,pixels
+bearing dart,5 degree buckets,173,changed RGB565 pixels,98,pixels
+bearing dart,5 degree buckets,174,changed RGB565 pixels,93,pixels
+bearing dart,5 degree buckets,175,changed RGB565 pixels,0,pixels
+bearing dart,5 degree buckets,176,changed RGB565 pixels,86,pixels
+bearing dart,5 degree buckets,177,changed RGB565 pixels,86,pixels
+bearing dart,5 degree buckets,178,changed RGB565 pixels,114,pixels
+bearing dart,5 degree buckets,179,changed RGB565 pixels,114,pixels
+bearing dart,5 degree buckets,180,changed RGB565 pixels,0,pixels
+bearing dart,5 degree buckets,181,changed RGB565 pixels,94,pixels
+bearing dart,5 degree buckets,182,changed RGB565 pixels,94,pixels
+bearing dart,5 degree buckets,183,changed RGB565 pixels,85,pixels
+bearing dart,5 degree buckets,184,changed RGB565 pixels,85,pixels
+bearing dart,5 degree buckets,185,changed RGB565 pixels,0,pixels
+bearing dart,5 degree buckets,186,changed RGB565 pixels,92,pixels
+bearing dart,5 degree buckets,187,changed RGB565 pixels,98,pixels
+bearing dart,5 degree buckets,188,changed RGB565 pixels,85,pixels
+bearing dart,5 degree buckets,189,changed RGB565 pixels,85,pixels
+bearing dart,5 degree buckets,190,changed RGB565 pixels,0,pixels
+bearing dart,5 degree buckets,191,changed RGB565 pixels,43,pixels
+bearing dart,5 degree buckets,192,changed RGB565 pixels,77,pixels
+bearing dart,5 degree buckets,193,changed RGB565 pixels,86,pixels
+bearing dart,5 degree buckets,194,changed RGB565 pixels,86,pixels
+bearing dart,5 degree buckets,195,changed RGB565 pixels,0,pixels
+bearing dart,5 degree buckets,196,changed RGB565 pixels,42,pixels
+bearing dart,5 degree buckets,197,changed RGB565 pixels,42,pixels
+bearing dart,5 degree buckets,198,changed RGB565 pixels,98,pixels
+bearing dart,5 degree buckets,199,changed RGB565 pixels,73,pixels
+bearing dart,5 degree buckets,200,changed RGB565 pixels,0,pixels
+bearing dart,5 degree buckets,201,changed RGB565 pixels,82,pixels
+bearing dart,5 degree buckets,202,changed RGB565 pixels,82,pixels
+bearing dart,5 degree buckets,203,changed RGB565 pixels,115,pixels
+bearing dart,5 degree buckets,204,changed RGB565 pixels,79,pixels
+bearing dart,5 degree buckets,205,changed RGB565 pixels,0,pixels
+bearing dart,5 degree buckets,206,changed RGB565 pixels,47,pixels
+bearing dart,5 degree buckets,207,changed RGB565 pixels,47,pixels
+bearing dart,5 degree buckets,208,changed RGB565 pixels,90,pixels
+bearing dart,5 degree buckets,209,changed RGB565 pixels,46,pixels
+bearing dart,5 degree buckets,210,changed RGB565 pixels,0,pixels
+bearing dart,5 degree buckets,211,changed RGB565 pixels,84,pixels
+bearing dart,5 degree buckets,212,changed RGB565 pixels,84,pixels
+bearing dart,5 degree buckets,213,changed RGB565 pixels,103,pixels
+bearing dart,5 degree buckets,214,changed RGB565 pixels,44,pixels
+bearing dart,5 degree buckets,215,changed RGB565 pixels,0,pixels
+bearing dart,5 degree buckets,216,changed RGB565 pixels,83,pixels
+bearing dart,5 degree buckets,217,changed RGB565 pixels,108,pixels
+bearing dart,5 degree buckets,218,changed RGB565 pixels,46,pixels
+bearing dart,5 degree buckets,219,changed RGB565 pixels,0,pixels
+bearing dart,5 degree buckets,220,changed RGB565 pixels,0,pixels
+bearing dart,5 degree buckets,221,changed RGB565 pixels,0,pixels
+bearing dart,5 degree buckets,222,changed RGB565 pixels,94,pixels
+bearing dart,5 degree buckets,223,changed RGB565 pixels,49,pixels
+bearing dart,5 degree buckets,224,changed RGB565 pixels,0,pixels
+bearing dart,5 degree buckets,225,changed RGB565 pixels,0,pixels
+bearing dart,5 degree buckets,226,changed RGB565 pixels,0,pixels
+bearing dart,5 degree buckets,227,changed RGB565 pixels,49,pixels
+bearing dart,5 degree buckets,228,changed RGB565 pixels,96,pixels
+bearing dart,5 degree buckets,229,changed RGB565 pixels,0,pixels
+bearing dart,5 degree buckets,230,changed RGB565 pixels,0,pixels
+bearing dart,5 degree buckets,231,changed RGB565 pixels,0,pixels
+bearing dart,5 degree buckets,232,changed RGB565 pixels,46,pixels
+bearing dart,5 degree buckets,233,changed RGB565 pixels,110,pixels
+bearing dart,5 degree buckets,234,changed RGB565 pixels,83,pixels
+bearing dart,5 degree buckets,235,changed RGB565 pixels,0,pixels
+bearing dart,5 degree buckets,236,changed RGB565 pixels,43,pixels
+bearing dart,5 degree buckets,237,changed RGB565 pixels,103,pixels
+bearing dart,5 degree buckets,238,changed RGB565 pixels,33,pixels
+bearing dart,5 degree buckets,239,changed RGB565 pixels,33,pixels
+bearing dart,5 degree buckets,240,changed RGB565 pixels,0,pixels
+bearing dart,5 degree buckets,241,changed RGB565 pixels,95,pixels
+bearing dart,5 degree buckets,242,changed RGB565 pixels,105,pixels
+bearing dart,5 degree buckets,243,changed RGB565 pixels,46,pixels
+bearing dart,5 degree buckets,244,changed RGB565 pixels,46,pixels
+bearing dart,5 degree buckets,245,changed RGB565 pixels,0,pixels
+bearing dart,5 degree buckets,246,changed RGB565 pixels,78,pixels
+bearing dart,5 degree buckets,247,changed RGB565 pixels,116,pixels
+bearing dart,5 degree buckets,248,changed RGB565 pixels,82,pixels
+bearing dart,5 degree buckets,249,changed RGB565 pixels,82,pixels
+bearing dart,5 degree buckets,250,changed RGB565 pixels,0,pixels
+bearing dart,5 degree buckets,251,changed RGB565 pixels,75,pixels
+bearing dart,5 degree buckets,252,changed RGB565 pixels,101,pixels
+bearing dart,5 degree buckets,253,changed RGB565 pixels,43,pixels
+bearing dart,5 degree buckets,254,changed RGB565 pixels,43,pixels
+bearing dart,5 degree buckets,255,changed RGB565 pixels,0,pixels
+bearing dart,5 degree buckets,256,changed RGB565 pixels,87,pixels
+bearing dart,5 degree buckets,257,changed RGB565 pixels,87,pixels
+bearing dart,5 degree buckets,258,changed RGB565 pixels,81,pixels
+bearing dart,5 degree buckets,259,changed RGB565 pixels,46,pixels
+bearing dart,5 degree buckets,260,changed RGB565 pixels,0,pixels
+bearing dart,5 degree buckets,261,changed RGB565 pixels,86,pixels
+bearing dart,5 degree buckets,262,changed RGB565 pixels,86,pixels
+bearing dart,5 degree buckets,263,changed RGB565 pixels,99,pixels
+bearing dart,5 degree buckets,264,changed RGB565 pixels,94,pixels
+bearing dart,5 degree buckets,265,changed RGB565 pixels,0,pixels
+bearing dart,5 degree buckets,266,changed RGB565 pixels,84,pixels
+bearing dart,5 degree buckets,267,changed RGB565 pixels,84,pixels
+bearing dart,5 degree buckets,268,changed RGB565 pixels,119,pixels
+bearing dart,5 degree buckets,269,changed RGB565 pixels,119,pixels
+bearing dart,5 degree buckets,270,changed RGB565 pixels,0,pixels
+bearing dart,5 degree buckets,271,changed RGB565 pixels,108,pixels
+bearing dart,5 degree buckets,272,changed RGB565 pixels,108,pixels
+bearing dart,5 degree buckets,273,changed RGB565 pixels,84,pixels
+bearing dart,5 degree buckets,274,changed RGB565 pixels,84,pixels
+bearing dart,5 degree buckets,275,changed RGB565 pixels,0,pixels
+bearing dart,5 degree buckets,276,changed RGB565 pixels,93,pixels
+bearing dart,5 degree buckets,277,changed RGB565 pixels,98,pixels
+bearing dart,5 degree buckets,278,changed RGB565 pixels,84,pixels
+bearing dart,5 degree buckets,279,changed RGB565 pixels,84,pixels
+bearing dart,5 degree buckets,280,changed RGB565 pixels,0,pixels
+bearing dart,5 degree buckets,281,changed RGB565 pixels,44,pixels
+bearing dart,5 degree buckets,282,changed RGB565 pixels,78,pixels
+bearing dart,5 degree buckets,283,changed RGB565 pixels,87,pixels
+bearing dart,5 degree buckets,284,changed RGB565 pixels,87,pixels
+bearing dart,5 degree buckets,285,changed RGB565 pixels,0,pixels
+bearing dart,5 degree buckets,286,changed RGB565 pixels,42,pixels
+bearing dart,5 degree buckets,287,changed RGB565 pixels,42,pixels
+bearing dart,5 degree buckets,288,changed RGB565 pixels,102,pixels
+bearing dart,5 degree buckets,289,changed RGB565 pixels,73,pixels
+bearing dart,5 degree buckets,290,changed RGB565 pixels,0,pixels
+bearing dart,5 degree buckets,291,changed RGB565 pixels,83,pixels
+bearing dart,5 degree buckets,292,changed RGB565 pixels,83,pixels
+bearing dart,5 degree buckets,293,changed RGB565 pixels,118,pixels
+bearing dart,5 degree buckets,294,changed RGB565 pixels,78,pixels
+bearing dart,5 degree buckets,295,changed RGB565 pixels,0,pixels
+bearing dart,5 degree buckets,296,changed RGB565 pixels,46,pixels
+bearing dart,5 degree buckets,297,changed RGB565 pixels,46,pixels
+bearing dart,5 degree buckets,298,changed RGB565 pixels,90,pixels
+bearing dart,5 degree buckets,299,changed RGB565 pixels,45,pixels
+bearing dart,5 degree buckets,300,changed RGB565 pixels,0,pixels
+bearing dart,5 degree buckets,301,changed RGB565 pixels,83,pixels
+bearing dart,5 degree buckets,302,changed RGB565 pixels,83,pixels
+bearing dart,5 degree buckets,303,changed RGB565 pixels,104,pixels
+bearing dart,5 degree buckets,304,changed RGB565 pixels,44,pixels
+bearing dart,5 degree buckets,305,changed RGB565 pixels,0,pixels
+bearing dart,5 degree buckets,306,changed RGB565 pixels,82,pixels
+bearing dart,5 degree buckets,307,changed RGB565 pixels,106,pixels
+bearing dart,5 degree buckets,308,changed RGB565 pixels,46,pixels
+bearing dart,5 degree buckets,309,changed RGB565 pixels,0,pixels
+bearing dart,5 degree buckets,310,changed RGB565 pixels,0,pixels
+bearing dart,5 degree buckets,311,changed RGB565 pixels,0,pixels
+bearing dart,5 degree buckets,312,changed RGB565 pixels,95,pixels
+bearing dart,5 degree buckets,313,changed RGB565 pixels,49,pixels
+bearing dart,5 degree buckets,314,changed RGB565 pixels,0,pixels
+bearing dart,5 degree buckets,315,changed RGB565 pixels,0,pixels
+bearing dart,5 degree buckets,316,changed RGB565 pixels,0,pixels
+bearing dart,5 degree buckets,317,changed RGB565 pixels,49,pixels
+bearing dart,5 degree buckets,318,changed RGB565 pixels,96,pixels
+bearing dart,5 degree buckets,319,changed RGB565 pixels,0,pixels
+bearing dart,5 degree buckets,320,changed RGB565 pixels,0,pixels
+bearing dart,5 degree buckets,321,changed RGB565 pixels,0,pixels
+bearing dart,5 degree buckets,322,changed RGB565 pixels,46,pixels
+bearing dart,5 degree buckets,323,changed RGB565 pixels,109,pixels
+bearing dart,5 degree buckets,324,changed RGB565 pixels,83,pixels
+bearing dart,5 degree buckets,325,changed RGB565 pixels,0,pixels
+bearing dart,5 degree buckets,326,changed RGB565 pixels,44,pixels
+bearing dart,5 degree buckets,327,changed RGB565 pixels,103,pixels
+bearing dart,5 degree buckets,328,changed RGB565 pixels,84,pixels
+bearing dart,5 degree buckets,329,changed RGB565 pixels,84,pixels
+bearing dart,5 degree buckets,330,changed RGB565 pixels,0,pixels
+bearing dart,5 degree buckets,331,changed RGB565 pixels,45,pixels
+bearing dart,5 degree buckets,332,changed RGB565 pixels,91,pixels
+bearing dart,5 degree buckets,333,changed RGB565 pixels,46,pixels
+bearing dart,5 degree buckets,334,changed RGB565 pixels,46,pixels
+bearing dart,5 degree buckets,335,changed RGB565 pixels,0,pixels
+bearing dart,5 degree buckets,336,changed RGB565 pixels,78,pixels
+bearing dart,5 degree buckets,337,changed RGB565 pixels,117,pixels
+bearing dart,5 degree buckets,338,changed RGB565 pixels,82,pixels
+bearing dart,5 degree buckets,339,changed RGB565 pixels,82,pixels
+bearing dart,5 degree buckets,340,changed RGB565 pixels,0,pixels
+bearing dart,5 degree buckets,341,changed RGB565 pixels,75,pixels
+bearing dart,5 degree buckets,342,changed RGB565 pixels,103,pixels
+bearing dart,5 degree buckets,343,changed RGB565 pixels,43,pixels
+bearing dart,5 degree buckets,344,changed RGB565 pixels,43,pixels
+bearing dart,5 degree buckets,345,changed RGB565 pixels,0,pixels
+bearing dart,5 degree buckets,346,changed RGB565 pixels,89,pixels
+bearing dart,5 degree buckets,347,changed RGB565 pixels,89,pixels
+bearing dart,5 degree buckets,348,changed RGB565 pixels,79,pixels
+bearing dart,5 degree buckets,349,changed RGB565 pixels,44,pixels
+bearing dart,5 degree buckets,350,changed RGB565 pixels,0,pixels
+bearing dart,5 degree buckets,351,changed RGB565 pixels,86,pixels
+bearing dart,5 degree buckets,352,changed RGB565 pixels,86,pixels
+bearing dart,5 degree buckets,353,changed RGB565 pixels,100,pixels
+bearing dart,5 degree buckets,354,changed RGB565 pixels,95,pixels
+bearing dart,5 degree buckets,355,changed RGB565 pixels,0,pixels
+bearing dart,5 degree buckets,356,changed RGB565 pixels,86,pixels
+bearing dart,5 degree buckets,357,changed RGB565 pixels,86,pixels
+bearing dart,5 degree buckets,358,changed RGB565 pixels,109,pixels
+bearing dart,5 degree buckets,359,changed RGB565 pixels,109,pixels
+bearing dart,10 degree buckets,0,changed RGB565 pixels,0,pixels
+bearing dart,10 degree buckets,1,changed RGB565 pixels,118,pixels
+bearing dart,10 degree buckets,2,changed RGB565 pixels,118,pixels
+bearing dart,10 degree buckets,3,changed RGB565 pixels,118,pixels
+bearing dart,10 degree buckets,4,changed RGB565 pixels,118,pixels
+bearing dart,10 degree buckets,5,changed RGB565 pixels,113,pixels
+bearing dart,10 degree buckets,6,changed RGB565 pixels,104,pixels
+bearing dart,10 degree buckets,7,changed RGB565 pixels,94,pixels
+bearing dart,10 degree buckets,8,changed RGB565 pixels,86,pixels
+bearing dart,10 degree buckets,9,changed RGB565 pixels,86,pixels
+bearing dart,10 degree buckets,10,changed RGB565 pixels,0,pixels
+bearing dart,10 degree buckets,11,changed RGB565 pixels,46,pixels
+bearing dart,10 degree buckets,12,changed RGB565 pixels,81,pixels
+bearing dart,10 degree buckets,13,changed RGB565 pixels,124,pixels
+bearing dart,10 degree buckets,14,changed RGB565 pixels,124,pixels
+bearing dart,10 degree buckets,15,changed RGB565 pixels,100,pixels
+bearing dart,10 degree buckets,16,changed RGB565 pixels,98,pixels
+bearing dart,10 degree buckets,17,changed RGB565 pixels,98,pixels
+bearing dart,10 degree buckets,18,changed RGB565 pixels,98,pixels
+bearing dart,10 degree buckets,19,changed RGB565 pixels,73,pixels
+bearing dart,10 degree buckets,20,changed RGB565 pixels,0,pixels
+bearing dart,10 degree buckets,21,changed RGB565 pixels,80,pixels
+bearing dart,10 degree buckets,22,changed RGB565 pixels,80,pixels
+bearing dart,10 degree buckets,23,changed RGB565 pixels,80,pixels
+bearing dart,10 degree buckets,24,changed RGB565 pixels,103,pixels
+bearing dart,10 degree buckets,25,changed RGB565 pixels,117,pixels
+bearing dart,10 degree buckets,26,changed RGB565 pixels,104,pixels
+bearing dart,10 degree buckets,27,changed RGB565 pixels,104,pixels
+bearing dart,10 degree buckets,28,changed RGB565 pixels,104,pixels
+bearing dart,10 degree buckets,29,changed RGB565 pixels,95,pixels
+bearing dart,10 degree buckets,30,changed RGB565 pixels,0,pixels
+bearing dart,10 degree buckets,31,changed RGB565 pixels,35,pixels
+bearing dart,10 degree buckets,32,changed RGB565 pixels,35,pixels
+bearing dart,10 degree buckets,33,changed RGB565 pixels,35,pixels
+bearing dart,10 degree buckets,34,changed RGB565 pixels,88,pixels
+bearing dart,10 degree buckets,35,changed RGB565 pixels,118,pixels
+bearing dart,10 degree buckets,36,changed RGB565 pixels,128,pixels
+bearing dart,10 degree buckets,37,changed RGB565 pixels,91,pixels
+bearing dart,10 degree buckets,38,changed RGB565 pixels,46,pixels
+bearing dart,10 degree buckets,39,changed RGB565 pixels,0,pixels
+bearing dart,10 degree buckets,40,changed RGB565 pixels,0,pixels
+bearing dart,10 degree buckets,41,changed RGB565 pixels,0,pixels
+bearing dart,10 degree buckets,42,changed RGB565 pixels,96,pixels
+bearing dart,10 degree buckets,43,changed RGB565 pixels,106,pixels
+bearing dart,10 degree buckets,44,changed RGB565 pixels,115,pixels
+bearing dart,10 degree buckets,45,changed RGB565 pixels,113,pixels
+bearing dart,10 degree buckets,46,changed RGB565 pixels,113,pixels
+bearing dart,10 degree buckets,47,changed RGB565 pixels,104,pixels
+bearing dart,10 degree buckets,48,changed RGB565 pixels,96,pixels
+bearing dart,10 degree buckets,49,changed RGB565 pixels,0,pixels
+bearing dart,10 degree buckets,50,changed RGB565 pixels,0,pixels
+bearing dart,10 degree buckets,51,changed RGB565 pixels,0,pixels
+bearing dart,10 degree buckets,52,changed RGB565 pixels,46,pixels
+bearing dart,10 degree buckets,53,changed RGB565 pixels,91,pixels
+bearing dart,10 degree buckets,54,changed RGB565 pixels,124,pixels
+bearing dart,10 degree buckets,55,changed RGB565 pixels,112,pixels
+bearing dart,10 degree buckets,56,changed RGB565 pixels,103,pixels
+bearing dart,10 degree buckets,57,changed RGB565 pixels,84,pixels
+bearing dart,10 degree buckets,58,changed RGB565 pixels,84,pixels
+bearing dart,10 degree buckets,59,changed RGB565 pixels,84,pixels
+bearing dart,10 degree buckets,60,changed RGB565 pixels,0,pixels
+bearing dart,10 degree buckets,61,changed RGB565 pixels,45,pixels
+bearing dart,10 degree buckets,62,changed RGB565 pixels,90,pixels
+bearing dart,10 degree buckets,63,changed RGB565 pixels,90,pixels
+bearing dart,10 degree buckets,64,changed RGB565 pixels,90,pixels
+bearing dart,10 degree buckets,65,changed RGB565 pixels,111,pixels
+bearing dart,10 degree buckets,66,changed RGB565 pixels,103,pixels
+bearing dart,10 degree buckets,67,changed RGB565 pixels,81,pixels
+bearing dart,10 degree buckets,68,changed RGB565 pixels,81,pixels
+bearing dart,10 degree buckets,69,changed RGB565 pixels,81,pixels
+bearing dart,10 degree buckets,70,changed RGB565 pixels,0,pixels
+bearing dart,10 degree buckets,71,changed RGB565 pixels,75,pixels
+bearing dart,10 degree buckets,72,changed RGB565 pixels,101,pixels
+bearing dart,10 degree buckets,73,changed RGB565 pixels,101,pixels
+bearing dart,10 degree buckets,74,changed RGB565 pixels,101,pixels
+bearing dart,10 degree buckets,75,changed RGB565 pixels,115,pixels
+bearing dart,10 degree buckets,76,changed RGB565 pixels,122,pixels
+bearing dart,10 degree buckets,77,changed RGB565 pixels,122,pixels
+bearing dart,10 degree buckets,78,changed RGB565 pixels,78,pixels
+bearing dart,10 degree buckets,79,changed RGB565 pixels,43,pixels
+bearing dart,10 degree buckets,80,changed RGB565 pixels,0,pixels
+bearing dart,10 degree buckets,81,changed RGB565 pixels,87,pixels
+bearing dart,10 degree buckets,82,changed RGB565 pixels,87,pixels
+bearing dart,10 degree buckets,83,changed RGB565 pixels,94,pixels
+bearing dart,10 degree buckets,84,changed RGB565 pixels,104,pixels
+bearing dart,10 degree buckets,85,changed RGB565 pixels,112,pixels
+bearing dart,10 degree buckets,86,changed RGB565 pixels,95,pixels
+bearing dart,10 degree buckets,87,changed RGB565 pixels,95,pixels
+bearing dart,10 degree buckets,88,changed RGB565 pixels,95,pixels
+bearing dart,10 degree buckets,89,changed RGB565 pixels,95,pixels
+bearing dart,10 degree buckets,90,changed RGB565 pixels,0,pixels
+bearing dart,10 degree buckets,91,changed RGB565 pixels,113,pixels
+bearing dart,10 degree buckets,92,changed RGB565 pixels,113,pixels
+bearing dart,10 degree buckets,93,changed RGB565 pixels,113,pixels
+bearing dart,10 degree buckets,94,changed RGB565 pixels,113,pixels
+bearing dart,10 degree buckets,95,changed RGB565 pixels,113,pixels
+bearing dart,10 degree buckets,96,changed RGB565 pixels,105,pixels
+bearing dart,10 degree buckets,97,changed RGB565 pixels,95,pixels
+bearing dart,10 degree buckets,98,changed RGB565 pixels,88,pixels
+bearing dart,10 degree buckets,99,changed RGB565 pixels,88,pixels
+bearing dart,10 degree buckets,100,changed RGB565 pixels,0,pixels
+bearing dart,10 degree buckets,101,changed RGB565 pixels,43,pixels
+bearing dart,10 degree buckets,102,changed RGB565 pixels,78,pixels
+bearing dart,10 degree buckets,103,changed RGB565 pixels,122,pixels
+bearing dart,10 degree buckets,104,changed RGB565 pixels,122,pixels
+bearing dart,10 degree buckets,105,changed RGB565 pixels,103,pixels
+bearing dart,10 degree buckets,106,changed RGB565 pixels,102,pixels
+bearing dart,10 degree buckets,107,changed RGB565 pixels,102,pixels
+bearing dart,10 degree buckets,108,changed RGB565 pixels,102,pixels
+bearing dart,10 degree buckets,109,changed RGB565 pixels,75,pixels
+bearing dart,10 degree buckets,110,changed RGB565 pixels,0,pixels
+bearing dart,10 degree buckets,111,changed RGB565 pixels,81,pixels
+bearing dart,10 degree buckets,112,changed RGB565 pixels,81,pixels
+bearing dart,10 degree buckets,113,changed RGB565 pixels,81,pixels
+bearing dart,10 degree buckets,114,changed RGB565 pixels,107,pixels
+bearing dart,10 degree buckets,115,changed RGB565 pixels,118,pixels
+bearing dart,10 degree buckets,116,changed RGB565 pixels,106,pixels
+bearing dart,10 degree buckets,117,changed RGB565 pixels,106,pixels
+bearing dart,10 degree buckets,118,changed RGB565 pixels,106,pixels
+bearing dart,10 degree buckets,119,changed RGB565 pixels,98,pixels
+bearing dart,10 degree buckets,120,changed RGB565 pixels,0,pixels
+bearing dart,10 degree buckets,121,changed RGB565 pixels,36,pixels
+bearing dart,10 degree buckets,122,changed RGB565 pixels,36,pixels
+bearing dart,10 degree buckets,123,changed RGB565 pixels,36,pixels
+bearing dart,10 degree buckets,124,changed RGB565 pixels,89,pixels
+bearing dart,10 degree buckets,125,changed RGB565 pixels,118,pixels
+bearing dart,10 degree buckets,126,changed RGB565 pixels,127,pixels
+bearing dart,10 degree buckets,127,changed RGB565 pixels,91,pixels
+bearing dart,10 degree buckets,128,changed RGB565 pixels,46,pixels
+bearing dart,10 degree buckets,129,changed RGB565 pixels,0,pixels
+bearing dart,10 degree buckets,130,changed RGB565 pixels,0,pixels
+bearing dart,10 degree buckets,131,changed RGB565 pixels,0,pixels
+bearing dart,10 degree buckets,132,changed RGB565 pixels,97,pixels
+bearing dart,10 degree buckets,133,changed RGB565 pixels,107,pixels
+bearing dart,10 degree buckets,134,changed RGB565 pixels,116,pixels
+bearing dart,10 degree buckets,135,changed RGB565 pixels,115,pixels
+bearing dart,10 degree buckets,136,changed RGB565 pixels,115,pixels
+bearing dart,10 degree buckets,137,changed RGB565 pixels,106,pixels
+bearing dart,10 degree buckets,138,changed RGB565 pixels,98,pixels
+bearing dart,10 degree buckets,139,changed RGB565 pixels,0,pixels
+bearing dart,10 degree buckets,140,changed RGB565 pixels,0,pixels
+bearing dart,10 degree buckets,141,changed RGB565 pixels,0,pixels
+bearing dart,10 degree buckets,142,changed RGB565 pixels,46,pixels
+bearing dart,10 degree buckets,143,changed RGB565 pixels,91,pixels
+bearing dart,10 degree buckets,144,changed RGB565 pixels,125,pixels
+bearing dart,10 degree buckets,145,changed RGB565 pixels,107,pixels
+bearing dart,10 degree buckets,146,changed RGB565 pixels,88,pixels
+bearing dart,10 degree buckets,147,changed RGB565 pixels,34,pixels
+bearing dart,10 degree buckets,148,changed RGB565 pixels,34,pixels
+bearing dart,10 degree buckets,149,changed RGB565 pixels,34,pixels
+bearing dart,10 degree buckets,150,changed RGB565 pixels,0,pixels
+bearing dart,10 degree buckets,151,changed RGB565 pixels,99,pixels
+bearing dart,10 degree buckets,152,changed RGB565 pixels,107,pixels
+bearing dart,10 degree buckets,153,changed RGB565 pixels,107,pixels
+bearing dart,10 degree buckets,154,changed RGB565 pixels,107,pixels
+bearing dart,10 degree buckets,155,changed RGB565 pixels,113,pixels
+bearing dart,10 degree buckets,156,changed RGB565 pixels,105,pixels
+bearing dart,10 degree buckets,157,changed RGB565 pixels,82,pixels
+bearing dart,10 degree buckets,158,changed RGB565 pixels,82,pixels
+bearing dart,10 degree buckets,159,changed RGB565 pixels,82,pixels
+bearing dart,10 degree buckets,160,changed RGB565 pixels,0,pixels
+bearing dart,10 degree buckets,161,changed RGB565 pixels,76,pixels
+bearing dart,10 degree buckets,162,changed RGB565 pixels,104,pixels
+bearing dart,10 degree buckets,163,changed RGB565 pixels,104,pixels
+bearing dart,10 degree buckets,164,changed RGB565 pixels,104,pixels
+bearing dart,10 degree buckets,165,changed RGB565 pixels,116,pixels
+bearing dart,10 degree buckets,166,changed RGB565 pixels,123,pixels
+bearing dart,10 degree buckets,167,changed RGB565 pixels,123,pixels
+bearing dart,10 degree buckets,168,changed RGB565 pixels,79,pixels
+bearing dart,10 degree buckets,169,changed RGB565 pixels,43,pixels
+bearing dart,10 degree buckets,170,changed RGB565 pixels,0,pixels
+bearing dart,10 degree buckets,171,changed RGB565 pixels,88,pixels
+bearing dart,10 degree buckets,172,changed RGB565 pixels,88,pixels
+bearing dart,10 degree buckets,173,changed RGB565 pixels,94,pixels
+bearing dart,10 degree buckets,174,changed RGB565 pixels,105,pixels
+bearing dart,10 degree buckets,175,changed RGB565 pixels,113,pixels
+bearing dart,10 degree buckets,176,changed RGB565 pixels,114,pixels
+bearing dart,10 degree buckets,177,changed RGB565 pixels,114,pixels
+bearing dart,10 degree buckets,178,changed RGB565 pixels,114,pixels
+bearing dart,10 degree buckets,179,changed RGB565 pixels,114,pixels
+bearing dart,10 degree buckets,180,changed RGB565 pixels,0,pixels
+bearing dart,10 degree buckets,181,changed RGB565 pixels,94,pixels
+bearing dart,10 degree buckets,182,changed RGB565 pixels,94,pixels
+bearing dart,10 degree buckets,183,changed RGB565 pixels,94,pixels
+bearing dart,10 degree buckets,184,changed RGB565 pixels,94,pixels
+bearing dart,10 degree buckets,185,changed RGB565 pixels,111,pixels
+bearing dart,10 degree buckets,186,changed RGB565 pixels,103,pixels
+bearing dart,10 degree buckets,187,changed RGB565 pixels,93,pixels
+bearing dart,10 degree buckets,188,changed RGB565 pixels,85,pixels
+bearing dart,10 degree buckets,189,changed RGB565 pixels,85,pixels
+bearing dart,10 degree buckets,190,changed RGB565 pixels,0,pixels
+bearing dart,10 degree buckets,191,changed RGB565 pixels,43,pixels
+bearing dart,10 degree buckets,192,changed RGB565 pixels,77,pixels
+bearing dart,10 degree buckets,193,changed RGB565 pixels,121,pixels
+bearing dart,10 degree buckets,194,changed RGB565 pixels,121,pixels
+bearing dart,10 degree buckets,195,changed RGB565 pixels,99,pixels
+bearing dart,10 degree buckets,196,changed RGB565 pixels,98,pixels
+bearing dart,10 degree buckets,197,changed RGB565 pixels,98,pixels
+bearing dart,10 degree buckets,198,changed RGB565 pixels,98,pixels
+bearing dart,10 degree buckets,199,changed RGB565 pixels,73,pixels
+bearing dart,10 degree buckets,200,changed RGB565 pixels,0,pixels
+bearing dart,10 degree buckets,201,changed RGB565 pixels,82,pixels
+bearing dart,10 degree buckets,202,changed RGB565 pixels,82,pixels
+bearing dart,10 degree buckets,203,changed RGB565 pixels,82,pixels
+bearing dart,10 degree buckets,204,changed RGB565 pixels,104,pixels
+bearing dart,10 degree buckets,205,changed RGB565 pixels,104,pixels
+bearing dart,10 degree buckets,206,changed RGB565 pixels,90,pixels
+bearing dart,10 degree buckets,207,changed RGB565 pixels,90,pixels
+bearing dart,10 degree buckets,208,changed RGB565 pixels,90,pixels
+bearing dart,10 degree buckets,209,changed RGB565 pixels,46,pixels
+bearing dart,10 degree buckets,210,changed RGB565 pixels,0,pixels
+bearing dart,10 degree buckets,211,changed RGB565 pixels,84,pixels
+bearing dart,10 degree buckets,212,changed RGB565 pixels,84,pixels
+bearing dart,10 degree buckets,213,changed RGB565 pixels,84,pixels
+bearing dart,10 degree buckets,214,changed RGB565 pixels,103,pixels
+bearing dart,10 degree buckets,215,changed RGB565 pixels,115,pixels
+bearing dart,10 degree buckets,216,changed RGB565 pixels,126,pixels
+bearing dart,10 degree buckets,217,changed RGB565 pixels,89,pixels
+bearing dart,10 degree buckets,218,changed RGB565 pixels,46,pixels
+bearing dart,10 degree buckets,219,changed RGB565 pixels,0,pixels
+bearing dart,10 degree buckets,220,changed RGB565 pixels,0,pixels
+bearing dart,10 degree buckets,221,changed RGB565 pixels,0,pixels
+bearing dart,10 degree buckets,222,changed RGB565 pixels,94,pixels
+bearing dart,10 degree buckets,223,changed RGB565 pixels,104,pixels
+bearing dart,10 degree buckets,224,changed RGB565 pixels,113,pixels
+bearing dart,10 degree buckets,225,changed RGB565 pixels,113,pixels
+bearing dart,10 degree buckets,226,changed RGB565 pixels,113,pixels
+bearing dart,10 degree buckets,227,changed RGB565 pixels,104,pixels
+bearing dart,10 degree buckets,228,changed RGB565 pixels,96,pixels
+bearing dart,10 degree buckets,229,changed RGB565 pixels,0,pixels
+bearing dart,10 degree buckets,230,changed RGB565 pixels,0,pixels
+bearing dart,10 degree buckets,231,changed RGB565 pixels,0,pixels
+bearing dart,10 degree buckets,232,changed RGB565 pixels,46,pixels
+bearing dart,10 degree buckets,233,changed RGB565 pixels,90,pixels
+bearing dart,10 degree buckets,234,changed RGB565 pixels,125,pixels
+bearing dart,10 degree buckets,235,changed RGB565 pixels,106,pixels
+bearing dart,10 degree buckets,236,changed RGB565 pixels,86,pixels
+bearing dart,10 degree buckets,237,changed RGB565 pixels,33,pixels
+bearing dart,10 degree buckets,238,changed RGB565 pixels,33,pixels
+bearing dart,10 degree buckets,239,changed RGB565 pixels,33,pixels
+bearing dart,10 degree buckets,240,changed RGB565 pixels,0,pixels
+bearing dart,10 degree buckets,241,changed RGB565 pixels,95,pixels
+bearing dart,10 degree buckets,242,changed RGB565 pixels,105,pixels
+bearing dart,10 degree buckets,243,changed RGB565 pixels,105,pixels
+bearing dart,10 degree buckets,244,changed RGB565 pixels,105,pixels
+bearing dart,10 degree buckets,245,changed RGB565 pixels,111,pixels
+bearing dart,10 degree buckets,246,changed RGB565 pixels,103,pixels
+bearing dart,10 degree buckets,247,changed RGB565 pixels,82,pixels
+bearing dart,10 degree buckets,248,changed RGB565 pixels,82,pixels
+bearing dart,10 degree buckets,249,changed RGB565 pixels,82,pixels
+bearing dart,10 degree buckets,250,changed RGB565 pixels,0,pixels
+bearing dart,10 degree buckets,251,changed RGB565 pixels,75,pixels
+bearing dart,10 degree buckets,252,changed RGB565 pixels,101,pixels
+bearing dart,10 degree buckets,253,changed RGB565 pixels,101,pixels
+bearing dart,10 degree buckets,254,changed RGB565 pixels,101,pixels
+bearing dart,10 degree buckets,255,changed RGB565 pixels,117,pixels
+bearing dart,10 degree buckets,256,changed RGB565 pixels,125,pixels
+bearing dart,10 degree buckets,257,changed RGB565 pixels,125,pixels
+bearing dart,10 degree buckets,258,changed RGB565 pixels,81,pixels
+bearing dart,10 degree buckets,259,changed RGB565 pixels,46,pixels
+bearing dart,10 degree buckets,260,changed RGB565 pixels,0,pixels
+bearing dart,10 degree buckets,261,changed RGB565 pixels,86,pixels
+bearing dart,10 degree buckets,262,changed RGB565 pixels,86,pixels
+bearing dart,10 degree buckets,263,changed RGB565 pixels,94,pixels
+bearing dart,10 degree buckets,264,changed RGB565 pixels,105,pixels
+bearing dart,10 degree buckets,265,changed RGB565 pixels,114,pixels
+bearing dart,10 degree buckets,266,changed RGB565 pixels,119,pixels
+bearing dart,10 degree buckets,267,changed RGB565 pixels,119,pixels
+bearing dart,10 degree buckets,268,changed RGB565 pixels,119,pixels
+bearing dart,10 degree buckets,269,changed RGB565 pixels,119,pixels
+bearing dart,10 degree buckets,270,changed RGB565 pixels,0,pixels
+bearing dart,10 degree buckets,271,changed RGB565 pixels,108,pixels
+bearing dart,10 degree buckets,272,changed RGB565 pixels,108,pixels
+bearing dart,10 degree buckets,273,changed RGB565 pixels,108,pixels
+bearing dart,10 degree buckets,274,changed RGB565 pixels,108,pixels
+bearing dart,10 degree buckets,275,changed RGB565 pixels,113,pixels
+bearing dart,10 degree buckets,276,changed RGB565 pixels,105,pixels
+bearing dart,10 degree buckets,277,changed RGB565 pixels,93,pixels
+bearing dart,10 degree buckets,278,changed RGB565 pixels,84,pixels
+bearing dart,10 degree buckets,279,changed RGB565 pixels,84,pixels
+bearing dart,10 degree buckets,280,changed RGB565 pixels,0,pixels
+bearing dart,10 degree buckets,281,changed RGB565 pixels,44,pixels
+bearing dart,10 degree buckets,282,changed RGB565 pixels,78,pixels
+bearing dart,10 degree buckets,283,changed RGB565 pixels,124,pixels
+bearing dart,10 degree buckets,284,changed RGB565 pixels,124,pixels
+bearing dart,10 degree buckets,285,changed RGB565 pixels,104,pixels
+bearing dart,10 degree buckets,286,changed RGB565 pixels,102,pixels
+bearing dart,10 degree buckets,287,changed RGB565 pixels,102,pixels
+bearing dart,10 degree buckets,288,changed RGB565 pixels,102,pixels
+bearing dart,10 degree buckets,289,changed RGB565 pixels,73,pixels
+bearing dart,10 degree buckets,290,changed RGB565 pixels,0,pixels
+bearing dart,10 degree buckets,291,changed RGB565 pixels,83,pixels
+bearing dart,10 degree buckets,292,changed RGB565 pixels,83,pixels
+bearing dart,10 degree buckets,293,changed RGB565 pixels,83,pixels
+bearing dart,10 degree buckets,294,changed RGB565 pixels,107,pixels
+bearing dart,10 degree buckets,295,changed RGB565 pixels,103,pixels
+bearing dart,10 degree buckets,296,changed RGB565 pixels,90,pixels
+bearing dart,10 degree buckets,297,changed RGB565 pixels,90,pixels
+bearing dart,10 degree buckets,298,changed RGB565 pixels,90,pixels
+bearing dart,10 degree buckets,299,changed RGB565 pixels,45,pixels
+bearing dart,10 degree buckets,300,changed RGB565 pixels,0,pixels
+bearing dart,10 degree buckets,301,changed RGB565 pixels,83,pixels
+bearing dart,10 degree buckets,302,changed RGB565 pixels,83,pixels
+bearing dart,10 degree buckets,303,changed RGB565 pixels,83,pixels
+bearing dart,10 degree buckets,304,changed RGB565 pixels,103,pixels
+bearing dart,10 degree buckets,305,changed RGB565 pixels,116,pixels
+bearing dart,10 degree buckets,306,changed RGB565 pixels,125,pixels
+bearing dart,10 degree buckets,307,changed RGB565 pixels,91,pixels
+bearing dart,10 degree buckets,308,changed RGB565 pixels,46,pixels
+bearing dart,10 degree buckets,309,changed RGB565 pixels,0,pixels
+bearing dart,10 degree buckets,310,changed RGB565 pixels,0,pixels
+bearing dart,10 degree buckets,311,changed RGB565 pixels,0,pixels
+bearing dart,10 degree buckets,312,changed RGB565 pixels,95,pixels
+bearing dart,10 degree buckets,313,changed RGB565 pixels,105,pixels
+bearing dart,10 degree buckets,314,changed RGB565 pixels,114,pixels
+bearing dart,10 degree buckets,315,changed RGB565 pixels,113,pixels
+bearing dart,10 degree buckets,316,changed RGB565 pixels,113,pixels
+bearing dart,10 degree buckets,317,changed RGB565 pixels,104,pixels
+bearing dart,10 degree buckets,318,changed RGB565 pixels,96,pixels
+bearing dart,10 degree buckets,319,changed RGB565 pixels,0,pixels
+bearing dart,10 degree buckets,320,changed RGB565 pixels,0,pixels
+bearing dart,10 degree buckets,321,changed RGB565 pixels,0,pixels
+bearing dart,10 degree buckets,322,changed RGB565 pixels,46,pixels
+bearing dart,10 degree buckets,323,changed RGB565 pixels,91,pixels
+bearing dart,10 degree buckets,324,changed RGB565 pixels,124,pixels
+bearing dart,10 degree buckets,325,changed RGB565 pixels,111,pixels
+bearing dart,10 degree buckets,326,changed RGB565 pixels,102,pixels
+bearing dart,10 degree buckets,327,changed RGB565 pixels,84,pixels
+bearing dart,10 degree buckets,328,changed RGB565 pixels,84,pixels
+bearing dart,10 degree buckets,329,changed RGB565 pixels,84,pixels
+bearing dart,10 degree buckets,330,changed RGB565 pixels,0,pixels
+bearing dart,10 degree buckets,331,changed RGB565 pixels,45,pixels
+bearing dart,10 degree buckets,332,changed RGB565 pixels,91,pixels
+bearing dart,10 degree buckets,333,changed RGB565 pixels,91,pixels
+bearing dart,10 degree buckets,334,changed RGB565 pixels,91,pixels
+bearing dart,10 degree buckets,335,changed RGB565 pixels,113,pixels
+bearing dart,10 degree buckets,336,changed RGB565 pixels,105,pixels
+bearing dart,10 degree buckets,337,changed RGB565 pixels,82,pixels
+bearing dart,10 degree buckets,338,changed RGB565 pixels,82,pixels
+bearing dart,10 degree buckets,339,changed RGB565 pixels,82,pixels
+bearing dart,10 degree buckets,340,changed RGB565 pixels,0,pixels
+bearing dart,10 degree buckets,341,changed RGB565 pixels,75,pixels
+bearing dart,10 degree buckets,342,changed RGB565 pixels,103,pixels
+bearing dart,10 degree buckets,343,changed RGB565 pixels,103,pixels
+bearing dart,10 degree buckets,344,changed RGB565 pixels,103,pixels
+bearing dart,10 degree buckets,345,changed RGB565 pixels,116,pixels
+bearing dart,10 degree buckets,346,changed RGB565 pixels,125,pixels
+bearing dart,10 degree buckets,347,changed RGB565 pixels,125,pixels
+bearing dart,10 degree buckets,348,changed RGB565 pixels,79,pixels
+bearing dart,10 degree buckets,349,changed RGB565 pixels,44,pixels
+bearing dart,10 degree buckets,350,changed RGB565 pixels,0,pixels
+bearing dart,10 degree buckets,351,changed RGB565 pixels,86,pixels
+bearing dart,10 degree buckets,352,changed RGB565 pixels,86,pixels
+bearing dart,10 degree buckets,353,changed RGB565 pixels,95,pixels
+bearing dart,10 degree buckets,354,changed RGB565 pixels,107,pixels
+bearing dart,10 degree buckets,355,changed RGB565 pixels,126,pixels
+bearing dart,10 degree buckets,356,changed RGB565 pixels,109,pixels
+bearing dart,10 degree buckets,357,changed RGB565 pixels,109,pixels
+bearing dart,10 degree buckets,358,changed RGB565 pixels,109,pixels
+bearing dart,10 degree buckets,359,changed RGB565 pixels,109,pixels
+allocations <1024 bytes,quiet,0,allocated requests,129,requests
+allocations <1024 bytes,quiet,0,cumulative bytes,19430,bytes
+allocations <1024 bytes,quiet,0,peak requested bytes live,1064,bytes
+allocations <1024 bytes,quiet,0,outstanding requests,0,requests
+allocations <1024 bytes,ordinary12,0,allocated requests,387,requests
+allocations <1024 bytes,ordinary12,0,cumulative bytes,67678,bytes
+allocations <1024 bytes,ordinary12,0,peak requested bytes live,1669,bytes
+allocations <1024 bytes,ordinary12,0,outstanding requests,0,requests
+allocations <1024 bytes,warning12,0,allocated requests,399,requests
+allocations <1024 bytes,warning12,0,cumulative bytes,70533,bytes
+allocations <1024 bytes,warning12,0,peak requested bytes live,1819,bytes
+allocations <1024 bytes,warning12,0,outstanding requests,0,requests
+corners,track,0,draw callbacks after explicit radar invalidation,1,calls
+corners,zoom_out,0,draw callbacks after explicit radar invalidation,1,calls
+corners,zoom_in,0,draw callbacks after explicit radar invalidation,1,calls
+symbol cache,pass 1 quiet dirty,0,hits,0,requests
+symbol cache,pass 1 quiet dirty,0,misses,2,requests
+symbol cache,pass 1 quiet dirty,1,hits,0,requests
+symbol cache,pass 1 quiet dirty,1,misses,0,requests
+symbol cache,pass 1 quiet dirty,2,hits,0,requests
+symbol cache,pass 1 quiet dirty,2,misses,0,requests
+symbol cache,pass 1 quiet dirty,3,hits,0,requests
+symbol cache,pass 1 quiet dirty,3,misses,0,requests
+symbol cache,pass 1 quiet dirty,4,hits,0,requests
+symbol cache,pass 1 quiet dirty,4,misses,0,requests
+symbol cache,pass 1 quiet dirty,5,hits,0,requests
+symbol cache,pass 1 quiet dirty,5,misses,0,requests
+symbol cache,pass 1 quiet dirty,6,hits,0,requests
+symbol cache,pass 1 quiet dirty,6,misses,0,requests
+symbol cache,pass 1 quiet dirty,7,hits,0,requests
+symbol cache,pass 1 quiet dirty,7,misses,0,requests
+symbol cache,pass 1 quiet dirty,8,hits,0,requests
+symbol cache,pass 1 quiet dirty,8,misses,0,requests
+symbol cache,pass 1 quiet dirty,9,hits,0,requests
+symbol cache,pass 1 quiet dirty,9,misses,0,requests
+symbol cache,pass 1 quiet dirty,10,hits,0,requests
+symbol cache,pass 1 quiet dirty,10,misses,0,requests
+symbol cache,pass 1 quiet dirty,11,hits,0,requests
+symbol cache,pass 1 quiet dirty,11,misses,0,requests
+symbol cache,pass 1 quiet dirty,12,hits,0,requests
+symbol cache,pass 1 quiet dirty,12,misses,0,requests
+symbol cache,pass 1 quiet dirty,13,hits,0,requests
+symbol cache,pass 1 quiet dirty,13,misses,0,requests
+symbol cache,pass 1 quiet dirty,14,hits,0,requests
+symbol cache,pass 1 quiet dirty,14,misses,0,requests
+symbol cache,pass 1 quiet dirty,15,hits,0,requests
+symbol cache,pass 1 quiet dirty,15,misses,0,requests
+symbol cache,pass 1 quiet dirty,16,hits,0,requests
+symbol cache,pass 1 quiet dirty,16,misses,0,requests
+symbol cache,pass 1 quiet dirty,17,hits,0,requests
+symbol cache,pass 1 quiet dirty,17,misses,0,requests
+symbol cache,pass 1 quiet dirty,18,hits,0,requests
+symbol cache,pass 1 quiet dirty,18,misses,0,requests
+symbol cache,pass 1 quiet dirty,19,hits,0,requests
+symbol cache,pass 1 quiet dirty,19,misses,0,requests
+symbol cache,pass 1 quiet dirty,20,hits,0,requests
+symbol cache,pass 1 quiet dirty,20,misses,0,requests
+symbol cache,pass 1 quiet full,0,hits,2,requests
+symbol cache,pass 1 quiet full,0,misses,0,requests
+symbol cache,pass 1 quiet full,1,hits,2,requests
+symbol cache,pass 1 quiet full,1,misses,0,requests
+symbol cache,pass 1 quiet full,2,hits,2,requests
+symbol cache,pass 1 quiet full,2,misses,0,requests
+symbol cache,pass 1 quiet full,3,hits,2,requests
+symbol cache,pass 1 quiet full,3,misses,0,requests
+symbol cache,pass 1 quiet full,4,hits,2,requests
+symbol cache,pass 1 quiet full,4,misses,0,requests
+symbol cache,pass 1 quiet full,5,hits,2,requests
+symbol cache,pass 1 quiet full,5,misses,0,requests
+symbol cache,pass 1 quiet full,6,hits,2,requests
+symbol cache,pass 1 quiet full,6,misses,0,requests
+symbol cache,pass 1 quiet full,7,hits,2,requests
+symbol cache,pass 1 quiet full,7,misses,0,requests
+symbol cache,pass 1 quiet full,8,hits,2,requests
+symbol cache,pass 1 quiet full,8,misses,0,requests
+symbol cache,pass 1 quiet full,9,hits,2,requests
+symbol cache,pass 1 quiet full,9,misses,0,requests
+symbol cache,pass 1 quiet full,10,hits,2,requests
+symbol cache,pass 1 quiet full,10,misses,0,requests
+symbol cache,pass 1 quiet full,11,hits,2,requests
+symbol cache,pass 1 quiet full,11,misses,0,requests
+symbol cache,pass 1 quiet full,12,hits,2,requests
+symbol cache,pass 1 quiet full,12,misses,0,requests
+symbol cache,pass 1 quiet full,13,hits,2,requests
+symbol cache,pass 1 quiet full,13,misses,0,requests
+symbol cache,pass 1 quiet full,14,hits,2,requests
+symbol cache,pass 1 quiet full,14,misses,0,requests
+symbol cache,pass 1 quiet full,15,hits,2,requests
+symbol cache,pass 1 quiet full,15,misses,0,requests
+symbol cache,pass 1 quiet full,16,hits,2,requests
+symbol cache,pass 1 quiet full,16,misses,0,requests
+symbol cache,pass 1 quiet full,17,hits,2,requests
+symbol cache,pass 1 quiet full,17,misses,0,requests
+symbol cache,pass 1 quiet full,18,hits,2,requests
+symbol cache,pass 1 quiet full,18,misses,0,requests
+symbol cache,pass 1 quiet full,19,hits,2,requests
+symbol cache,pass 1 quiet full,19,misses,0,requests
+symbol cache,pass 1 quiet full,20,hits,2,requests
+symbol cache,pass 1 quiet full,20,misses,0,requests
+symbol cache,pass 1 traffic dirty,0,hits,2,requests
+symbol cache,pass 1 traffic dirty,0,misses,24,requests
+symbol cache,pass 1 traffic dirty,1,hits,26,requests
+symbol cache,pass 1 traffic dirty,1,misses,0,requests
+symbol cache,pass 1 traffic dirty,2,hits,26,requests
+symbol cache,pass 1 traffic dirty,2,misses,0,requests
+symbol cache,pass 1 traffic dirty,3,hits,26,requests
+symbol cache,pass 1 traffic dirty,3,misses,0,requests
+symbol cache,pass 1 traffic dirty,4,hits,26,requests
+symbol cache,pass 1 traffic dirty,4,misses,0,requests
+symbol cache,pass 1 traffic dirty,5,hits,2,requests
+symbol cache,pass 1 traffic dirty,5,misses,24,requests
+symbol cache,pass 1 traffic dirty,6,hits,26,requests
+symbol cache,pass 1 traffic dirty,6,misses,0,requests
+symbol cache,pass 1 traffic dirty,7,hits,26,requests
+symbol cache,pass 1 traffic dirty,7,misses,0,requests
+symbol cache,pass 1 traffic dirty,8,hits,26,requests
+symbol cache,pass 1 traffic dirty,8,misses,0,requests
+symbol cache,pass 1 traffic dirty,9,hits,26,requests
+symbol cache,pass 1 traffic dirty,9,misses,0,requests
+symbol cache,pass 1 traffic dirty,10,hits,26,requests
+symbol cache,pass 1 traffic dirty,10,misses,0,requests
+symbol cache,pass 1 traffic dirty,11,hits,26,requests
+symbol cache,pass 1 traffic dirty,11,misses,0,requests
+symbol cache,pass 1 traffic dirty,12,hits,26,requests
+symbol cache,pass 1 traffic dirty,12,misses,0,requests
+symbol cache,pass 1 traffic dirty,13,hits,26,requests
+symbol cache,pass 1 traffic dirty,13,misses,0,requests
+symbol cache,pass 1 traffic dirty,14,hits,26,requests
+symbol cache,pass 1 traffic dirty,14,misses,0,requests
+symbol cache,pass 1 traffic dirty,15,hits,2,requests
+symbol cache,pass 1 traffic dirty,15,misses,24,requests
+symbol cache,pass 1 traffic dirty,16,hits,26,requests
+symbol cache,pass 1 traffic dirty,16,misses,0,requests
+symbol cache,pass 1 traffic dirty,17,hits,26,requests
+symbol cache,pass 1 traffic dirty,17,misses,0,requests
+symbol cache,pass 1 traffic dirty,18,hits,26,requests
+symbol cache,pass 1 traffic dirty,18,misses,0,requests
+symbol cache,pass 1 traffic dirty,19,hits,26,requests
+symbol cache,pass 1 traffic dirty,19,misses,0,requests
+symbol cache,pass 1 traffic dirty,20,hits,26,requests
+symbol cache,pass 1 traffic dirty,20,misses,0,requests
+symbol cache,pass 1 traffic full,0,hits,26,requests
+symbol cache,pass 1 traffic full,0,misses,0,requests
+symbol cache,pass 1 traffic full,1,hits,26,requests
+symbol cache,pass 1 traffic full,1,misses,0,requests
+symbol cache,pass 1 traffic full,2,hits,26,requests
+symbol cache,pass 1 traffic full,2,misses,0,requests
+symbol cache,pass 1 traffic full,3,hits,26,requests
+symbol cache,pass 1 traffic full,3,misses,0,requests
+symbol cache,pass 1 traffic full,4,hits,26,requests
+symbol cache,pass 1 traffic full,4,misses,0,requests
+symbol cache,pass 1 traffic full,5,hits,26,requests
+symbol cache,pass 1 traffic full,5,misses,0,requests
+symbol cache,pass 1 traffic full,6,hits,26,requests
+symbol cache,pass 1 traffic full,6,misses,0,requests
+symbol cache,pass 1 traffic full,7,hits,26,requests
+symbol cache,pass 1 traffic full,7,misses,0,requests
+symbol cache,pass 1 traffic full,8,hits,26,requests
+symbol cache,pass 1 traffic full,8,misses,0,requests
+symbol cache,pass 1 traffic full,9,hits,26,requests
+symbol cache,pass 1 traffic full,9,misses,0,requests
+symbol cache,pass 1 traffic full,10,hits,26,requests
+symbol cache,pass 1 traffic full,10,misses,0,requests
+symbol cache,pass 1 traffic full,11,hits,26,requests
+symbol cache,pass 1 traffic full,11,misses,0,requests
+symbol cache,pass 1 traffic full,12,hits,26,requests
+symbol cache,pass 1 traffic full,12,misses,0,requests
+symbol cache,pass 1 traffic full,13,hits,26,requests
+symbol cache,pass 1 traffic full,13,misses,0,requests
+symbol cache,pass 1 traffic full,14,hits,26,requests
+symbol cache,pass 1 traffic full,14,misses,0,requests
+symbol cache,pass 1 traffic full,15,hits,26,requests
+symbol cache,pass 1 traffic full,15,misses,0,requests
+symbol cache,pass 1 traffic full,16,hits,26,requests
+symbol cache,pass 1 traffic full,16,misses,0,requests
+symbol cache,pass 1 traffic full,17,hits,26,requests
+symbol cache,pass 1 traffic full,17,misses,0,requests
+symbol cache,pass 1 traffic full,18,hits,26,requests
+symbol cache,pass 1 traffic full,18,misses,0,requests
+symbol cache,pass 1 traffic full,19,hits,26,requests
+symbol cache,pass 1 traffic full,19,misses,0,requests
+symbol cache,pass 1 traffic full,20,hits,26,requests
+symbol cache,pass 1 traffic full,20,misses,0,requests
+symbol cache,pass 1 recovery dirty,0,hits,26,requests
+symbol cache,pass 1 recovery dirty,0,misses,0,requests
+symbol cache,pass 1 recovery dirty,1,hits,26,requests
+symbol cache,pass 1 recovery dirty,1,misses,0,requests
+symbol cache,pass 1 recovery dirty,2,hits,26,requests
+symbol cache,pass 1 recovery dirty,2,misses,0,requests
+symbol cache,pass 1 recovery dirty,3,hits,26,requests
+symbol cache,pass 1 recovery dirty,3,misses,0,requests
+symbol cache,pass 1 recovery dirty,4,hits,26,requests
+symbol cache,pass 1 recovery dirty,4,misses,0,requests
+symbol cache,pass 1 recovery dirty,5,hits,26,requests
+symbol cache,pass 1 recovery dirty,5,misses,0,requests
+symbol cache,pass 1 recovery dirty,6,hits,26,requests
+symbol cache,pass 1 recovery dirty,6,misses,0,requests
+symbol cache,pass 1 recovery dirty,7,hits,26,requests
+symbol cache,pass 1 recovery dirty,7,misses,0,requests
+symbol cache,pass 1 recovery dirty,8,hits,26,requests
+symbol cache,pass 1 recovery dirty,8,misses,0,requests
+symbol cache,pass 1 recovery dirty,9,hits,26,requests
+symbol cache,pass 1 recovery dirty,9,misses,0,requests
+symbol cache,pass 1 recovery dirty,10,hits,26,requests
+symbol cache,pass 1 recovery dirty,10,misses,0,requests
+symbol cache,pass 1 recovery dirty,11,hits,26,requests
+symbol cache,pass 1 recovery dirty,11,misses,0,requests
+symbol cache,pass 1 recovery dirty,12,hits,26,requests
+symbol cache,pass 1 recovery dirty,12,misses,0,requests
+symbol cache,pass 1 recovery dirty,13,hits,26,requests
+symbol cache,pass 1 recovery dirty,13,misses,0,requests
+symbol cache,pass 1 recovery dirty,14,hits,26,requests
+symbol cache,pass 1 recovery dirty,14,misses,0,requests
+symbol cache,pass 1 recovery dirty,15,hits,26,requests
+symbol cache,pass 1 recovery dirty,15,misses,0,requests
+symbol cache,pass 1 recovery dirty,16,hits,26,requests
+symbol cache,pass 1 recovery dirty,16,misses,0,requests
+symbol cache,pass 1 recovery dirty,17,hits,26,requests
+symbol cache,pass 1 recovery dirty,17,misses,0,requests
+symbol cache,pass 1 recovery dirty,18,hits,26,requests
+symbol cache,pass 1 recovery dirty,18,misses,0,requests
+symbol cache,pass 1 recovery dirty,19,hits,26,requests
+symbol cache,pass 1 recovery dirty,19,misses,0,requests
+symbol cache,pass 1 recovery dirty,20,hits,26,requests
+symbol cache,pass 1 recovery dirty,20,misses,0,requests
+symbol cache,pass 1 recovery full,0,hits,26,requests
+symbol cache,pass 1 recovery full,0,misses,0,requests
+symbol cache,pass 1 recovery full,1,hits,26,requests
+symbol cache,pass 1 recovery full,1,misses,0,requests
+symbol cache,pass 1 recovery full,2,hits,26,requests
+symbol cache,pass 1 recovery full,2,misses,0,requests
+symbol cache,pass 1 recovery full,3,hits,26,requests
+symbol cache,pass 1 recovery full,3,misses,0,requests
+symbol cache,pass 1 recovery full,4,hits,26,requests
+symbol cache,pass 1 recovery full,4,misses,0,requests
+symbol cache,pass 1 recovery full,5,hits,26,requests
+symbol cache,pass 1 recovery full,5,misses,0,requests
+symbol cache,pass 1 recovery full,6,hits,26,requests
+symbol cache,pass 1 recovery full,6,misses,0,requests
+symbol cache,pass 1 recovery full,7,hits,26,requests
+symbol cache,pass 1 recovery full,7,misses,0,requests
+symbol cache,pass 1 recovery full,8,hits,26,requests
+symbol cache,pass 1 recovery full,8,misses,0,requests
+symbol cache,pass 1 recovery full,9,hits,26,requests
+symbol cache,pass 1 recovery full,9,misses,0,requests
+symbol cache,pass 1 recovery full,10,hits,26,requests
+symbol cache,pass 1 recovery full,10,misses,0,requests
+symbol cache,pass 1 recovery full,11,hits,26,requests
+symbol cache,pass 1 recovery full,11,misses,0,requests
+symbol cache,pass 1 recovery full,12,hits,26,requests
+symbol cache,pass 1 recovery full,12,misses,0,requests
+symbol cache,pass 1 recovery full,13,hits,26,requests
+symbol cache,pass 1 recovery full,13,misses,0,requests
+symbol cache,pass 1 recovery full,14,hits,26,requests
+symbol cache,pass 1 recovery full,14,misses,0,requests
+symbol cache,pass 1 recovery full,15,hits,26,requests
+symbol cache,pass 1 recovery full,15,misses,0,requests
+symbol cache,pass 1 recovery full,16,hits,26,requests
+symbol cache,pass 1 recovery full,16,misses,0,requests
+symbol cache,pass 1 recovery full,17,hits,26,requests
+symbol cache,pass 1 recovery full,17,misses,0,requests
+symbol cache,pass 1 recovery full,18,hits,26,requests
+symbol cache,pass 1 recovery full,18,misses,0,requests
+symbol cache,pass 1 recovery full,19,hits,26,requests
+symbol cache,pass 1 recovery full,19,misses,0,requests
+symbol cache,pass 1 recovery full,20,hits,26,requests
+symbol cache,pass 1 recovery full,20,misses,0,requests
+symbol cache,pass 2 quiet dirty,0,hits,2,requests
+symbol cache,pass 2 quiet dirty,0,misses,0,requests
+symbol cache,pass 2 quiet dirty,1,hits,0,requests
+symbol cache,pass 2 quiet dirty,1,misses,0,requests
+symbol cache,pass 2 quiet dirty,2,hits,0,requests
+symbol cache,pass 2 quiet dirty,2,misses,0,requests
+symbol cache,pass 2 quiet dirty,3,hits,0,requests
+symbol cache,pass 2 quiet dirty,3,misses,0,requests
+symbol cache,pass 2 quiet dirty,4,hits,0,requests
+symbol cache,pass 2 quiet dirty,4,misses,0,requests
+symbol cache,pass 2 quiet dirty,5,hits,0,requests
+symbol cache,pass 2 quiet dirty,5,misses,0,requests
+symbol cache,pass 2 quiet dirty,6,hits,0,requests
+symbol cache,pass 2 quiet dirty,6,misses,0,requests
+symbol cache,pass 2 quiet dirty,7,hits,0,requests
+symbol cache,pass 2 quiet dirty,7,misses,0,requests
+symbol cache,pass 2 quiet dirty,8,hits,0,requests
+symbol cache,pass 2 quiet dirty,8,misses,0,requests
+symbol cache,pass 2 quiet dirty,9,hits,0,requests
+symbol cache,pass 2 quiet dirty,9,misses,0,requests
+symbol cache,pass 2 quiet dirty,10,hits,0,requests
+symbol cache,pass 2 quiet dirty,10,misses,0,requests
+symbol cache,pass 2 quiet dirty,11,hits,0,requests
+symbol cache,pass 2 quiet dirty,11,misses,0,requests
+symbol cache,pass 2 quiet dirty,12,hits,0,requests
+symbol cache,pass 2 quiet dirty,12,misses,0,requests
+symbol cache,pass 2 quiet dirty,13,hits,0,requests
+symbol cache,pass 2 quiet dirty,13,misses,0,requests
+symbol cache,pass 2 quiet dirty,14,hits,0,requests
+symbol cache,pass 2 quiet dirty,14,misses,0,requests
+symbol cache,pass 2 quiet dirty,15,hits,0,requests
+symbol cache,pass 2 quiet dirty,15,misses,0,requests
+symbol cache,pass 2 quiet dirty,16,hits,0,requests
+symbol cache,pass 2 quiet dirty,16,misses,0,requests
+symbol cache,pass 2 quiet dirty,17,hits,0,requests
+symbol cache,pass 2 quiet dirty,17,misses,0,requests
+symbol cache,pass 2 quiet dirty,18,hits,0,requests
+symbol cache,pass 2 quiet dirty,18,misses,0,requests
+symbol cache,pass 2 quiet dirty,19,hits,0,requests
+symbol cache,pass 2 quiet dirty,19,misses,0,requests
+symbol cache,pass 2 quiet dirty,20,hits,0,requests
+symbol cache,pass 2 quiet dirty,20,misses,0,requests
+symbol cache,pass 2 quiet full,0,hits,2,requests
+symbol cache,pass 2 quiet full,0,misses,0,requests
+symbol cache,pass 2 quiet full,1,hits,2,requests
+symbol cache,pass 2 quiet full,1,misses,0,requests
+symbol cache,pass 2 quiet full,2,hits,2,requests
+symbol cache,pass 2 quiet full,2,misses,0,requests
+symbol cache,pass 2 quiet full,3,hits,2,requests
+symbol cache,pass 2 quiet full,3,misses,0,requests
+symbol cache,pass 2 quiet full,4,hits,2,requests
+symbol cache,pass 2 quiet full,4,misses,0,requests
+symbol cache,pass 2 quiet full,5,hits,2,requests
+symbol cache,pass 2 quiet full,5,misses,0,requests
+symbol cache,pass 2 quiet full,6,hits,2,requests
+symbol cache,pass 2 quiet full,6,misses,0,requests
+symbol cache,pass 2 quiet full,7,hits,2,requests
+symbol cache,pass 2 quiet full,7,misses,0,requests
+symbol cache,pass 2 quiet full,8,hits,2,requests
+symbol cache,pass 2 quiet full,8,misses,0,requests
+symbol cache,pass 2 quiet full,9,hits,2,requests
+symbol cache,pass 2 quiet full,9,misses,0,requests
+symbol cache,pass 2 quiet full,10,hits,2,requests
+symbol cache,pass 2 quiet full,10,misses,0,requests
+symbol cache,pass 2 quiet full,11,hits,2,requests
+symbol cache,pass 2 quiet full,11,misses,0,requests
+symbol cache,pass 2 quiet full,12,hits,2,requests
+symbol cache,pass 2 quiet full,12,misses,0,requests
+symbol cache,pass 2 quiet full,13,hits,2,requests
+symbol cache,pass 2 quiet full,13,misses,0,requests
+symbol cache,pass 2 quiet full,14,hits,2,requests
+symbol cache,pass 2 quiet full,14,misses,0,requests
+symbol cache,pass 2 quiet full,15,hits,2,requests
+symbol cache,pass 2 quiet full,15,misses,0,requests
+symbol cache,pass 2 quiet full,16,hits,2,requests
+symbol cache,pass 2 quiet full,16,misses,0,requests
+symbol cache,pass 2 quiet full,17,hits,2,requests
+symbol cache,pass 2 quiet full,17,misses,0,requests
+symbol cache,pass 2 quiet full,18,hits,2,requests
+symbol cache,pass 2 quiet full,18,misses,0,requests
+symbol cache,pass 2 quiet full,19,hits,2,requests
+symbol cache,pass 2 quiet full,19,misses,0,requests
+symbol cache,pass 2 quiet full,20,hits,2,requests
+symbol cache,pass 2 quiet full,20,misses,0,requests
+symbol cache,pass 2 traffic dirty,0,hits,26,requests
+symbol cache,pass 2 traffic dirty,0,misses,0,requests
+symbol cache,pass 2 traffic dirty,1,hits,26,requests
+symbol cache,pass 2 traffic dirty,1,misses,0,requests
+symbol cache,pass 2 traffic dirty,2,hits,26,requests
+symbol cache,pass 2 traffic dirty,2,misses,0,requests
+symbol cache,pass 2 traffic dirty,3,hits,26,requests
+symbol cache,pass 2 traffic dirty,3,misses,0,requests
+symbol cache,pass 2 traffic dirty,4,hits,26,requests
+symbol cache,pass 2 traffic dirty,4,misses,0,requests
+symbol cache,pass 2 traffic dirty,5,hits,26,requests
+symbol cache,pass 2 traffic dirty,5,misses,0,requests
+symbol cache,pass 2 traffic dirty,6,hits,26,requests
+symbol cache,pass 2 traffic dirty,6,misses,0,requests
+symbol cache,pass 2 traffic dirty,7,hits,26,requests
+symbol cache,pass 2 traffic dirty,7,misses,0,requests
+symbol cache,pass 2 traffic dirty,8,hits,26,requests
+symbol cache,pass 2 traffic dirty,8,misses,0,requests
+symbol cache,pass 2 traffic dirty,9,hits,26,requests
+symbol cache,pass 2 traffic dirty,9,misses,0,requests
+symbol cache,pass 2 traffic dirty,10,hits,26,requests
+symbol cache,pass 2 traffic dirty,10,misses,0,requests
+symbol cache,pass 2 traffic dirty,11,hits,26,requests
+symbol cache,pass 2 traffic dirty,11,misses,0,requests
+symbol cache,pass 2 traffic dirty,12,hits,26,requests
+symbol cache,pass 2 traffic dirty,12,misses,0,requests
+symbol cache,pass 2 traffic dirty,13,hits,26,requests
+symbol cache,pass 2 traffic dirty,13,misses,0,requests
+symbol cache,pass 2 traffic dirty,14,hits,26,requests
+symbol cache,pass 2 traffic dirty,14,misses,0,requests
+symbol cache,pass 2 traffic dirty,15,hits,26,requests
+symbol cache,pass 2 traffic dirty,15,misses,0,requests
+symbol cache,pass 2 traffic dirty,16,hits,26,requests
+symbol cache,pass 2 traffic dirty,16,misses,0,requests
+symbol cache,pass 2 traffic dirty,17,hits,26,requests
+symbol cache,pass 2 traffic dirty,17,misses,0,requests
+symbol cache,pass 2 traffic dirty,18,hits,26,requests
+symbol cache,pass 2 traffic dirty,18,misses,0,requests
+symbol cache,pass 2 traffic dirty,19,hits,26,requests
+symbol cache,pass 2 traffic dirty,19,misses,0,requests
+symbol cache,pass 2 traffic dirty,20,hits,26,requests
+symbol cache,pass 2 traffic dirty,20,misses,0,requests
+symbol cache,pass 2 traffic full,0,hits,26,requests
+symbol cache,pass 2 traffic full,0,misses,0,requests
+symbol cache,pass 2 traffic full,1,hits,26,requests
+symbol cache,pass 2 traffic full,1,misses,0,requests
+symbol cache,pass 2 traffic full,2,hits,26,requests
+symbol cache,pass 2 traffic full,2,misses,0,requests
+symbol cache,pass 2 traffic full,3,hits,26,requests
+symbol cache,pass 2 traffic full,3,misses,0,requests
+symbol cache,pass 2 traffic full,4,hits,26,requests
+symbol cache,pass 2 traffic full,4,misses,0,requests
+symbol cache,pass 2 traffic full,5,hits,26,requests
+symbol cache,pass 2 traffic full,5,misses,0,requests
+symbol cache,pass 2 traffic full,6,hits,26,requests
+symbol cache,pass 2 traffic full,6,misses,0,requests
+symbol cache,pass 2 traffic full,7,hits,26,requests
+symbol cache,pass 2 traffic full,7,misses,0,requests
+symbol cache,pass 2 traffic full,8,hits,26,requests
+symbol cache,pass 2 traffic full,8,misses,0,requests
+symbol cache,pass 2 traffic full,9,hits,26,requests
+symbol cache,pass 2 traffic full,9,misses,0,requests
+symbol cache,pass 2 traffic full,10,hits,26,requests
+symbol cache,pass 2 traffic full,10,misses,0,requests
+symbol cache,pass 2 traffic full,11,hits,26,requests
+symbol cache,pass 2 traffic full,11,misses,0,requests
+symbol cache,pass 2 traffic full,12,hits,26,requests
+symbol cache,pass 2 traffic full,12,misses,0,requests
+symbol cache,pass 2 traffic full,13,hits,26,requests
+symbol cache,pass 2 traffic full,13,misses,0,requests
+symbol cache,pass 2 traffic full,14,hits,26,requests
+symbol cache,pass 2 traffic full,14,misses,0,requests
+symbol cache,pass 2 traffic full,15,hits,26,requests
+symbol cache,pass 2 traffic full,15,misses,0,requests
+symbol cache,pass 2 traffic full,16,hits,26,requests
+symbol cache,pass 2 traffic full,16,misses,0,requests
+symbol cache,pass 2 traffic full,17,hits,26,requests
+symbol cache,pass 2 traffic full,17,misses,0,requests
+symbol cache,pass 2 traffic full,18,hits,26,requests
+symbol cache,pass 2 traffic full,18,misses,0,requests
+symbol cache,pass 2 traffic full,19,hits,26,requests
+symbol cache,pass 2 traffic full,19,misses,0,requests
+symbol cache,pass 2 traffic full,20,hits,26,requests
+symbol cache,pass 2 traffic full,20,misses,0,requests
+symbol cache,pass 2 recovery dirty,0,hits,26,requests
+symbol cache,pass 2 recovery dirty,0,misses,0,requests
+symbol cache,pass 2 recovery dirty,1,hits,26,requests
+symbol cache,pass 2 recovery dirty,1,misses,0,requests
+symbol cache,pass 2 recovery dirty,2,hits,26,requests
+symbol cache,pass 2 recovery dirty,2,misses,0,requests
+symbol cache,pass 2 recovery dirty,3,hits,26,requests
+symbol cache,pass 2 recovery dirty,3,misses,0,requests
+symbol cache,pass 2 recovery dirty,4,hits,26,requests
+symbol cache,pass 2 recovery dirty,4,misses,0,requests
+symbol cache,pass 2 recovery dirty,5,hits,26,requests
+symbol cache,pass 2 recovery dirty,5,misses,0,requests
+symbol cache,pass 2 recovery dirty,6,hits,26,requests
+symbol cache,pass 2 recovery dirty,6,misses,0,requests
+symbol cache,pass 2 recovery dirty,7,hits,26,requests
+symbol cache,pass 2 recovery dirty,7,misses,0,requests
+symbol cache,pass 2 recovery dirty,8,hits,26,requests
+symbol cache,pass 2 recovery dirty,8,misses,0,requests
+symbol cache,pass 2 recovery dirty,9,hits,26,requests
+symbol cache,pass 2 recovery dirty,9,misses,0,requests
+symbol cache,pass 2 recovery dirty,10,hits,26,requests
+symbol cache,pass 2 recovery dirty,10,misses,0,requests
+symbol cache,pass 2 recovery dirty,11,hits,26,requests
+symbol cache,pass 2 recovery dirty,11,misses,0,requests
+symbol cache,pass 2 recovery dirty,12,hits,26,requests
+symbol cache,pass 2 recovery dirty,12,misses,0,requests
+symbol cache,pass 2 recovery dirty,13,hits,26,requests
+symbol cache,pass 2 recovery dirty,13,misses,0,requests
+symbol cache,pass 2 recovery dirty,14,hits,26,requests
+symbol cache,pass 2 recovery dirty,14,misses,0,requests
+symbol cache,pass 2 recovery dirty,15,hits,26,requests
+symbol cache,pass 2 recovery dirty,15,misses,0,requests
+symbol cache,pass 2 recovery dirty,16,hits,26,requests
+symbol cache,pass 2 recovery dirty,16,misses,0,requests
+symbol cache,pass 2 recovery dirty,17,hits,26,requests
+symbol cache,pass 2 recovery dirty,17,misses,0,requests
+symbol cache,pass 2 recovery dirty,18,hits,26,requests
+symbol cache,pass 2 recovery dirty,18,misses,0,requests
+symbol cache,pass 2 recovery dirty,19,hits,26,requests
+symbol cache,pass 2 recovery dirty,19,misses,0,requests
+symbol cache,pass 2 recovery dirty,20,hits,26,requests
+symbol cache,pass 2 recovery dirty,20,misses,0,requests
+symbol cache,pass 2 recovery full,0,hits,26,requests
+symbol cache,pass 2 recovery full,0,misses,0,requests
+symbol cache,pass 2 recovery full,1,hits,26,requests
+symbol cache,pass 2 recovery full,1,misses,0,requests
+symbol cache,pass 2 recovery full,2,hits,26,requests
+symbol cache,pass 2 recovery full,2,misses,0,requests
+symbol cache,pass 2 recovery full,3,hits,26,requests
+symbol cache,pass 2 recovery full,3,misses,0,requests
+symbol cache,pass 2 recovery full,4,hits,26,requests
+symbol cache,pass 2 recovery full,4,misses,0,requests
+symbol cache,pass 2 recovery full,5,hits,26,requests
+symbol cache,pass 2 recovery full,5,misses,0,requests
+symbol cache,pass 2 recovery full,6,hits,26,requests
+symbol cache,pass 2 recovery full,6,misses,0,requests
+symbol cache,pass 2 recovery full,7,hits,26,requests
+symbol cache,pass 2 recovery full,7,misses,0,requests
+symbol cache,pass 2 recovery full,8,hits,26,requests
+symbol cache,pass 2 recovery full,8,misses,0,requests
+symbol cache,pass 2 recovery full,9,hits,26,requests
+symbol cache,pass 2 recovery full,9,misses,0,requests
+symbol cache,pass 2 recovery full,10,hits,26,requests
+symbol cache,pass 2 recovery full,10,misses,0,requests
+symbol cache,pass 2 recovery full,11,hits,26,requests
+symbol cache,pass 2 recovery full,11,misses,0,requests
+symbol cache,pass 2 recovery full,12,hits,26,requests
+symbol cache,pass 2 recovery full,12,misses,0,requests
+symbol cache,pass 2 recovery full,13,hits,26,requests
+symbol cache,pass 2 recovery full,13,misses,0,requests
+symbol cache,pass 2 recovery full,14,hits,26,requests
+symbol cache,pass 2 recovery full,14,misses,0,requests
+symbol cache,pass 2 recovery full,15,hits,26,requests
+symbol cache,pass 2 recovery full,15,misses,0,requests
+symbol cache,pass 2 recovery full,16,hits,26,requests
+symbol cache,pass 2 recovery full,16,misses,0,requests
+symbol cache,pass 2 recovery full,17,hits,26,requests
+symbol cache,pass 2 recovery full,17,misses,0,requests
+symbol cache,pass 2 recovery full,18,hits,26,requests
+symbol cache,pass 2 recovery full,18,misses,0,requests
+symbol cache,pass 2 recovery full,19,hits,26,requests
+symbol cache,pass 2 recovery full,19,misses,0,requests
+symbol cache,pass 2 recovery full,20,hits,26,requests
+symbol cache,pass 2 recovery full,20,misses,0,requests

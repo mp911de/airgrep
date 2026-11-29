@@ -2,7 +2,6 @@
 
 #include <array>
 #include <chrono>
-#include <string_view>
 
 #include "hwtest.hpp"
 
@@ -14,7 +13,6 @@ class DrawProfile {
 	static void stop();
 	void enter(const char* name);
 	void leave(const char* name);
-	[[nodiscard]] unsigned calls(std::string_view name) const;
 	bool print(Output& output, Clock::duration draw);
 
    private:

@@ -1,0 +1,6 @@
+Initializing custom C code using LVGL v9.6.0
+reference: 360 orientations checked, 0 masks, 0 pixel bytes, 0 failed allocations
+bounded: 360 orientations checked, 32 masks, 30217 pixel bytes, 0 failed allocations
+lazy: 360 orientations checked, 508 masks, 451528 pixel bytes, 0 failed allocations
+prefill: 360 orientations checked, 508 masks, 451528 pixel bytes, 0 failed allocations
+allocation failure: 360 orientations checked, 508 masks, 451528 pixel bytes, 457 failed allocations

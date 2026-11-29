@@ -1,0 +1,20 @@
+# A device that restarts stores a change first, also one younger than the 10 s after which it stores by itself.
+# The steps and the places as in device-settings-saved.txt.
+
+# System: 3000 ft
+tap:100,32
+wait:1000
+
+# Altitude filter 500 ft
+tap:-200,192
+tap:204,268
+tap:204,428
+tap:204,428
+tap:-204,428
+wait:1000
+
+# The device restarts, 2 s after the change
+restart
+
+# System shows 500 ft
+wait:2500

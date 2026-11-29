@@ -2,7 +2,6 @@
 
 #include <algorithm>
 #include <atomic>
-#include <bit>
 #include <cstdarg>
 #include <cstdio>
 
@@ -30,7 +29,6 @@
 #include "display/display.hpp"
 #include "esp_app_desc.h"
 #include "render_benchmark.hpp"
-#include "render_buffer_study.hpp"
 #endif
 
 namespace hwtest {
@@ -247,31 +245,6 @@ void cycle(Output& output) {
 #endif
 
 #ifdef HWTEST_RENDER
-bool valid_render_mask(unsigned mask) {
-	constexpr unsigned geometry =
-		RENDER_STUDY_GEOMETRY | RENDER_STUDY_GEOMETRY_EXTREME;
-	constexpr unsigned grid =
-		RENDER_STUDY_GRID_CACHE | RENDER_STUDY_SPARSE_GRID;
-	constexpr unsigned drawing =
-		RENDER_STUDY_DRAW | RENDER_STUDY_DRAW_EXTREME | RENDER_STUDY_DRAW_FINE |
-		RENDER_STUDY_DRAW_TEN | RENDER_STUDY_DRAW_TEN_BOUNDED;
-	constexpr unsigned all = geometry | RENDER_STUDY_RECOVERY_VARIANTS |
-							 drawing | RENDER_STUDY_INTERNAL_BUFFER |
-							 RENDER_STUDY_INVALIDATION | grid |
-							 RENDER_STUDY_GENERATIONS | RENDER_STUDY_TEXT_CACHE;
-	if ((mask & ~all) || ((mask & RENDER_STUDY_RECOVERY_CROPPED_BANKS) &&
-						  !(mask & RENDER_STUDY_RECOVERY_PREPARED_BATCH))) {
-		return false;
-	}
-	const unsigned recovery = mask & RENDER_STUDY_RECOVERY_VARIANTS;
-	constexpr unsigned prepared_crop = RENDER_STUDY_RECOVERY_PREPARED_BATCH |
-									   RENDER_STUDY_RECOVERY_CROPPED_BANKS;
-	return std::popcount(mask & geometry) <= 1 &&
-		   std::popcount(mask & grid) <= 1 &&
-		   std::popcount(mask & drawing) <= 1 &&
-		   (std::popcount(recovery) <= 1 || recovery == prepared_crop);
-}
-
 void render_memory(Output& output, const char* phase) {
 	multi_heap_info_t internal{};
 	heap_caps_get_info(&internal, MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT);
@@ -294,21 +267,6 @@ void render_memory(Output& output, const char* phase) {
 }
 
 lv_display_t* render_panel(Output& output) {
-	char sha256[65]{};
-	const auto& digest = esp_app_get_description()->app_elf_sha256;
-	for (size_t i = 0; i < sizeof digest; ++i) {
-		(void)std::snprintf(sha256 + i * 2, 3, "%02x", digest[i]);
-	}
-	output.print(
-#if CONFIG_IDF_TARGET_ESP32P4
-		"Render image ELF %s PSRAM %u MHz L2 cache line %u B, L2 %u KiB\n",
-		sha256, CONFIG_SPIRAM_SPEED, CONFIG_CACHE_L2_CACHE_LINE_SIZE,
-		CONFIG_CACHE_L2_CACHE_SIZE / 1024U);
-#else
-		"Render image ELF %s PSRAM %u MHz cache line %u B, "
-		"D-cache %u KiB\n",
-		sha256, CONFIG_SPIRAM_SPEED, CONFIG_ESP32S3_DATA_CACHE_LINE_SIZE,
-		CONFIG_ESP32S3_DATA_CACHE_SIZE / 1024U);
 	char sha256[65]{};
 	const auto& digest = esp_app_get_description()->app_elf_sha256;
 	for (size_t i = 0; i < sizeof digest; ++i) {
@@ -358,28 +316,12 @@ lv_display_t* render_panel(Output& output) {
 	return panel;
 }
 
-void render_periodic(Output& output, unsigned mask, bool scenarios) {
-	const char* test = scenarios ? "render_scenarios" : "render_periodic";
-	if (!valid_render_mask(mask) ||
-		(scenarios && (mask & RENDER_STUDY_INTERNAL_BUFFER))) {
-		output.report(test, false, "unknown or conflicting render variant");
-		return;
-	}
+void render_periodic(Output& output) {
 	if (lv_display_t* panel = render_panel(output)) {
-		const render::StudyBuffer buffer(panel, mask);
-		if (!buffer.valid()) {
-			output.report(test, false, "draw buffer allocation failed");
-			return;
-		}
-		const unsigned previous = airgrep_render_study_flags;
-		airgrep_render_study_flags = mask;
-		output.print("Render study mask %u\n", mask);
-		(scenarios ? render::scenarios : render::periodic)(
-			output, panel, [] { vTaskDelay(1); });
+		render::periodic(output, panel, [] { vTaskDelay(1); });
 		render_memory(output, "After periodic run");
-		airgrep_render_study_flags = previous;
 	} else {
-		output.report(test, false, "panel allocation failed");
+		output.report("render_periodic", false, "panel allocation failed");
 	}
 }
 
@@ -400,74 +342,6 @@ void render_profile(Output& output) {
 	}
 }
 
-void render_study(Output& output, std::optional<unsigned> mask,
-				  bool focused = false) {
-	const char* name = focused ? "render_focus" : "render_study";
-	if (mask && !valid_render_mask(*mask)) {
-		output.report(name, false, "unknown or conflicting render variant");
-		return;
-	}
-	if (lv_display_t* panel = render_panel(output)) {
-		render::study(
-			output, panel, [] { vTaskDelay(1); }, render_memory, mask, focused);
-	} else {
-		output.report(name, false, "panel allocation failed");
-	}
-}
-
-void render_accuracy(Output& output, unsigned mask) {
-	if (!valid_render_mask(mask)) {
-		output.report("render_accuracy", false,
-					  "unknown or conflicting render variant");
-		return;
-	}
-	if (lv_display_t* panel = render_panel(output)) {
-		render::accuracy(output, panel, [] { vTaskDelay(1); }, mask);
-		render_memory(output, "After accuracy run");
-	} else {
-		output.report("render_accuracy", false, "panel allocation failed");
-	}
-}
-
-void render_publications(Output& output, unsigned mask) {
-	if (!valid_render_mask(mask) || (mask & RENDER_STUDY_INTERNAL_BUFFER)) {
-		output.report("render_publications", false,
-					  "requires a valid direct-buffer mask");
-		return;
-	}
-	if (lv_display_t* panel = render_panel(output)) {
-		render::publications(output, panel, [] { vTaskDelay(1); }, mask);
-	} else {
-		output.report("render_publications", false, "panel allocation failed");
-	}
-}
-
-void render_atlas(Output& output, unsigned mask) {
-	if (!valid_render_mask(mask) || (mask & RENDER_STUDY_INTERNAL_BUFFER)) {
-		output.report("render_atlas", false,
-					  "requires a valid direct-buffer mask");
-		return;
-	}
-	if (lv_display_t* panel = render_panel(output)) {
-		render::atlas(output, panel, [] { vTaskDelay(1); }, mask);
-		render_memory(output, "After symbol study");
-	} else {
-		output.report("render_atlas", false, "panel allocation failed");
-	}
-}
-
-void render_recovery(Output& output, unsigned mask) {
-	if (!valid_render_mask(mask) || (mask & RENDER_STUDY_INTERNAL_BUFFER)) {
-		output.report("render_recovery", false,
-					  "requires a valid direct-buffer mask");
-		return;
-	}
-	if (lv_display_t* panel = render_panel(output)) {
-		render::recovery(output, panel, [] { vTaskDelay(1); }, mask);
-	} else {
-		output.report("render_recovery", false, "panel allocation failed");
-	}
-}
 #endif
 
 constexpr Entry kEntries[] = {
@@ -496,62 +370,12 @@ constexpr Entry kEntries[] = {
 	 cycle},
 #endif
 #ifdef HWTEST_RENDER
-#if CONFIG_AIRGREP_BOARD_P4_NANO
-	{"render_comparison",
-	 "Measure the ten S3 baseline scenes and emit RGB565 frames", true,
-	 [](Output& output) {
-		 if (auto* panel = render_panel(output)) {
-			 render::comparison(output, panel);
-		 } else {
-			 output.report("render_comparison", false,
-						   "panel allocation failed");
-		 }
-	 }},
-#endif
-	{"render_periodic", "Time periodic LVGL rendering, optional study mask",
-	 true,
-	 [](Output& output) {
-		 render_periodic(output, RENDER_STUDY_DEFAULT, false);
-	 },
-	 [](Output& output, unsigned mask) {
-		 render_periodic(output, mask, false);
-	 }},
+	{"render_periodic", "Time periodic LVGL rendering", true, render_periodic},
 	{"render_single",
 	 "Render one full traffic frame with the LVGL timer stopped", true,
 	 render_single},
 	{"render_profile", "Profile full traffic frames with LVGL draw hooks", true,
 	 render_profile},
-	{"render_study", "Compare render variants, optional decimal mask", true,
-	 [](Output& output) { render_study(output, {}); },
-	 [](Output& output, unsigned mask) { render_study(output, mask); }},
-	{"render_focus", "Measure a single mask over six representative redraws",
-	 true,
-	 [](Output& output) { render_study(output, RENDER_STUDY_DEFAULT, true); },
-	 [](Output& output, unsigned mask) { render_study(output, mask, true); }},
-	{"render_accuracy", "Compare native RGB565 frames, optional decimal mask",
-	 true,
-	 [](Output& output) { render_accuracy(output, RENDER_STUDY_DEFAULT); },
-	 render_accuracy},
-	{"render_publications",
-	 "Count whole-radar draws for status, traffic, GNSS and bands", true,
-	 [](Output& output) { render_publications(output, RENDER_STUDY_DEFAULT); },
-	 render_publications},
-	{"render_atlas", "Measure cold and warm aircraft symbol rotations", true,
-	 [](Output& output) { render_atlas(output, RENDER_STUDY_DEFAULT); },
-	 render_atlas},
-	{"render_scenarios",
-	 "Time quiet, little traffic, warning and recovery; check redraws and zoom",
-	 true,
-	 [](Output& output) {
-		 render_periodic(output, RENDER_STUDY_DEFAULT, true);
-	 },
-	 [](Output& output, unsigned mask) {
-		 render_periodic(output, mask, true);
-	 }},
-	{"render_recovery",
-	 "Measure paired recovery outline costs across sector sizes", true,
-	 [](Output& output) { render_recovery(output, RENDER_STUDY_DEFAULT); },
-	 render_recovery},
 #endif
 };
 

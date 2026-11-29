@@ -1,0 +1,13 @@
+scene,redraw,native_draw_ms,sparse_draw_ms,saved_ms,native_p95_ms,sparse_p95_ms,native_renders_per_s,sparse_renders_per_s
+quiet,dirty,2.38,2.4,-0.02,2.41,2.42,25.88,25.71
+quiet,full,42.91,36.21,6.7,45.92,37.47,16.63,20.0
+one_target,dirty,35.76,27.05,8.71,39.19,28.69,19.91,25.04
+one_target,full,51.23,45.69,5.54,52.22,46.73,14.28,16.69
+three_targets,dirty,42.68,35.98,6.7,47.53,41.19,17.45,18.98
+three_targets,full,63.36,57.58,5.78,64.98,58.24,12.5,14.19
+traffic,dirty,53.93,47.07,6.86,64.18,49.67,14.05,16.34
+traffic,full,83.16,76.94,6.22,86.4,78.41,10.01,11.06
+warning,dirty,63.68,56.5,7.18,65.22,57.9,12.5,14.19
+warning,full,90.55,85.07,5.48,93.29,86.44,9.1,9.96
+recovery,dirty,57.36,51.3,6.06,58.83,52.65,14.19,14.29
+recovery,full,85.97,81.83,4.14,87.26,83.32,10.01,10.0

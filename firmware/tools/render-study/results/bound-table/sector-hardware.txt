@@ -1,0 +1,1096 @@
+$ uptime
+Firmware             airgrep 0.1.0-ge9c2392-dirty (Nov 24 2026 20:21:31)
+Variant              s3+800x480-touch
+IDF                  v6.1-dirty
+Board                S3 Plus
+Chip                 ESP32-S3 (QFN56) rev v0.2, 2 cores @ 240 MHz
+Memory               Flash 16 MB (JEDEC 0x852018, embedded none), PSRAM 8 MB (embedded 8 MB AP 3.3 V)
+MAC                  68:EE:8F:4D:0C:74
+Device ID            airgrep-68ee8f4d0c74
+Last reset           USB
+Uptime               0d 00:00:21
+Mode                 UNKNOWN
+Health               OK (0x0)
+Load                 core0 1 %, core1 0 %, overall 0 %
+Internal RAM         144 KB free, 108 KB minimum, 267 KB total
+PSRAM                6411 KB free, 6411 KB minimum, 7168 KB total
+
+$ hwtest 23 361473
+Render image ELF 019b5562d3b33b233b94ae474f59e01f162a6dd71bfade6ea89ea91512e998ce PSRAM 80 MHz cache line 64 B
+Before render setup: internal free 114507 B, largest block 36864 B, low 82380 B, PSRAM free 6565048 B, hwtest stack low 29852 B
+Before UI creation: internal free 114507 B, largest block 36864 B, low 82380 B, PSRAM free 5794996 B, hwtest stack low 29348 B
+LVGL heap free 1040228 B, largest block 1040216 B, peak used 6092 B
+After UI creation: internal free 114507 B, largest block 36864 B, low 82380 B, PSRAM free 5794996 B, hwtest stack low 29348 B
+LVGL heap free 866584 B, largest block 866564 B, peak used 161656 B
+recovery 361473 1deg pairs 20 cold_off_ms 96.48 cold_on_ms 125.07 cold_delta_ms +28.59 mean_off_ms 97.11 mean_on_ms 97.76 median_delta_ms +0.56 p95_delta_ms +2.48 off_tasks 207 on_tasks 211 cold_cache_B 160252 warm_cache_B 160252 lv_used_B 160316 psram_used_B 0
+accuracy 361473 1deg 20 production_vs_candidate 280 0.072917 206 57 165 411cbf06 d3eaa4c7
+recovery 361473 45deg pairs 20 cold_off_ms 96.05 cold_on_ms 126.88 cold_delta_ms +30.83 mean_off_ms 97.52 mean_on_ms 98.13 median_delta_ms +0.73 p95_delta_ms +2.27 off_tasks 207 on_tasks 214 cold_cache_B 160252 warm_cache_B 160252 lv_used_B 160332 psram_used_B 0
+accuracy 361473 45deg 20 production_vs_candidate 789 0.205469 206 57 165 b66bb6b9 f8c971ea
+recovery 361473 180deg pairs 20 cold_off_ms 98.08 cold_on_ms 125.61 cold_delta_ms +27.54 mean_off_ms 97.04 mean_on_ms 99.60 median_delta_ms +2.45 p95_delta_ms +4.72 off_tasks 207 on_tasks 225 cold_cache_B 157180 warm_cache_B 157180 lv_used_B 157260 psram_used_B 0
+accuracy 361473 180deg 20 production_vs_candidate 2766 0.720313 206 57 165 347df28c ddff73f8
+recovery 361473 359deg pairs 20 cold_off_ms 96.53 cold_on_ms 128.71 cold_delta_ms +32.19 mean_off_ms 97.50 mean_on_ms 100.23 median_delta_ms +2.65 p95_delta_ms +4.58 off_tasks 207 on_tasks 233 cold_cache_B 160252 warm_cache_B 160252 lv_used_B 160332 psram_used_B 0
+accuracy 361473 359deg 20 production_vs_candidate 4969 1.294010 206 57 165 0a477564 780f6210
+recovery 361473 360deg pairs 20 cold_off_ms 96.35 cold_on_ms 124.37 cold_delta_ms +28.02 mean_off_ms 97.20 mean_on_ms 99.66 median_delta_ms +2.68 p95_delta_ms +3.96 off_tasks 207 on_tasks 231 cold_cache_B 154108 warm_cache_B 154108 lv_used_B 154184 psram_used_B 0
+accuracy 361473 360deg 20 production_vs_candidate 0 0.000000 0 0 0 86f2e3ea 86f2e3ea
+recovery 361473 north pairs 20 cold_off_ms 97.85 cold_on_ms 125.55 cold_delta_ms +27.70 mean_off_ms 97.00 mean_on_ms 97.86 median_delta_ms +0.63 p95_delta_ms +2.96 off_tasks 207 on_tasks 213 cold_cache_B 160252 warm_cache_B 160252 lv_used_B 160332 psram_used_B 0
+accuracy 361473 north 20 production_vs_candidate 335 0.087240 206 57 165 bfcd43cd ddd2061a
+recovery 361473 moving pairs 20 cold_off_ms 96.83 cold_on_ms 124.95 cold_delta_ms +28.12 mean_off_ms 97.28 mean_on_ms 105.51 median_delta_ms +8.20 p95_delta_ms +10.39 off_tasks 207 on_tasks 225 cold_cache_B 157180 warm_cache_B 218620 lv_used_B 218780 psram_used_B 0
+accuracy 361473 moving 20 production_vs_candidate 2200 0.572917 206 57 165 e050e10d c0df2491
+recovery 361473 fragmented8 pairs 20 cold_off_ms 96.19 cold_on_ms 136.61 cold_delta_ms +40.42 mean_off_ms 97.11 mean_on_ms 101.95 median_delta_ms +4.58 p95_delta_ms +7.20 off_tasks 207 on_tasks 239 cold_cache_B 166396 warm_cache_B 166396 lv_used_B 166484 psram_used_B 0
+accuracy 361473 fragmented8 20 production_vs_candidate 4240 1.104167 206 57 165 976dacde 017618e4
+recovery 361473 moving32 pairs 20 cold_off_ms 96.68 cold_on_ms 157.98 cold_delta_ms +61.29 mean_off_ms 97.30 mean_on_ms 121.18 median_delta_ms +21.36 p95_delta_ms +37.29 off_tasks 207 on_tasks 240 cold_cache_B 190972 warm_cache_B 295420 lv_used_B 295680 psram_used_B 0
+accuracy 361473 moving32 20 production_vs_candidate 7889 2.054427 206 57 165 b9c91a0f 3ad98147
+HWTEST render_recovery PASS paired full frames completed
+
+$ hwtest 23 1147905
+Render image ELF 019b5562d3b33b233b94ae474f59e01f162a6dd71bfade6ea89ea91512e998ce PSRAM 80 MHz cache line 64 B
+Before render setup: internal free 114483 B, largest block 36864 B, low 82004 B, PSRAM free 5749720 B, hwtest stack low 29852 B
+LVGL heap free 776576 B, largest block 773004 B, peak used 544268 B
+recovery 1147905 1deg pairs 20 cold_off_ms 96.53 cold_on_ms 101.80 cold_delta_ms +5.27 mean_off_ms 97.61 mean_on_ms 98.40 median_delta_ms +0.64 p95_delta_ms +2.61 off_tasks 207 on_tasks 221 cold_cache_B 17076 warm_cache_B 17076 lv_used_B 17296 psram_used_B 0
+accuracy 1147905 1deg 20 production_vs_candidate 0 0.000000 0 0 0 411cbf06 411cbf06
+recovery 1147905 45deg pairs 20 cold_off_ms 98.47 cold_on_ms 101.55 cold_delta_ms +3.08 mean_off_ms 97.17 mean_on_ms 98.59 median_delta_ms +1.44 p95_delta_ms +3.64 off_tasks 207 on_tasks 225 cold_cache_B 21212 warm_cache_B 21212 lv_used_B 21460 psram_used_B 0
+accuracy 1147905 45deg 20 production_vs_candidate 0 0.000000 0 0 0 b66bb6b9 b66bb6b9
+recovery 1147905 180deg pairs 20 cold_off_ms 96.33 cold_on_ms 106.52 cold_delta_ms +10.18 mean_off_ms 97.27 mean_on_ms 99.59 median_delta_ms +2.31 p95_delta_ms +4.07 off_tasks 207 on_tasks 246 cold_cache_B 43304 warm_cache_B 43304 lv_used_B 43812 psram_used_B 0
+accuracy 1147905 180deg 20 production_vs_candidate 0 0.000000 0 0 0 347df28c 347df28c
+recovery 1147905 359deg pairs 20 cold_off_ms 96.40 cold_on_ms 113.93 cold_delta_ms +17.54 mean_off_ms 97.79 mean_on_ms 101.31 median_delta_ms +3.87 p95_delta_ms +4.82 off_tasks 207 on_tasks 269 cold_cache_B 67560 warm_cache_B 67560 lv_used_B 68344 psram_used_B 0
+accuracy 1147905 359deg 20 production_vs_candidate 0 0.000000 0 0 0 0a477564 0a477564
+recovery 1147905 360deg pairs 20 cold_off_ms 97.07 cold_on_ms 111.72 cold_delta_ms +14.65 mean_off_ms 97.41 mean_on_ms 100.50 median_delta_ms +3.17 p95_delta_ms +4.74 off_tasks 207 on_tasks 259 cold_cache_B 56968 warm_cache_B 56968 lv_used_B 57624 psram_used_B 0
+accuracy 1147905 360deg 20 production_vs_candidate 0 0.000000 0 0 0 86f2e3ea 86f2e3ea
+recovery 1147905 north pairs 20 cold_off_ms 96.30 cold_on_ms 100.98 cold_delta_ms +4.67 mean_off_ms 97.71 mean_on_ms 98.34 median_delta_ms +0.73 p95_delta_ms +2.33 off_tasks 207 on_tasks 221 cold_cache_B 17004 warm_cache_B 17004 lv_used_B 17192 psram_used_B 0
+accuracy 1147905 north 20 production_vs_candidate 0 0.000000 0 0 0 bfcd43cd bfcd43cd
+recovery 1147905 moving pairs 20 cold_off_ms 96.59 cold_on_ms 107.64 cold_delta_ms +11.05 mean_off_ms 97.41 mean_on_ms 107.88 median_delta_ms +10.51 p95_delta_ms +11.48 off_tasks 207 on_tasks 247 cold_cache_B 43304 warm_cache_B 76992 lv_used_B 78004 psram_used_B 0
+accuracy 1147905 moving 20 production_vs_candidate 0 0.000000 0 0 0 e050e10d e050e10d
+recovery 1147905 fragmented8 pairs 20 cold_off_ms 95.93 cold_on_ms 126.14 cold_delta_ms +30.22 mean_off_ms 97.03 mean_on_ms 103.04 median_delta_ms +5.96 p95_delta_ms +6.85 off_tasks 207 on_tasks 298 cold_cache_B 97996 warm_cache_B 97996 lv_used_B 99100 psram_used_B 0
+accuracy 1147905 fragmented8 20 production_vs_candidate 0 0.000000 0 0 0 976dacde 976dacde
+recovery 1147905 moving32 pairs 20 cold_off_ms 96.57 cold_on_ms 178.28 cold_delta_ms +81.70 mean_off_ms 97.64 mean_on_ms 178.35 median_delta_ms +81.14 p95_delta_ms +82.41 off_tasks 207 on_tasks 329 cold_cache_B 128600 warm_cache_B 130704 lv_used_B 132248 psram_used_B 0
+accuracy 1147905 moving32 20 production_vs_candidate 0 0.000000 0 0 0 b9c91a0f b9c91a0f
+HWTEST render_recovery PASS paired full frames completed
+
+$ hwtest 23 99329
+Render image ELF 019b5562d3b33b233b94ae474f59e01f162a6dd71bfade6ea89ea91512e998ce PSRAM 80 MHz cache line 64 B
+Before render setup: internal free 114463 B, largest block 36864 B, low 81976 B, PSRAM free 5749720 B, hwtest stack low 29852 B
+LVGL heap free 776576 B, largest block 772980 B, peak used 544268 B
+recovery 99329 1deg pairs 20 cold_off_ms 96.09 cold_on_ms 106.32 cold_delta_ms +10.22 mean_off_ms 96.74 mean_on_ms 107.22 median_delta_ms +10.34 p95_delta_ms +11.50 off_tasks 207 on_tasks 738 cold_cache_B 0 warm_cache_B 0 lv_used_B 0 psram_used_B 0
+accuracy 99329 1deg 20 production_vs_candidate 0 0.000000 0 0 0 411cbf06 411cbf06
+recovery 99329 45deg pairs 20 cold_off_ms 95.91 cold_on_ms 111.90 cold_delta_ms +15.99 mean_off_ms 97.06 mean_on_ms 110.55 median_delta_ms +13.28 p95_delta_ms +16.29 off_tasks 207 on_tasks 870 cold_cache_B 0 warm_cache_B 0 lv_used_B 0 psram_used_B 0
+accuracy 99329 45deg 20 production_vs_candidate 0 0.000000 0 0 0 b66bb6b9 b66bb6b9
+recovery 99329 180deg pairs 20 cold_off_ms 96.77 cold_on_ms 128.00 cold_delta_ms +31.23 mean_off_ms 97.46 mean_on_ms 128.02 median_delta_ms +30.86 p95_delta_ms +31.59 off_tasks 207 on_tasks 1867 cold_cache_B 0 warm_cache_B 0 lv_used_B 0 psram_used_B 0
+accuracy 99329 180deg 20 production_vs_candidate 0 0.000000 0 0 0 347df28c 347df28c
+recovery 99329 359deg pairs 20 cold_off_ms 96.11 cold_on_ms 149.15 cold_delta_ms +53.04 mean_off_ms 96.95 mean_on_ms 149.49 median_delta_ms +52.31 p95_delta_ms +54.47 off_tasks 207 on_tasks 3011 cold_cache_B 0 warm_cache_B 0 lv_used_B 0 psram_used_B 0
+accuracy 99329 359deg 20 production_vs_candidate 0 0.000000 0 0 0 0a477564 0a477564
+recovery 99329 360deg pairs 20 cold_off_ms 97.58 cold_on_ms 139.39 cold_delta_ms +41.82 mean_off_ms 96.90 mean_on_ms 140.27 median_delta_ms +43.34 p95_delta_ms +45.22 off_tasks 207 on_tasks 2486 cold_cache_B 0 warm_cache_B 0 lv_used_B 0 psram_used_B 0
+accuracy 99329 360deg 20 production_vs_candidate 0 0.000000 0 0 0 86f2e3ea 86f2e3ea
+recovery 99329 north pairs 20 cold_off_ms 96.62 cold_on_ms 109.11 cold_delta_ms +12.50 mean_off_ms 97.11 mean_on_ms 110.07 median_delta_ms +13.00 p95_delta_ms +14.92 off_tasks 207 on_tasks 890 cold_cache_B 0 warm_cache_B 0 lv_used_B 0 psram_used_B 0
+accuracy 99329 north 20 production_vs_candidate 0 0.000000 0 0 0 bfcd43cd bfcd43cd
+recovery 99329 moving pairs 20 cold_off_ms 95.86 cold_on_ms 129.29 cold_delta_ms +33.44 mean_off_ms 97.69 mean_on_ms 127.59 median_delta_ms +30.20 p95_delta_ms +31.13 off_tasks 207 on_tasks 1779 cold_cache_B 0 warm_cache_B 0 lv_used_B 0 psram_used_B 0
+accuracy 99329 moving 20 production_vs_candidate 0 0.000000 0 0 0 e050e10d e050e10d
+recovery 99329 fragmented8 pairs 20 cold_off_ms 96.06 cold_on_ms 186.94 cold_delta_ms +90.88 mean_off_ms 97.62 mean_on_ms 185.24 median_delta_ms +88.09 p95_delta_ms +89.18 off_tasks 207 on_tasks 4953 cold_cache_B 0 warm_cache_B 0 lv_used_B 0 psram_used_B 0
+accuracy 99329 fragmented8 20 production_vs_candidate 0 0.000000 0 0 0 976dacde 976dacde
+recovery 99329 moving32 pairs 20 cold_off_ms 97.00 cold_on_ms 403.63 cold_delta_ms +306.63 mean_off_ms 97.17 mean_on_ms 404.70 median_delta_ms +307.76 p95_delta_ms +310.82 off_tasks 207 on_tasks 16959 cold_cache_B 0 warm_cache_B 0 lv_used_B 0 psram_used_B 0
+accuracy 99329 moving32 20 production_vs_candidate 0 0.000000 0 0 0 b9c91a0f b9c91a0f
+HWTEST render_recovery PASS paired full frames completed
+
+$ hwtest 23 99337
+Render image ELF 019b5562d3b33b233b94ae474f59e01f162a6dd71bfade6ea89ea91512e998ce PSRAM 80 MHz cache line 64 B
+Before render setup: internal free 114443 B, largest block 36864 B, low 81964 B, PSRAM free 5749720 B, hwtest stack low 29852 B
+LVGL heap free 776576 B, largest block 772980 B, peak used 544268 B
+recovery 99337 1deg pairs 20 cold_off_ms 96.13 cold_on_ms 99.40 cold_delta_ms +3.27 mean_off_ms 97.23 mean_on_ms 100.09 median_delta_ms +3.16 p95_delta_ms +5.04 off_tasks 207 on_tasks 228 cold_cache_B 0 warm_cache_B 0 lv_used_B 0 psram_used_B 0
+accuracy 99337 1deg 20 production_vs_candidate 287 0.074740 148 45 123 411cbf06 6afcc7a1
+recovery 99337 45deg pairs 20 cold_off_ms 96.17 cold_on_ms 100.50 cold_delta_ms +4.34 mean_off_ms 96.87 mean_on_ms 101.47 median_delta_ms +4.62 p95_delta_ms +5.67 off_tasks 207 on_tasks 250 cold_cache_B 0 warm_cache_B 0 lv_used_B 0 psram_used_B 0
+accuracy 99337 45deg 20 production_vs_candidate 583 0.151823 173 49 132 b66bb6b9 294a7d6b
+recovery 99337 180deg pairs 20 cold_off_ms 96.02 cold_on_ms 104.43 cold_delta_ms +8.41 mean_off_ms 97.12 mean_on_ms 105.57 median_delta_ms +8.29 p95_delta_ms +11.10 off_tasks 207 on_tasks 275 cold_cache_B 0 warm_cache_B 0 lv_used_B 0 psram_used_B 0
+accuracy 99337 180deg 20 production_vs_candidate 1333 0.347135 206 57 165 347df28c 886a810d
+recovery 99337 359deg pairs 20 cold_off_ms 96.50 cold_on_ms 111.38 cold_delta_ms +14.88 mean_off_ms 96.79 mean_on_ms 111.45 median_delta_ms +14.69 p95_delta_ms +16.72 off_tasks 207 on_tasks 321 cold_cache_B 0 warm_cache_B 0 lv_used_B 0 psram_used_B 0
+accuracy 99337 359deg 20 production_vs_candidate 2185 0.569010 206 57 165 0a477564 a5562c37
+recovery 99337 360deg pairs 20 cold_off_ms 96.09 cold_on_ms 111.67 cold_delta_ms +15.57 mean_off_ms 97.32 mean_on_ms 108.32 median_delta_ms +10.97 p95_delta_ms +12.59 off_tasks 207 on_tasks 301 cold_cache_B 0 warm_cache_B 0 lv_used_B 0 psram_used_B 0
+accuracy 99337 360deg 20 production_vs_candidate 1896 0.493750 206 57 165 86f2e3ea 6e18535b
+recovery 99337 north pairs 20 cold_off_ms 96.56 cold_on_ms 100.05 cold_delta_ms +3.49 mean_off_ms 97.10 mean_on_ms 100.90 median_delta_ms +3.81 p95_delta_ms +5.18 off_tasks 207 on_tasks 235 cold_cache_B 0 warm_cache_B 0 lv_used_B 0 psram_used_B 0
+accuracy 99337 north 20 production_vs_candidate 497 0.129427 148 45 123 bfcd43cd 062a1d49
+recovery 99337 moving pairs 20 cold_off_ms 96.06 cold_on_ms 105.32 cold_delta_ms +9.26 mean_off_ms 97.34 mean_on_ms 106.14 median_delta_ms +8.63 p95_delta_ms +10.99 off_tasks 207 on_tasks 275 cold_cache_B 0 warm_cache_B 0 lv_used_B 0 psram_used_B 0
+accuracy 99337 moving 20 production_vs_candidate 1318 0.343229 206 57 165 e050e10d 325793d7
+recovery 99337 fragmented8 pairs 20 cold_off_ms 95.92 cold_on_ms 119.83 cold_delta_ms +23.91 mean_off_ms 96.81 mean_on_ms 120.53 median_delta_ms +23.87 p95_delta_ms +25.27 off_tasks 207 on_tasks 407 cold_cache_B 0 warm_cache_B 0 lv_used_B 0 psram_used_B 0
+accuracy 99337 fragmented8 20 production_vs_candidate 3539 0.921615 206 57 165 976dacde 2ceb7ea1
+recovery 99337 moving32 pairs 20 cold_off_ms 96.84 cold_on_ms 180.86 cold_delta_ms +84.02 mean_off_ms 96.97 mean_on_ms 180.40 median_delta_ms +83.10 p95_delta_ms +85.53 off_tasks 207 on_tasks 911 cold_cache_B 0 warm_cache_B 0 lv_used_B 0 psram_used_B 0
+accuracy 99337 moving32 20 production_vs_candidate 12441 3.239844 206 57 165 b9c91a0f f70d74d3
+HWTEST render_recovery PASS paired full frames completed
+
+$ hwtest 23 99333
+Render image ELF 019b5562d3b33b233b94ae474f59e01f162a6dd71bfade6ea89ea91512e998ce PSRAM 80 MHz cache line 64 B
+Before render setup: internal free 114423 B, largest block 36864 B, low 81912 B, PSRAM free 5749720 B, hwtest stack low 29852 B
+LVGL heap free 776576 B, largest block 772980 B, peak used 544268 B
+recovery 99333 1deg pairs 20 cold_off_ms 96.17 cold_on_ms 103.66 cold_delta_ms +7.49 mean_off_ms 97.05 mean_on_ms 102.22 median_delta_ms +5.06 p95_delta_ms +7.24 off_tasks 207 on_tasks 228 cold_cache_B 0 warm_cache_B 0 lv_used_B 0 psram_used_B 0
+accuracy 99333 1deg 20 production_vs_candidate 0 0.000000 0 0 0 411cbf06 411cbf06
+recovery 99333 45deg pairs 20 cold_off_ms 96.16 cold_on_ms 104.47 cold_delta_ms +8.32 mean_off_ms 96.97 mean_on_ms 105.03 median_delta_ms +8.19 p95_delta_ms +10.32 off_tasks 207 on_tasks 240 cold_cache_B 0 warm_cache_B 0 lv_used_B 0 psram_used_B 0
+accuracy 99333 45deg 20 production_vs_candidate 0 0.000000 0 0 0 b66bb6b9 b66bb6b9
+recovery 99333 180deg pairs 20 cold_off_ms 96.48 cold_on_ms 112.86 cold_delta_ms +16.38 mean_off_ms 96.79 mean_on_ms 114.45 median_delta_ms +17.86 p95_delta_ms +20.54 off_tasks 207 on_tasks 275 cold_cache_B 0 warm_cache_B 0 lv_used_B 0 psram_used_B 0
+accuracy 99333 180deg 20 production_vs_candidate 0 0.000000 0 0 0 347df28c 347df28c
+recovery 99333 359deg pairs 20 cold_off_ms 96.45 cold_on_ms 126.07 cold_delta_ms +29.62 mean_off_ms 97.66 mean_on_ms 125.79 median_delta_ms +28.63 p95_delta_ms +29.88 off_tasks 207 on_tasks 321 cold_cache_B 0 warm_cache_B 0 lv_used_B 0 psram_used_B 0
+accuracy 99333 359deg 20 production_vs_candidate 0 0.000000 0 0 0 0a477564 0a477564
+recovery 99333 360deg pairs 20 cold_off_ms 96.67 cold_on_ms 117.52 cold_delta_ms +20.85 mean_off_ms 97.37 mean_on_ms 117.95 median_delta_ms +20.63 p95_delta_ms +22.07 off_tasks 207 on_tasks 301 cold_cache_B 0 warm_cache_B 0 lv_used_B 0 psram_used_B 0
+accuracy 99333 360deg 20 production_vs_candidate 0 0.000000 0 0 0 86f2e3ea 86f2e3ea
+recovery 99333 north pairs 20 cold_off_ms 96.34 cold_on_ms 103.01 cold_delta_ms +6.67 mean_off_ms 97.09 mean_on_ms 104.16 median_delta_ms +7.03 p95_delta_ms +9.20 off_tasks 207 on_tasks 235 cold_cache_B 0 warm_cache_B 0 lv_used_B 0 psram_used_B 0
+accuracy 99333 north 20 production_vs_candidate 0 0.000000 0 0 0 bfcd43cd bfcd43cd
+recovery 99333 moving pairs 20 cold_off_ms 96.72 cold_on_ms 114.00 cold_delta_ms +17.28 mean_off_ms 96.93 mean_on_ms 114.25 median_delta_ms +17.39 p95_delta_ms +19.06 off_tasks 207 on_tasks 275 cold_cache_B 0 warm_cache_B 0 lv_used_B 0 psram_used_B 0
+accuracy 99333 moving 20 production_vs_candidate 0 0.000000 0 0 0 e050e10d e050e10d
+recovery 99333 fragmented8 pairs 20 cold_off_ms 96.56 cold_on_ms 146.48 cold_delta_ms +49.92 mean_off_ms 97.23 mean_on_ms 146.45 median_delta_ms +49.30 p95_delta_ms +51.49 off_tasks 207 on_tasks 407 cold_cache_B 0 warm_cache_B 0 lv_used_B 0 psram_used_B 0
+accuracy 99333 fragmented8 20 production_vs_candidate 0 0.000000 0 0 0 976dacde 976dacde
+recovery 99333 moving32 pairs 20 cold_off_ms 96.69 cold_on_ms 272.47 cold_delta_ms +175.77 mean_off_ms 96.81 mean_on_ms 271.45 median_delta_ms +174.61 p95_delta_ms +180.06 off_tasks 207 on_tasks 911 cold_cache_B 0 warm_cache_B 0 lv_used_B 0 psram_used_B 0
+accuracy 99333 moving32 20 production_vs_candidate 0 0.000000 0 0 0 b9c91a0f b9c91a0f
+HWTEST render_recovery PASS paired full frames completed
+
+$ hwtest 15
+Render image ELF 019b5562d3b33b233b94ae474f59e01f162a6dd71bfade6ea89ea91512e998ce PSRAM 80 MHz cache line 64 B
+Before render setup: internal free 114407 B, largest block 36864 B, low 81912 B, PSRAM free 5749720 B, hwtest stack low 29852 B
+LVGL heap free 776576 B, largest block 772980 B, peak used 544268 B
+traffic full  1 renders  draw 97.21 ms
+HWTEST render_single PASS manual refresh
+After single render: internal free 114187 B, largest block 36864 B, low 81912 B, PSRAM free 5749720 B, hwtest stack low 23488 B
+LVGL heap free 776576 B, largest block 772980 B, peak used 544268 B
+
+$ uptime
+Firmware             airgrep 0.1.0-ge9c2392-dirty (Nov 24 2026 20:21:31)
+Variant              s3+800x480-touch
+IDF                  v6.1-dirty
+Board                S3 Plus
+Chip                 ESP32-S3 (QFN56) rev v0.2, 2 cores @ 240 MHz
+Memory               Flash 16 MB (JEDEC 0x852018, embedded none), PSRAM 8 MB (embedded 8 MB AP 3.3 V)
+MAC                  68:EE:8F:4D:0C:74
+Device ID            airgrep-68ee8f4d0c74
+Last reset           USB
+Uptime               0d 00:04:55
+Mode                 UNKNOWN
+Health               OK (0x0)
+Load                 core0 2 %, core1 92 %, overall 47 %
+Internal RAM         144 KB free, 79 KB minimum, 267 KB total
+PSRAM                5614 KB free, 4860 KB minimum, 7168 KB total
+
+$ uptime
+Firmware             airgrep 0.1.0-ge9c2392-dirty (Nov 24 2026 20:21:31)
+Variant              s3+800x480-touch
+IDF                  v6.1-dirty
+Board                S3 Plus
+Chip                 ESP32-S3 (QFN56) rev v0.2, 2 cores @ 240 MHz
+Memory               Flash 16 MB (JEDEC 0x852018, embedded none), PSRAM 8 MB (embedded 8 MB AP 3.3 V)
+MAC                  68:EE:8F:4D:0C:74
+Device ID            airgrep-68ee8f4d0c74
+Last reset           USB
+Uptime               0d 00:00:23
+Mode                 UNKNOWN
+Health               OK (0x0)
+Load                 core0 1 %, core1 0 %, overall 0 %
+Internal RAM         144 KB free, 108 KB minimum, 267 KB total
+PSRAM                6411 KB free, 6411 KB minimum, 7168 KB total
+
+$ hwtest 23 4293633
+Render image ELF 138c3edf2bb9dea1e9583fe699fb58818e7e7794558899b3c23ee5d874cfbbd1 PSRAM 80 MHz cache line 64 B
+Before render setup: internal free 114507 B, largest block 36864 B, low 82380 B, PSRAM free 6565048 B, hwtest stack low 29852 B
+Before UI creation: internal free 114507 B, largest block 36864 B, low 82380 B, PSRAM free 5794996 B, hwtest stack low 29348 B
+LVGL heap free 1040228 B, largest block 1040216 B, peak used 6092 B
+After UI creation: internal free 114507 B, largest block 36864 B, low 82380 B, PSRAM free 5794996 B, hwtest stack low 29348 B
+LVGL heap free 866584 B, largest block 866564 B, peak used 161656 B
+recovery 4293633 1deg pairs 20 cold_off_ms 101.36 cold_on_ms 103.54 cold_delta_ms +2.18 mean_off_ms 99.35 mean_on_ms 100.29 median_delta_ms +0.85 p95_delta_ms +1.99 off_tasks 207 on_tasks 213 cold_cache_B 129532 warm_cache_B 129532 lv_used_B 129540 psram_used_B 0
+accuracy 4293633 1deg 20 production_vs_candidate 110 0.028646 206 57 165 411cbf06 dbd0e161
+recovery 4293633 45deg pairs 20 cold_off_ms 99.41 cold_on_ms 103.88 cold_delta_ms +4.47 mean_off_ms 99.65 mean_on_ms 101.13 median_delta_ms +1.35 p95_delta_ms +3.81 off_tasks 207 on_tasks 216 cold_cache_B 129532 warm_cache_B 129532 lv_used_B 129556 psram_used_B 0
+accuracy 4293633 45deg 20 production_vs_candidate 666 0.173437 206 57 165 b66bb6b9 df49786f
+recovery 4293633 180deg pairs 20 cold_off_ms 100.45 cold_on_ms 107.01 cold_delta_ms +6.56 mean_off_ms 100.14 mean_on_ms 103.01 median_delta_ms +3.20 p95_delta_ms +5.30 off_tasks 207 on_tasks 230 cold_cache_B 129532 warm_cache_B 129532 lv_used_B 129560 psram_used_B 0
+accuracy 4293633 180deg 20 production_vs_candidate 2318 0.603646 206 57 165 347df28c db64aee6
+recovery 4293633 359deg pairs 20 cold_off_ms 101.09 cold_on_ms 108.80 cold_delta_ms +7.71 mean_off_ms 99.83 mean_on_ms 103.78 median_delta_ms +3.92 p95_delta_ms +6.07 off_tasks 207 on_tasks 239 cold_cache_B 129532 warm_cache_B 129532 lv_used_B 129556 psram_used_B 0
+accuracy 4293633 359deg 20 production_vs_candidate 4801 1.250260 206 57 165 0a477564 99cdaa19
+recovery 4293633 360deg pairs 20 cold_off_ms 98.82 cold_on_ms 107.79 cold_delta_ms +8.97 mean_off_ms 99.91 mean_on_ms 103.69 median_delta_ms +3.92 p95_delta_ms +5.50 off_tasks 207 on_tasks 237 cold_cache_B 129532 warm_cache_B 129532 lv_used_B 129560 psram_used_B 0
+accuracy 4293633 360deg 20 production_vs_candidate 1 0.000260 8 4 0 86f2e3ea 6fd3a7c0
+recovery 4293633 north pairs 20 cold_off_ms 98.86 cold_on_ms 103.79 cold_delta_ms +4.94 mean_off_ms 99.51 mean_on_ms 100.59 median_delta_ms +1.15 p95_delta_ms +2.50 off_tasks 207 on_tasks 213 cold_cache_B 129532 warm_cache_B 129532 lv_used_B 129556 psram_used_B 0
+accuracy 4293633 north 20 production_vs_candidate 278 0.072396 206 57 165 bfcd43cd d05a42ed
+recovery 4293633 moving pairs 20 cold_off_ms 99.16 cold_on_ms 107.17 cold_delta_ms +8.01 mean_off_ms 99.88 mean_on_ms 107.79 median_delta_ms +7.59 p95_delta_ms +11.49 off_tasks 207 on_tasks 230 cold_cache_B 129532 warm_cache_B 129532 lv_used_B 129560 psram_used_B 0
+accuracy 4293633 moving 20 production_vs_candidate 1742 0.453646 206 57 165 e050e10d af9502d6
+recovery 4293633 fragmented8 pairs 20 cold_off_ms 99.68 cold_on_ms 111.11 cold_delta_ms +11.43 mean_off_ms 99.49 mean_on_ms 103.92 median_delta_ms +4.28 p95_delta_ms +5.56 off_tasks 207 on_tasks 208 cold_cache_B 129532 warm_cache_B 129532 lv_used_B 129556 psram_used_B 0
+accuracy 4293633 fragmented8 20 production_vs_candidate 2274 0.592187 206 57 165 976dacde 70955c06
+recovery 4293633 moving8 pairs 20 cold_off_ms 98.70 cold_on_ms 109.94 cold_delta_ms +11.23 mean_off_ms 99.76 mean_on_ms 111.76 median_delta_ms +12.09 p95_delta_ms +14.31 off_tasks 207 on_tasks 208 cold_cache_B 129532 warm_cache_B 129532 lv_used_B 129560 psram_used_B 0
+accuracy 4293633 moving8 20 production_vs_candidate 2243 0.584115 206 57 165 8f370ba2 c0fb0fb2
+recovery 4293633 moving32 pairs 20 cold_off_ms 99.10 cold_on_ms 120.92 cold_delta_ms +21.82 mean_off_ms 99.81 mean_on_ms 121.65 median_delta_ms +21.91 p95_delta_ms +23.05 off_tasks 207 on_tasks 208 cold_cache_B 129532 warm_cache_B 129532 lv_used_B 129556 psram_used_B 0
+accuracy 4293633 moving32 20 production_vs_candidate 5098 1.327604 206 57 165 b9c91a0f c9372308
+HWTEST render_recovery PASS paired full frames completed
+
+$ hwtest 23 2196481
+Render image ELF 138c3edf2bb9dea1e9583fe699fb58818e7e7794558899b3c23ee5d874cfbbd1 PSRAM 80 MHz cache line 64 B
+Before render setup: internal free 114483 B, largest block 36864 B, low 82004 B, PSRAM free 5749720 B, hwtest stack low 29852 B
+LVGL heap free 776576 B, largest block 773004 B, peak used 378380 B
+recovery 2196481 1deg pairs 20 cold_off_ms 98.60 cold_on_ms 105.24 cold_delta_ms +6.64 mean_off_ms 99.45 mean_on_ms 100.53 median_delta_ms +1.01 p95_delta_ms +2.51 off_tasks 207 on_tasks 213 cold_cache_B 129532 warm_cache_B 129532 lv_used_B 129556 psram_used_B 0
+accuracy 2196481 1deg 20 production_vs_candidate 280 0.072917 206 57 165 411cbf06 d3eaa4c7
+recovery 2196481 45deg pairs 20 cold_off_ms 99.61 cold_on_ms 103.49 cold_delta_ms +3.89 mean_off_ms 99.69 mean_on_ms 101.38 median_delta_ms +1.44 p95_delta_ms +4.29 off_tasks 207 on_tasks 216 cold_cache_B 129532 warm_cache_B 129532 lv_used_B 129560 psram_used_B 0
+accuracy 2196481 45deg 20 production_vs_candidate 789 0.205469 206 57 165 b66bb6b9 11e835c0
+recovery 2196481 180deg pairs 20 cold_off_ms 99.23 cold_on_ms 106.29 cold_delta_ms +7.06 mean_off_ms 99.48 mean_on_ms 102.56 median_delta_ms +2.99 p95_delta_ms +5.03 off_tasks 207 on_tasks 230 cold_cache_B 129532 warm_cache_B 129532 lv_used_B 129556 psram_used_B 0
+accuracy 2196481 180deg 20 production_vs_candidate 2766 0.720313 206 57 165 347df28c 34de37d2
+recovery 2196481 359deg pairs 20 cold_off_ms 99.03 cold_on_ms 108.63 cold_delta_ms +9.60 mean_off_ms 99.95 mean_on_ms 104.14 median_delta_ms +4.08 p95_delta_ms +5.46 off_tasks 207 on_tasks 239 cold_cache_B 129532 warm_cache_B 129532 lv_used_B 129560 psram_used_B 0
+accuracy 2196481 359deg 20 production_vs_candidate 4969 1.294010 206 57 165 0a477564 912e263a
+recovery 2196481 360deg pairs 20 cold_off_ms 98.87 cold_on_ms 107.46 cold_delta_ms +8.60 mean_off_ms 99.76 mean_on_ms 103.39 median_delta_ms +3.69 p95_delta_ms +4.63 off_tasks 207 on_tasks 237 cold_cache_B 129532 warm_cache_B 129532 lv_used_B 129556 psram_used_B 0
+accuracy 2196481 360deg 20 production_vs_candidate 1 0.000260 8 4 0 86f2e3ea 6fd3a7c0
+recovery 2196481 north pairs 20 cold_off_ms 98.57 cold_on_ms 103.06 cold_delta_ms +4.49 mean_off_ms 100.01 mean_on_ms 101.08 median_delta_ms +1.07 p95_delta_ms +3.58 off_tasks 207 on_tasks 213 cold_cache_B 129532 warm_cache_B 129532 lv_used_B 129560 psram_used_B 0
+accuracy 2196481 north 20 production_vs_candidate 335 0.087240 206 57 165 bfcd43cd ddd2061a
+recovery 2196481 moving pairs 20 cold_off_ms 99.10 cold_on_ms 106.56 cold_delta_ms +7.46 mean_off_ms 99.78 mean_on_ms 106.65 median_delta_ms +6.97 p95_delta_ms +8.26 off_tasks 207 on_tasks 230 cold_cache_B 129532 warm_cache_B 129532 lv_used_B 129556 psram_used_B 0
+accuracy 2196481 moving 20 production_vs_candidate 2200 0.572917 206 57 165 e050e10d c0df2491
+recovery 2196481 fragmented8 pairs 20 cold_off_ms 98.49 cold_on_ms 108.29 cold_delta_ms +9.80 mean_off_ms 100.03 mean_on_ms 104.00 median_delta_ms +3.91 p95_delta_ms +6.52 off_tasks 207 on_tasks 208 cold_cache_B 129532 warm_cache_B 129532 lv_used_B 129560 psram_used_B 0
+accuracy 2196481 fragmented8 20 production_vs_candidate 4239 1.103906 206 57 165 976dacde e8575cce
+recovery 2196481 moving8 pairs 20 cold_off_ms 99.55 cold_on_ms 108.65 cold_delta_ms +9.10 mean_off_ms 99.69 mean_on_ms 108.96 median_delta_ms +9.38 p95_delta_ms +10.36 off_tasks 207 on_tasks 208 cold_cache_B 129532 warm_cache_B 129532 lv_used_B 129556 psram_used_B 0
+accuracy 2196481 moving8 20 production_vs_candidate 4290 1.117188 206 57 165 8f370ba2 a21650e5
+recovery 2196481 moving32 pairs 20 cold_off_ms 98.39 cold_on_ms 114.00 cold_delta_ms +15.61 mean_off_ms 99.78 mean_on_ms 115.44 median_delta_ms +15.61 p95_delta_ms +16.83 off_tasks 207 on_tasks 208 cold_cache_B 129532 warm_cache_B 129532 lv_used_B 129560 psram_used_B 0
+accuracy 2196481 moving32 20 production_vs_candidate 7889 2.054427 206 57 165 b9c91a0f 3ad98147
+HWTEST render_recovery PASS paired full frames completed
+
+$ hwtest 23 8487937
+Render image ELF 138c3edf2bb9dea1e9583fe699fb58818e7e7794558899b3c23ee5d874cfbbd1 PSRAM 80 MHz cache line 64 B
+Before render setup: internal free 114459 B, largest block 36864 B, low 81944 B, PSRAM free 5749720 B, hwtest stack low 29852 B
+LVGL heap free 776576 B, largest block 773004 B, peak used 378380 B
+recovery 8487937 1deg pairs 20 cold_off_ms 98.59 cold_on_ms 102.99 cold_delta_ms +4.39 mean_off_ms 100.62 mean_on_ms 101.34 median_delta_ms +0.85 p95_delta_ms +2.36 off_tasks 207 on_tasks 221 cold_cache_B 18109 warm_cache_B 18109 lv_used_B 18336 psram_used_B 0
+accuracy 8487937 1deg 20 production_vs_candidate 8 0.002083 9 4 8 411cbf06 decf0e9b
+recovery 8487937 45deg pairs 20 cold_off_ms 99.06 cold_on_ms 103.34 cold_delta_ms +4.28 mean_off_ms 99.97 mean_on_ms 100.93 median_delta_ms +1.04 p95_delta_ms +2.31 off_tasks 207 on_tasks 225 cold_cache_B 22245 warm_cache_B 22245 lv_used_B 22500 psram_used_B 0
+accuracy 8487937 45deg 20 production_vs_candidate 0 0.000000 0 0 0 b66bb6b9 b66bb6b9
+recovery 8487937 180deg pairs 20 cold_off_ms 99.13 cold_on_ms 109.00 cold_delta_ms +9.87 mean_off_ms 100.06 mean_on_ms 102.17 median_delta_ms +1.98 p95_delta_ms +3.37 off_tasks 207 on_tasks 246 cold_cache_B 44337 warm_cache_B 44337 lv_used_B 44852 psram_used_B 0
+accuracy 8487937 180deg 20 production_vs_candidate 4 0.001042 8 4 8 347df28c e984081a
+recovery 8487937 359deg pairs 20 cold_off_ms 100.90 cold_on_ms 115.89 cold_delta_ms +14.99 mean_off_ms 99.63 mean_on_ms 103.39 median_delta_ms +3.86 p95_delta_ms +5.36 off_tasks 207 on_tasks 269 cold_cache_B 68593 warm_cache_B 68593 lv_used_B 69384 psram_used_B 0
+accuracy 8487937 359deg 20 production_vs_candidate 4 0.001042 8 4 8 0a477564 30219cb4
+recovery 8487937 360deg pairs 20 cold_off_ms 99.49 cold_on_ms 114.92 cold_delta_ms +15.43 mean_off_ms 99.89 mean_on_ms 103.68 median_delta_ms +4.09 p95_delta_ms +4.91 off_tasks 207 on_tasks 259 cold_cache_B 58001 warm_cache_B 58001 lv_used_B 58664 psram_used_B 0
+accuracy 8487937 360deg 20 production_vs_candidate 0 0.000000 0 0 0 86f2e3ea 86f2e3ea
+recovery 8487937 north pairs 20 cold_off_ms 99.03 cold_on_ms 103.27 cold_delta_ms +4.23 mean_off_ms 100.11 mean_on_ms 101.35 median_delta_ms +1.20 p95_delta_ms +2.89 off_tasks 207 on_tasks 221 cold_cache_B 18037 warm_cache_B 18037 lv_used_B 18232 psram_used_B 0
+accuracy 8487937 north 20 production_vs_candidate 5 0.001302 9 4 8 bfcd43cd 555596eb
+recovery 8487937 moving pairs 20 cold_off_ms 98.42 cold_on_ms 110.46 cold_delta_ms +12.04 mean_off_ms 99.94 mean_on_ms 109.29 median_delta_ms +9.42 p95_delta_ms +10.93 off_tasks 207 on_tasks 247 cold_cache_B 44337 warm_cache_B 78025 lv_used_B 79044 psram_used_B 0
+accuracy 8487937 moving 20 production_vs_candidate 7 0.001823 9 4 9 e050e10d 48e5e505
+recovery 8487937 fragmented8 pairs 20 cold_off_ms 98.44 cold_on_ms 118.06 cold_delta_ms +19.62 mean_off_ms 99.67 mean_on_ms 105.94 median_delta_ms +6.19 p95_delta_ms +8.23 off_tasks 207 on_tasks 298 cold_cache_B 99029 warm_cache_B 99029 lv_used_B 100140 psram_used_B 0
+accuracy 8487937 fragmented8 20 production_vs_candidate 29 0.007552 9 4 9 976dacde 65627064
+recovery 8487937 moving8 pairs 20 cold_off_ms 99.17 cold_on_ms 118.74 cold_delta_ms +19.56 mean_off_ms 99.56 mean_on_ms 117.74 median_delta_ms +17.85 p95_delta_ms +20.37 off_tasks 207 on_tasks 291 cold_cache_B 99029 warm_cache_B 123225 lv_used_B 124680 psram_used_B 0
+accuracy 8487937 moving8 20 production_vs_candidate 58 0.015104 9 5 9 8f370ba2 127cd36e
+recovery 8487937 moving32 pairs 20 cold_off_ms 98.83 cold_on_ms 138.42 cold_delta_ms +39.59 mean_off_ms 100.21 mean_on_ms 138.21 median_delta_ms +38.10 p95_delta_ms +39.53 off_tasks 207 on_tasks 329 cold_cache_B 129633 warm_cache_B 131737 lv_used_B 133276 psram_used_B 0
+accuracy 8487937 moving32 20 production_vs_candidate 172 0.044792 9 5 9 b9c91a0f b29610f4
+HWTEST render_recovery PASS paired full frames completed
+
+$ hwtest 23 99329
+Render image ELF 138c3edf2bb9dea1e9583fe699fb58818e7e7794558899b3c23ee5d874cfbbd1 PSRAM 80 MHz cache line 64 B
+Before render setup: internal free 114439 B, largest block 36864 B, low 81944 B, PSRAM free 5749720 B, hwtest stack low 29852 B
+LVGL heap free 776576 B, largest block 772980 B, peak used 381136 B
+recovery 99329 1deg pairs 20 cold_off_ms 98.64 cold_on_ms 108.56 cold_delta_ms +9.92 mean_off_ms 99.66 mean_on_ms 109.55 median_delta_ms +10.13 p95_delta_ms +11.84 off_tasks 207 on_tasks 738 cold_cache_B 0 warm_cache_B 0 lv_used_B 0 psram_used_B 0
+accuracy 99329 1deg 20 production_vs_candidate 0 0.000000 0 0 0 411cbf06 411cbf06
+recovery 99329 45deg pairs 20 cold_off_ms 101.11 cold_on_ms 113.08 cold_delta_ms +11.97 mean_off_ms 99.75 mean_on_ms 112.95 median_delta_ms +13.25 p95_delta_ms +15.24 off_tasks 207 on_tasks 870 cold_cache_B 0 warm_cache_B 0 lv_used_B 0 psram_used_B 0
+accuracy 99329 45deg 20 production_vs_candidate 0 0.000000 0 0 0 b66bb6b9 b66bb6b9
+recovery 99329 180deg pairs 20 cold_off_ms 99.97 cold_on_ms 130.84 cold_delta_ms +30.87 mean_off_ms 100.14 mean_on_ms 130.63 median_delta_ms +30.46 p95_delta_ms +32.05 off_tasks 207 on_tasks 1867 cold_cache_B 0 warm_cache_B 0 lv_used_B 0 psram_used_B 0
+accuracy 99329 180deg 20 production_vs_candidate 0 0.000000 0 0 0 347df28c 347df28c
+recovery 99329 359deg pairs 20 cold_off_ms 98.49 cold_on_ms 154.11 cold_delta_ms +55.62 mean_off_ms 99.88 mean_on_ms 151.83 median_delta_ms +51.98 p95_delta_ms +55.03 off_tasks 207 on_tasks 3011 cold_cache_B 0 warm_cache_B 0 lv_used_B 0 psram_used_B 0
+accuracy 99329 359deg 20 production_vs_candidate 0 0.000000 0 0 0 0a477564 0a477564
+recovery 99329 360deg pairs 20 cold_off_ms 99.10 cold_on_ms 142.10 cold_delta_ms +43.00 mean_off_ms 99.62 mean_on_ms 142.80 median_delta_ms +43.09 p95_delta_ms +45.98 off_tasks 207 on_tasks 2486 cold_cache_B 0 warm_cache_B 0 lv_used_B 0 psram_used_B 0
+accuracy 99329 360deg 20 production_vs_candidate 0 0.000000 0 0 0 86f2e3ea 86f2e3ea
+recovery 99329 north pairs 20 cold_off_ms 99.41 cold_on_ms 111.72 cold_delta_ms +12.31 mean_off_ms 99.19 mean_on_ms 113.12 median_delta_ms +13.40 p95_delta_ms +16.88 off_tasks 207 on_tasks 890 cold_cache_B 0 warm_cache_B 0 lv_used_B 0 psram_used_B 0
+accuracy 99329 north 20 production_vs_candidate 0 0.000000 0 0 0 bfcd43cd bfcd43cd
+recovery 99329 moving pairs 20 cold_off_ms 100.30 cold_on_ms 133.08 cold_delta_ms +32.78 mean_off_ms 99.72 mean_on_ms 130.05 median_delta_ms +30.50 p95_delta_ms +31.32 off_tasks 207 on_tasks 1779 cold_cache_B 0 warm_cache_B 0 lv_used_B 0 psram_used_B 0
+accuracy 99329 moving 20 production_vs_candidate 0 0.000000 0 0 0 e050e10d e050e10d
+recovery 99329 fragmented8 pairs 20 cold_off_ms 100.00 cold_on_ms 188.23 cold_delta_ms +88.22 mean_off_ms 99.67 mean_on_ms 188.11 median_delta_ms +88.36 p95_delta_ms +91.00 off_tasks 207 on_tasks 4953 cold_cache_B 0 warm_cache_B 0 lv_used_B 0 psram_used_B 0
+accuracy 99329 fragmented8 20 production_vs_candidate 0 0.000000 0 0 0 976dacde 976dacde
+recovery 99329 moving8 pairs 20 cold_off_ms 100.54 cold_on_ms 187.24 cold_delta_ms +86.70 mean_off_ms 99.74 mean_on_ms 188.48 median_delta_ms +88.36 p95_delta_ms +90.80 off_tasks 207 on_tasks 4941 cold_cache_B 0 warm_cache_B 0 lv_used_B 0 psram_used_B 0
+accuracy 99329 moving8 20 production_vs_candidate 0 0.000000 0 0 0 8f370ba2 8f370ba2
+recovery 99329 moving32 pairs 20 cold_off_ms 98.40 cold_on_ms 407.33 cold_delta_ms +308.93 mean_off_ms 99.73 mean_on_ms 407.30 median_delta_ms +308.36 p95_delta_ms +310.55 off_tasks 207 on_tasks 16959 cold_cache_B 0 warm_cache_B 0 lv_used_B 0 psram_used_B 0
+accuracy 99329 moving32 20 production_vs_candidate 0 0.000000 0 0 0 b9c91a0f b9c91a0f
+HWTEST render_recovery PASS paired full frames completed
+
+$ hwtest 23 1147905
+Render image ELF 138c3edf2bb9dea1e9583fe699fb58818e7e7794558899b3c23ee5d874cfbbd1 PSRAM 80 MHz cache line 64 B
+Before render setup: internal free 114415 B, largest block 36864 B, low 81940 B, PSRAM free 5749720 B, hwtest stack low 29852 B
+LVGL heap free 776576 B, largest block 772980 B, peak used 381136 B
+recovery 1147905 1deg pairs 20 cold_off_ms 100.15 cold_on_ms 103.02 cold_delta_ms +2.88 mean_off_ms 100.45 mean_on_ms 101.34 median_delta_ms +0.99 p95_delta_ms +2.24 off_tasks 207 on_tasks 221 cold_cache_B 17084 warm_cache_B 17084 lv_used_B 17288 psram_used_B 0
+accuracy 1147905 1deg 20 production_vs_candidate 0 0.000000 0 0 0 411cbf06 411cbf06
+recovery 1147905 45deg pairs 20 cold_off_ms 98.47 cold_on_ms 104.02 cold_delta_ms +5.55 mean_off_ms 100.14 mean_on_ms 101.47 median_delta_ms +1.45 p95_delta_ms +3.50 off_tasks 207 on_tasks 225 cold_cache_B 21220 warm_cache_B 21220 lv_used_B 21456 psram_used_B 0
+accuracy 1147905 45deg 20 production_vs_candidate 0 0.000000 0 0 0 b66bb6b9 b66bb6b9
+recovery 1147905 180deg pairs 20 cold_off_ms 101.68 cold_on_ms 111.04 cold_delta_ms +9.37 mean_off_ms 99.79 mean_on_ms 102.91 median_delta_ms +3.07 p95_delta_ms +5.02 off_tasks 207 on_tasks 246 cold_cache_B 43312 warm_cache_B 43312 lv_used_B 43812 psram_used_B 0
+accuracy 1147905 180deg 20 production_vs_candidate 0 0.000000 0 0 0 347df28c 347df28c
+recovery 1147905 359deg pairs 20 cold_off_ms 98.85 cold_on_ms 116.66 cold_delta_ms +17.81 mean_off_ms 100.36 mean_on_ms 103.88 median_delta_ms +3.66 p95_delta_ms +5.21 off_tasks 207 on_tasks 269 cold_cache_B 67568 warm_cache_B 67568 lv_used_B 68352 psram_used_B 0
+accuracy 1147905 359deg 20 production_vs_candidate 0 0.000000 0 0 0 0a477564 0a477564
+recovery 1147905 360deg pairs 20 cold_off_ms 100.69 cold_on_ms 113.68 cold_delta_ms +12.99 mean_off_ms 100.69 mean_on_ms 103.24 median_delta_ms +2.99 p95_delta_ms +4.05 off_tasks 207 on_tasks 259 cold_cache_B 56976 warm_cache_B 56976 lv_used_B 57632 psram_used_B 0
+accuracy 1147905 360deg 20 production_vs_candidate 0 0.000000 0 0 0 86f2e3ea 86f2e3ea
+recovery 1147905 north pairs 20 cold_off_ms 98.98 cold_on_ms 103.61 cold_delta_ms +4.64 mean_off_ms 100.26 mean_on_ms 101.44 median_delta_ms +1.07 p95_delta_ms +3.04 off_tasks 207 on_tasks 221 cold_cache_B 17012 warm_cache_B 17012 lv_used_B 17200 psram_used_B 0
+accuracy 1147905 north 20 production_vs_candidate 0 0.000000 0 0 0 bfcd43cd bfcd43cd
+recovery 1147905 moving pairs 20 cold_off_ms 100.26 cold_on_ms 110.03 cold_delta_ms +9.77 mean_off_ms 100.00 mean_on_ms 110.50 median_delta_ms +10.63 p95_delta_ms +11.84 off_tasks 207 on_tasks 247 cold_cache_B 43312 warm_cache_B 77000 lv_used_B 78012 psram_used_B 0
+accuracy 1147905 moving 20 production_vs_candidate 0 0.000000 0 0 0 e050e10d e050e10d
+recovery 1147905 fragmented8 pairs 20 cold_off_ms 99.82 cold_on_ms 126.97 cold_delta_ms +27.14 mean_off_ms 99.85 mean_on_ms 105.65 median_delta_ms +5.74 p95_delta_ms +7.51 off_tasks 207 on_tasks 298 cold_cache_B 98004 warm_cache_B 98004 lv_used_B 99108 psram_used_B 0
+accuracy 1147905 fragmented8 20 production_vs_candidate 0 0.000000 0 0 0 976dacde 976dacde
+recovery 1147905 moving8 pairs 20 cold_off_ms 98.77 cold_on_ms 127.89 cold_delta_ms +29.12 mean_off_ms 99.70 mean_on_ms 127.51 median_delta_ms +27.76 p95_delta_ms +28.66 off_tasks 207 on_tasks 291 cold_cache_B 98004 warm_cache_B 122200 lv_used_B 123648 psram_used_B 0
+accuracy 1147905 moving8 20 production_vs_candidate 0 0.000000 0 0 0 8f370ba2 8f370ba2
+recovery 1147905 moving32 pairs 20 cold_off_ms 99.01 cold_on_ms 179.54 cold_delta_ms +80.53 mean_off_ms 100.32 mean_on_ms 181.25 median_delta_ms +80.62 p95_delta_ms +82.57 off_tasks 207 on_tasks 329 cold_cache_B 128608 warm_cache_B 130712 lv_used_B 132244 psram_used_B 0
+accuracy 1147905 moving32 20 production_vs_candidate 0 0.000000 0 0 0 b9c91a0f b9c91a0f
+HWTEST render_recovery PASS paired full frames completed
+
+$ hwtest 23 4293633
+Render image ELF 138c3edf2bb9dea1e9583fe699fb58818e7e7794558899b3c23ee5d874cfbbd1 PSRAM 80 MHz cache line 64 B
+Before render setup: internal free 114391 B, largest block 36864 B, low 81916 B, PSRAM free 5749720 B, hwtest stack low 29852 B
+LVGL heap free 776576 B, largest block 772980 B, peak used 381136 B
+recovery 4293633 1deg pairs 20 cold_off_ms 101.10 cold_on_ms 105.03 cold_delta_ms +3.93 mean_off_ms 99.59 mean_on_ms 100.60 median_delta_ms +0.82 p95_delta_ms +3.56 off_tasks 207 on_tasks 213 cold_cache_B 129532 warm_cache_B 129532 lv_used_B 129556 psram_used_B 0
+accuracy 4293633 1deg 20 production_vs_candidate 110 0.028646 206 57 165 411cbf06 dbd0e161
+recovery 4293633 45deg pairs 20 cold_off_ms 98.40 cold_on_ms 103.58 cold_delta_ms +5.18 mean_off_ms 99.64 mean_on_ms 100.93 median_delta_ms +1.48 p95_delta_ms +3.40 off_tasks 207 on_tasks 216 cold_cache_B 129532 warm_cache_B 129532 lv_used_B 129556 psram_used_B 0
+accuracy 4293633 45deg 20 production_vs_candidate 666 0.173437 206 57 165 b66bb6b9 df49786f
+recovery 4293633 180deg pairs 20 cold_off_ms 98.60 cold_on_ms 108.21 cold_delta_ms +9.61 mean_off_ms 99.47 mean_on_ms 102.56 median_delta_ms +3.11 p95_delta_ms +5.57 off_tasks 207 on_tasks 230 cold_cache_B 129532 warm_cache_B 129532 lv_used_B 129556 psram_used_B 0
+accuracy 4293633 180deg 20 production_vs_candidate 2318 0.603646 206 57 165 347df28c db64aee6
+recovery 4293633 359deg pairs 20 cold_off_ms 99.46 cold_on_ms 109.14 cold_delta_ms +9.68 mean_off_ms 99.65 mean_on_ms 104.01 median_delta_ms +4.16 p95_delta_ms +6.66 off_tasks 207 on_tasks 239 cold_cache_B 129532 warm_cache_B 129532 lv_used_B 129556 psram_used_B 0
+accuracy 4293633 359deg 20 production_vs_candidate 4801 1.250260 206 57 165 0a477564 99cdaa19
+recovery 4293633 360deg pairs 20 cold_off_ms 98.68 cold_on_ms 108.84 cold_delta_ms +10.16 mean_off_ms 99.54 mean_on_ms 103.74 median_delta_ms +4.16 p95_delta_ms +5.79 off_tasks 207 on_tasks 237 cold_cache_B 129532 warm_cache_B 129532 lv_used_B 129556 psram_used_B 0
+accuracy 4293633 360deg 20 production_vs_candidate 1 0.000260 8 4 0 86f2e3ea 6fd3a7c0
+recovery 4293633 north pairs 20 cold_off_ms 98.83 cold_on_ms 103.76 cold_delta_ms +4.93 mean_off_ms 99.41 mean_on_ms 100.67 median_delta_ms +1.32 p95_delta_ms +3.23 off_tasks 207 on_tasks 213 cold_cache_B 129532 warm_cache_B 129532 lv_used_B 129556 psram_used_B 0
+accuracy 4293633 north 20 production_vs_candidate 278 0.072396 206 57 165 bfcd43cd d05a42ed
+recovery 4293633 moving pairs 20 cold_off_ms 98.66 cold_on_ms 107.20 cold_delta_ms +8.54 mean_off_ms 99.47 mean_on_ms 107.63 median_delta_ms +8.22 p95_delta_ms +9.96 off_tasks 207 on_tasks 230 cold_cache_B 129532 warm_cache_B 129532 lv_used_B 129556 psram_used_B 0
+accuracy 4293633 moving 20 production_vs_candidate 1742 0.453646 206 57 165 e050e10d af9502d6
+recovery 4293633 fragmented8 pairs 20 cold_off_ms 98.73 cold_on_ms 111.05 cold_delta_ms +12.32 mean_off_ms 99.41 mean_on_ms 103.80 median_delta_ms +4.37 p95_delta_ms +6.10 off_tasks 207 on_tasks 208 cold_cache_B 129532 warm_cache_B 129532 lv_used_B 129556 psram_used_B 0
+accuracy 4293633 fragmented8 20 production_vs_candidate 2274 0.592187 206 57 165 976dacde 70955c06
+recovery 4293633 moving8 pairs 20 cold_off_ms 98.39 cold_on_ms 112.17 cold_delta_ms +13.79 mean_off_ms 99.91 mean_on_ms 111.19 median_delta_ms +11.58 p95_delta_ms +13.29 off_tasks 207 on_tasks 208 cold_cache_B 129532 warm_cache_B 129532 lv_used_B 129556 psram_used_B 0
+accuracy 4293633 moving8 20 production_vs_candidate 2243 0.584115 206 57 165 8f370ba2 c0fb0fb2
+recovery 4293633 moving32 pairs 20 cold_off_ms 98.80 cold_on_ms 121.54 cold_delta_ms +22.74 mean_off_ms 99.38 mean_on_ms 122.22 median_delta_ms +22.72 p95_delta_ms +24.56 off_tasks 207 on_tasks 208 cold_cache_B 129532 warm_cache_B 129532 lv_used_B 129556 psram_used_B 0
+accuracy 4293633 moving32 20 production_vs_candidate 5098 1.327604 206 57 165 b9c91a0f c9372308
+HWTEST render_recovery PASS paired full frames completed
+
+$ hwtest 15
+Render image ELF 138c3edf2bb9dea1e9583fe699fb58818e7e7794558899b3c23ee5d874cfbbd1 PSRAM 80 MHz cache line 64 B
+Before render setup: internal free 114375 B, largest block 36864 B, low 81892 B, PSRAM free 5749720 B, hwtest stack low 29852 B
+LVGL heap free 776576 B, largest block 772980 B, peak used 381136 B
+traffic full  1 renders  draw 99.65 ms
+HWTEST render_single PASS manual refresh
+After single render: internal free 114155 B, largest block 36864 B, low 81892 B, PSRAM free 5749720 B, hwtest stack low 23488 B
+LVGL heap free 776576 B, largest block 772980 B, peak used 381136 B
+
+$ uptime
+Firmware             airgrep 0.1.0-ge9c2392-dirty (Nov 24 2026 20:21:31)
+Variant              s3+800x480-touch
+IDF                  v6.1-dirty
+Board                S3 Plus
+Chip                 ESP32-S3 (QFN56) rev v0.2, 2 cores @ 240 MHz
+Memory               Flash 16 MB (JEDEC 0x852018, embedded none), PSRAM 8 MB (embedded 8 MB AP 3.3 V)
+MAC                  68:EE:8F:4D:0C:74
+Device ID            airgrep-68ee8f4d0c74
+Last reset           USB
+Uptime               0d 00:06:20
+Mode                 UNKNOWN
+Health               OK (0x0)
+Load                 core0 2 %, core1 92 %, overall 47 %
+Internal RAM         144 KB free, 79 KB minimum, 267 KB total
+PSRAM                5614 KB free, 4860 KB minimum, 7168 KB total
+
+$ hwtest 23 2196481
+Render image ELF 138c3edf2bb9dea1e9583fe699fb58818e7e7794558899b3c23ee5d874cfbbd1 PSRAM 80 MHz cache line 64 B
+Before render setup: internal free 114335 B, largest block 36864 B, low 81892 B, PSRAM free 5749720 B, hwtest stack low 29852 B
+LVGL heap free 776576 B, largest block 772980 B, peak used 381136 B
+recovery 2196481 1deg pairs 20 cold_off_ms 100.00 cold_on_ms 102.94 cold_delta_ms +2.94 mean_off_ms 99.68 mean_on_ms 100.47 median_delta_ms +0.87 p95_delta_ms +2.99 off_tasks 207 on_tasks 213 cold_cache_B 129532 warm_cache_B 129532 lv_used_B 129556 psram_used_B 0
+accuracy 2196481 1deg 20 production_vs_candidate 280 0.072917 206 57 165 411cbf06 d3eaa4c7
+recovery 2196481 45deg pairs 20 cold_off_ms 98.60 cold_on_ms 104.50 cold_delta_ms +5.89 mean_off_ms 99.57 mean_on_ms 101.03 median_delta_ms +1.91 p95_delta_ms +2.60 off_tasks 207 on_tasks 216 cold_cache_B 129532 warm_cache_B 129532 lv_used_B 129556 psram_used_B 0
+accuracy 2196481 45deg 20 production_vs_candidate 789 0.205469 206 57 165 b66bb6b9 11e835c0
+recovery 2196481 180deg pairs 20 cold_off_ms 98.77 cold_on_ms 106.62 cold_delta_ms +7.85 mean_off_ms 99.86 mean_on_ms 102.50 median_delta_ms +3.00 p95_delta_ms +5.54 off_tasks 207 on_tasks 230 cold_cache_B 129532 warm_cache_B 129532 lv_used_B 129556 psram_used_B 0
+accuracy 2196481 180deg 20 production_vs_candidate 2766 0.720313 206 57 165 347df28c 34de37d2
+recovery 2196481 359deg pairs 20 cold_off_ms 99.05 cold_on_ms 108.26 cold_delta_ms +9.21 mean_off_ms 99.47 mean_on_ms 103.77 median_delta_ms +4.30 p95_delta_ms +6.88 off_tasks 207 on_tasks 239 cold_cache_B 129532 warm_cache_B 129532 lv_used_B 129556 psram_used_B 0
+accuracy 2196481 359deg 20 production_vs_candidate 4969 1.294010 206 57 165 0a477564 912e263a
+recovery 2196481 360deg pairs 20 cold_off_ms 98.84 cold_on_ms 107.51 cold_delta_ms +8.66 mean_off_ms 99.56 mean_on_ms 103.67 median_delta_ms +3.89 p95_delta_ms +6.89 off_tasks 207 on_tasks 237 cold_cache_B 129532 warm_cache_B 129532 lv_used_B 129556 psram_used_B 0
+accuracy 2196481 360deg 20 production_vs_candidate 1 0.000260 8 4 0 86f2e3ea 6fd3a7c0
+recovery 2196481 north pairs 20 cold_off_ms 99.23 cold_on_ms 103.33 cold_delta_ms +4.10 mean_off_ms 99.60 mean_on_ms 100.65 median_delta_ms +1.14 p95_delta_ms +2.38 off_tasks 207 on_tasks 213 cold_cache_B 129532 warm_cache_B 129532 lv_used_B 129556 psram_used_B 0
+accuracy 2196481 north 20 production_vs_candidate 335 0.087240 206 57 165 bfcd43cd ddd2061a
+recovery 2196481 moving pairs 20 cold_off_ms 102.00 cold_on_ms 108.33 cold_delta_ms +6.32 mean_off_ms 99.65 mean_on_ms 106.74 median_delta_ms +7.19 p95_delta_ms +8.83 off_tasks 207 on_tasks 230 cold_cache_B 129532 warm_cache_B 129532 lv_used_B 129556 psram_used_B 0
+accuracy 2196481 moving 20 production_vs_candidate 2200 0.572917 206 57 165 e050e10d c0df2491
+recovery 2196481 fragmented8 pairs 20 cold_off_ms 99.28 cold_on_ms 108.62 cold_delta_ms +9.34 mean_off_ms 99.36 mean_on_ms 103.91 median_delta_ms +4.12 p95_delta_ms +6.38 off_tasks 207 on_tasks 208 cold_cache_B 129532 warm_cache_B 129532 lv_used_B 129556 psram_used_B 0
+accuracy 2196481 fragmented8 20 production_vs_candidate 4239 1.103906 206 57 165 976dacde e8575cce
+recovery 2196481 moving8 pairs 20 cold_off_ms 98.61 cold_on_ms 108.09 cold_delta_ms +9.48 mean_off_ms 99.49 mean_on_ms 109.12 median_delta_ms +9.60 p95_delta_ms +10.76 off_tasks 207 on_tasks 208 cold_cache_B 129532 warm_cache_B 129532 lv_used_B 129556 psram_used_B 0
+accuracy 2196481 moving8 20 production_vs_candidate 4290 1.117188 206 57 165 8f370ba2 a21650e5
+recovery 2196481 moving32 pairs 20 cold_off_ms 99.72 cold_on_ms 115.05 cold_delta_ms +15.34 mean_off_ms 99.59 mean_on_ms 115.75 median_delta_ms +16.12 p95_delta_ms +17.81 off_tasks 207 on_tasks 208 cold_cache_B 129532 warm_cache_B 129532 lv_used_B 129556 psram_used_B 0
+accuracy 2196481 moving32 20 production_vs_candidate 7889 2.054427 206 57 165 b9c91a0f 3ad98147
+HWTEST render_recovery PASS paired full frames completed
+
+$ hwtest 15
+Render image ELF 138c3edf2bb9dea1e9583fe699fb58818e7e7794558899b3c23ee5d874cfbbd1 PSRAM 80 MHz cache line 64 B
+Before render setup: internal free 114319 B, largest block 36864 B, low 81804 B, PSRAM free 5749720 B, hwtest stack low 29852 B
+LVGL heap free 776576 B, largest block 772980 B, peak used 381136 B
+traffic full  1 renders  draw 98.18 ms
+HWTEST render_single PASS manual refresh
+After single render: internal free 114099 B, largest block 36864 B, low 81804 B, PSRAM free 5749720 B, hwtest stack low 23488 B
+LVGL heap free 776576 B, largest block 772980 B, peak used 381136 B
+
+$ uptime
+Firmware             airgrep 0.1.0-ge9c2392-dirty (Nov 24 2026 20:21:31)
+Variant              s3+800x480-touch
+IDF                  v6.1-dirty
+Board                S3 Plus
+Chip                 ESP32-S3 (QFN56) rev v0.2, 2 cores @ 240 MHz
+Memory               Flash 16 MB (JEDEC 0x852018, embedded none), PSRAM 8 MB (embedded 8 MB AP 3.3 V)
+MAC                  68:EE:8F:4D:0C:74
+Device ID            airgrep-68ee8f4d0c74
+Last reset           USB
+Uptime               0d 00:07:33
+Mode                 UNKNOWN
+Health               OK (0x0)
+Load                 core0 1 %, core1 70 %, overall 35 %
+Internal RAM         143 KB free, 79 KB minimum, 267 KB total
+PSRAM                5614 KB free, 4860 KB minimum, 7168 KB total
+
+$ uptime
+Firmware             airgrep 0.1.0-ge9c2392-dirty (Nov 24 2026 20:21:31)
+Variant              s3+800x480-touch
+IDF                  v6.1-dirty
+Board                S3 Plus
+Chip                 ESP32-S3 (QFN56) rev v0.2, 2 cores @ 240 MHz
+Memory               Flash 16 MB (JEDEC 0x852018, embedded none), PSRAM 8 MB (embedded 8 MB AP 3.3 V)
+MAC                  68:EE:8F:4D:0C:74
+Device ID            airgrep-68ee8f4d0c74
+Last reset           USB
+Uptime               0d 00:00:28
+Mode                 UNKNOWN
+Health               OK (0x0)
+Load                 core0 1 %, core1 0 %, overall 0 %
+Internal RAM         144 KB free, 108 KB minimum, 267 KB total
+PSRAM                6411 KB free, 6411 KB minimum, 7168 KB total
+
+$ hwtest 23 33653761
+Render image ELF 6bb5f04d6c684795cc670cb2272aadd1687fdcaea3f3b6e55dd5048e4da10d8d PSRAM 80 MHz cache line 64 B
+Before render setup: internal free 114507 B, largest block 36864 B, low 82380 B, PSRAM free 6565048 B, hwtest stack low 29852 B
+Before UI creation: internal free 114507 B, largest block 36864 B, low 82380 B, PSRAM free 5794996 B, hwtest stack low 29348 B
+LVGL heap free 1040228 B, largest block 1040216 B, peak used 6092 B
+After UI creation: internal free 114507 B, largest block 36864 B, low 82380 B, PSRAM free 5794996 B, hwtest stack low 29348 B
+LVGL heap free 866584 B, largest block 866564 B, peak used 161656 B
+recovery 33653761 mixed32 pairs 20 cold_off_ms 106.71 cold_on_ms 114.53 cold_delta_ms +7.82 mean_off_ms 99.13 mean_on_ms 115.42 median_delta_ms +16.34 p95_delta_ms +17.76 off_tasks 207 on_tasks 208 cold_cache_B 129532 warm_cache_B 129532 lv_used_B 129540 psram_used_B 0
+recovery_phases 33653761 mixed32 frame 21 clear_us 2674 rings_us 1216 spokes_us 5764 submit_us 222
+accuracy 33653761 mixed32 20 production_vs_candidate 6671 1.737240 206 57 165 cdb3db08 6a2673c9
+recovery 33653761 moving32 pairs 20 cold_off_ms 98.12 cold_on_ms 114.32 cold_delta_ms +16.20 mean_off_ms 99.01 mean_on_ms 115.75 median_delta_ms +16.14 p95_delta_ms +20.16 off_tasks 207 on_tasks 208 cold_cache_B 129532 warm_cache_B 129532 lv_used_B 129556 psram_used_B 0
+recovery_phases 33653761 moving32 frame 21 clear_us 2674 rings_us 1330 spokes_us 5432 submit_us 245
+accuracy 33653761 moving32 20 production_vs_candidate 7299 1.900781 206 57 165 b9c91a0f ad3a7c3c
+recovery 33653761 static32 pairs 20 cold_off_ms 98.08 cold_on_ms 114.94 cold_delta_ms +16.86 mean_off_ms 99.35 mean_on_ms 106.07 median_delta_ms +6.73 p95_delta_ms +9.07 off_tasks 207 on_tasks 208 cold_cache_B 129532 warm_cache_B 129532 lv_used_B 129560 psram_used_B 0
+recovery_phases 33653761 static32 frame 21 clear_us 0 rings_us 0 spokes_us 0 submit_us 186
+accuracy 33653761 static32 20 production_vs_candidate 7546 1.965104 206 57 165 a55c9a89 4f83f632
+recovery 33653761 1deg pairs 20 cold_off_ms 99.84 cold_on_ms 102.69 cold_delta_ms +2.86 mean_off_ms 99.31 mean_on_ms 100.35 median_delta_ms +0.93 p95_delta_ms +3.56 off_tasks 207 on_tasks 213 cold_cache_B 129532 warm_cache_B 129532 lv_used_B 129556 psram_used_B 0
+recovery_phases 33653761 1deg frame 21 clear_us 0 rings_us 0 spokes_us 0 submit_us 888
+accuracy 33653761 1deg 20 production_vs_candidate 186 0.048438 206 57 165 411cbf06 266c3b53
+recovery 33653761 45deg pairs 20 cold_off_ms 98.52 cold_on_ms 103.30 cold_delta_ms +4.77 mean_off_ms 99.43 mean_on_ms 100.50 median_delta_ms +1.24 p95_delta_ms +2.02 off_tasks 207 on_tasks 216 cold_cache_B 129532 warm_cache_B 129532 lv_used_B 129560 psram_used_B 0
+recovery_phases 33653761 45deg frame 21 clear_us 0 rings_us 0 spokes_us 0 submit_us 1256
+accuracy 33653761 45deg 20 production_vs_candidate 719 0.187240 206 57 165 b66bb6b9 50442e01
+recovery 33653761 180deg pairs 20 cold_off_ms 98.44 cold_on_ms 106.30 cold_delta_ms +7.86 mean_off_ms 99.49 mean_on_ms 102.38 median_delta_ms +2.84 p95_delta_ms +4.68 off_tasks 207 on_tasks 230 cold_cache_B 129532 warm_cache_B 129532 lv_used_B 129556 psram_used_B 0
+recovery_phases 33653761 180deg frame 21 clear_us 0 rings_us 0 spokes_us 0 submit_us 3046
+accuracy 33653761 180deg 20 production_vs_candidate 2411 0.627865 206 57 165 347df28c 52087e28
+recovery 33653761 359deg pairs 20 cold_off_ms 98.18 cold_on_ms 110.60 cold_delta_ms +12.42 mean_off_ms 99.14 mean_on_ms 103.86 median_delta_ms +4.58 p95_delta_ms +6.34 off_tasks 207 on_tasks 239 cold_cache_B 129532 warm_cache_B 129532 lv_used_B 129560 psram_used_B 0
+recovery_phases 33653761 359deg frame 21 clear_us 0 rings_us 0 spokes_us 0 submit_us 4344
+accuracy 33653761 359deg 20 production_vs_candidate 4865 1.266927 206 57 165 0a477564 f555411e
+recovery 33653761 360deg pairs 20 cold_off_ms 98.44 cold_on_ms 107.50 cold_delta_ms +9.06 mean_off_ms 99.40 mean_on_ms 102.89 median_delta_ms +3.91 p95_delta_ms +5.13 off_tasks 207 on_tasks 237 cold_cache_B 129532 warm_cache_B 129532 lv_used_B 129556 psram_used_B 0
+recovery_phases 33653761 360deg frame 21 clear_us 0 rings_us 0 spokes_us 0 submit_us 3811
+accuracy 33653761 360deg 20 production_vs_candidate 1 0.000260 8 4 0 86f2e3ea 6fd3a7c0
+recovery 33653761 north pairs 20 cold_off_ms 98.52 cold_on_ms 103.16 cold_delta_ms +4.64 mean_off_ms 99.66 mean_on_ms 100.46 median_delta_ms +0.97 p95_delta_ms +3.17 off_tasks 207 on_tasks 213 cold_cache_B 129532 warm_cache_B 129532 lv_used_B 129560 psram_used_B 0
+recovery_phases 33653761 north frame 21 clear_us 0 rings_us 0 spokes_us 0 submit_us 1164
+accuracy 33653761 north 20 production_vs_candidate 362 0.094271 206 57 165 bfcd43cd af3a8c1c
+recovery 33653761 moving pairs 20 cold_off_ms 99.69 cold_on_ms 106.36 cold_delta_ms +6.67 mean_off_ms 99.35 mean_on_ms 106.34 median_delta_ms +7.10 p95_delta_ms +9.11 off_tasks 207 on_tasks 230 cold_cache_B 129532 warm_cache_B 129532 lv_used_B 129556 psram_used_B 0
+recovery_phases 33653761 moving frame 21 clear_us 2669 rings_us 1114 spokes_us 241 submit_us 2439
+accuracy 33653761 moving 20 production_vs_candidate 1843 0.479948 206 57 165 e050e10d faeb1c1e
+recovery 33653761 fragmented8 pairs 20 cold_off_ms 98.45 cold_on_ms 109.28 cold_delta_ms +10.83 mean_off_ms 99.52 mean_on_ms 103.61 median_delta_ms +4.33 p95_delta_ms +5.49 off_tasks 207 on_tasks 208 cold_cache_B 129532 warm_cache_B 129532 lv_used_B 129560 psram_used_B 0
+recovery_phases 33653761 fragmented8 frame 21 clear_us 0 rings_us 0 spokes_us 0 submit_us 185
+accuracy 33653761 fragmented8 20 production_vs_candidate 2542 0.661979 206 57 165 976dacde f3632fce
+recovery 33653761 moving8 pairs 20 cold_off_ms 100.22 cold_on_ms 109.58 cold_delta_ms +9.36 mean_off_ms 99.23 mean_on_ms 108.77 median_delta_ms +9.70 p95_delta_ms +10.94 off_tasks 207 on_tasks 208 cold_cache_B 129532 warm_cache_B 129532 lv_used_B 129556 psram_used_B 0
+recovery_phases 33653761 moving8 frame 21 clear_us 2674 rings_us 895 spokes_us 1800 submit_us 219
+accuracy 33653761 moving8 20 production_vs_candidate 2551 0.664323 206 57 165 8f370ba2 5e11da5e
+HWTEST render_recovery PASS paired full frames completed
+
+$ hwtest 23 16876545
+Render image ELF 6bb5f04d6c684795cc670cb2272aadd1687fdcaea3f3b6e55dd5048e4da10d8d PSRAM 80 MHz cache line 64 B
+Before render setup: internal free 114483 B, largest block 36864 B, low 82004 B, PSRAM free 5749720 B, hwtest stack low 29852 B
+LVGL heap free 776576 B, largest block 773004 B, peak used 378380 B
+recovery 16876545 mixed32 pairs 20 cold_off_ms 99.25 cold_on_ms 124.14 cold_delta_ms +24.89 mean_off_ms 99.00 mean_on_ms 124.24 median_delta_ms +25.33 p95_delta_ms +27.97 off_tasks 207 on_tasks 208 cold_cache_B 132213 warm_cache_B 132213 lv_used_B 132240 psram_used_B 0
+accuracy 16876545 mixed32 20 production_vs_candidate 229 0.059635 17 5 17 cdb3db08 275fe912
+recovery 16876545 moving32 pairs 20 cold_off_ms 98.12 cold_on_ms 122.56 cold_delta_ms +24.43 mean_off_ms 99.25 mean_on_ms 123.61 median_delta_ms +24.60 p95_delta_ms +25.60 off_tasks 207 on_tasks 208 cold_cache_B 132213 warm_cache_B 132213 lv_used_B 132240 psram_used_B 0
+accuracy 16876545 moving32 20 production_vs_candidate 170 0.044271 17 5 9 b9c91a0f 2382b64b
+recovery 16876545 static32 pairs 20 cold_off_ms 98.30 cold_on_ms 123.60 cold_delta_ms +25.30 mean_off_ms 99.16 mean_on_ms 105.75 median_delta_ms +6.47 p95_delta_ms +8.08 off_tasks 207 on_tasks 208 cold_cache_B 132213 warm_cache_B 132213 lv_used_B 132240 psram_used_B 0
+accuracy 16876545 static32 20 production_vs_candidate 212 0.055208 9 5 9 a55c9a89 720d27a5
+recovery 16876545 1deg pairs 20 cold_off_ms 98.34 cold_on_ms 102.06 cold_delta_ms +3.72 mean_off_ms 99.74 mean_on_ms 100.48 median_delta_ms +1.03 p95_delta_ms +2.35 off_tasks 207 on_tasks 221 cold_cache_B 18113 warm_cache_B 18113 lv_used_B 18340 psram_used_B 0
+accuracy 16876545 1deg 20 production_vs_candidate 8 0.002083 9 4 8 411cbf06 decf0e9b
+recovery 16876545 45deg pairs 20 cold_off_ms 98.56 cold_on_ms 103.15 cold_delta_ms +4.59 mean_off_ms 99.19 mean_on_ms 100.71 median_delta_ms +1.32 p95_delta_ms +2.95 off_tasks 207 on_tasks 225 cold_cache_B 22249 warm_cache_B 22249 lv_used_B 22504 psram_used_B 0
+accuracy 16876545 45deg 20 production_vs_candidate 0 0.000000 0 0 0 b66bb6b9 b66bb6b9
+recovery 16876545 180deg pairs 20 cold_off_ms 98.27 cold_on_ms 109.08 cold_delta_ms +10.80 mean_off_ms 99.68 mean_on_ms 101.73 median_delta_ms +2.17 p95_delta_ms +3.81 off_tasks 207 on_tasks 246 cold_cache_B 44341 warm_cache_B 44341 lv_used_B 44856 psram_used_B 0
+accuracy 16876545 180deg 20 production_vs_candidate 4 0.001042 8 4 8 347df28c e984081a
+recovery 16876545 359deg pairs 20 cold_off_ms 98.89 cold_on_ms 115.89 cold_delta_ms +17.00 mean_off_ms 99.17 mean_on_ms 103.07 median_delta_ms +4.02 p95_delta_ms +4.76 off_tasks 207 on_tasks 269 cold_cache_B 68597 warm_cache_B 68597 lv_used_B 69388 psram_used_B 0
+accuracy 16876545 359deg 20 production_vs_candidate 4 0.001042 8 4 8 0a477564 30219cb4
+recovery 16876545 360deg pairs 20 cold_off_ms 99.27 cold_on_ms 117.90 cold_delta_ms +18.62 mean_off_ms 99.36 mean_on_ms 102.50 median_delta_ms +3.22 p95_delta_ms +4.26 off_tasks 207 on_tasks 259 cold_cache_B 58005 warm_cache_B 58005 lv_used_B 58668 psram_used_B 0
+accuracy 16876545 360deg 20 production_vs_candidate 0 0.000000 0 0 0 86f2e3ea 86f2e3ea
+recovery 16876545 north pairs 20 cold_off_ms 98.39 cold_on_ms 102.98 cold_delta_ms +4.59 mean_off_ms 99.37 mean_on_ms 100.90 median_delta_ms +0.84 p95_delta_ms +5.07 off_tasks 207 on_tasks 221 cold_cache_B 18041 warm_cache_B 18041 lv_used_B 18236 psram_used_B 0
+accuracy 16876545 north 20 production_vs_candidate 5 0.001302 9 4 8 bfcd43cd 555596eb
+recovery 16876545 moving pairs 20 cold_off_ms 100.35 cold_on_ms 109.45 cold_delta_ms +9.11 mean_off_ms 99.28 mean_on_ms 108.82 median_delta_ms +9.46 p95_delta_ms +10.88 off_tasks 207 on_tasks 247 cold_cache_B 44341 warm_cache_B 78029 lv_used_B 79048 psram_used_B 0
+accuracy 16876545 moving 20 production_vs_candidate 7 0.001823 9 4 9 e050e10d 48e5e505
+recovery 16876545 fragmented8 pairs 20 cold_off_ms 98.51 cold_on_ms 112.81 cold_delta_ms +14.30 mean_off_ms 99.41 mean_on_ms 103.40 median_delta_ms +4.36 p95_delta_ms +5.88 off_tasks 207 on_tasks 208 cold_cache_B 132213 warm_cache_B 132213 lv_used_B 132240 psram_used_B 0
+accuracy 16876545 fragmented8 20 production_vs_candidate 18 0.004687 9 4 8 976dacde cbe27dcf
+recovery 16876545 moving8 pairs 20 cold_off_ms 98.20 cold_on_ms 112.80 cold_delta_ms +14.60 mean_off_ms 99.23 mean_on_ms 112.46 median_delta_ms +13.26 p95_delta_ms +15.38 off_tasks 207 on_tasks 208 cold_cache_B 132213 warm_cache_B 132213 lv_used_B 132240 psram_used_B 0
+accuracy 16876545 moving8 20 production_vs_candidate 25 0.006510 9 4 9 8f370ba2 d8f7a143
+HWTEST render_recovery PASS paired full frames completed
+
+$ hwtest 23 2196481
+Render image ELF 6bb5f04d6c684795cc670cb2272aadd1687fdcaea3f3b6e55dd5048e4da10d8d PSRAM 80 MHz cache line 64 B
+Before render setup: internal free 114459 B, largest block 36864 B, low 81976 B, PSRAM free 5749720 B, hwtest stack low 29852 B
+LVGL heap free 776572 B, largest block 772780 B, peak used 381056 B
+recovery 2196481 mixed32 pairs 20 cold_off_ms 98.80 cold_on_ms 114.59 cold_delta_ms +15.79 mean_off_ms 99.03 mean_on_ms 115.83 median_delta_ms +16.49 p95_delta_ms +19.76 off_tasks 207 on_tasks 208 cold_cache_B 129532 warm_cache_B 129532 lv_used_B 129556 psram_used_B 0
+recovery_phases 2196481 mixed32 frame 21 clear_us 2647 rings_us 1212 spokes_us 5280 submit_us 232
+accuracy 2196481 mixed32 20 production_vs_candidate 12471 3.247656 206 57 165 cdb3db08 fb8f0957
+recovery 2196481 moving32 pairs 20 cold_off_ms 99.03 cold_on_ms 114.28 cold_delta_ms +15.26 mean_off_ms 99.33 mean_on_ms 115.83 median_delta_ms +16.59 p95_delta_ms +19.34 off_tasks 207 on_tasks 208 cold_cache_B 129532 warm_cache_B 129532 lv_used_B 129556 psram_used_B 0
+recovery_phases 2196481 moving32 frame 21 clear_us 2674 rings_us 1329 spokes_us 5459 submit_us 283
+accuracy 2196481 moving32 20 production_vs_candidate 7889 2.054427 206 57 165 b9c91a0f 3ad98147
+recovery 2196481 static32 pairs 20 cold_off_ms 100.84 cold_on_ms 116.57 cold_delta_ms +15.72 mean_off_ms 99.00 mean_on_ms 106.36 median_delta_ms +7.22 p95_delta_ms +9.39 off_tasks 207 on_tasks 208 cold_cache_B 129532 warm_cache_B 129532 lv_used_B 129556 psram_used_B 0
+recovery_phases 2196481 static32 frame 21 clear_us 0 rings_us 0 spokes_us 0 submit_us 201
+accuracy 2196481 static32 20 production_vs_candidate 7967 2.074740 206 57 165 a55c9a89 c9326522
+recovery 2196481 1deg pairs 20 cold_off_ms 98.04 cold_on_ms 104.50 cold_delta_ms +6.46 mean_off_ms 99.09 mean_on_ms 100.27 median_delta_ms +1.18 p95_delta_ms +3.02 off_tasks 207 on_tasks 213 cold_cache_B 129532 warm_cache_B 129532 lv_used_B 129556 psram_used_B 0
+recovery_phases 2196481 1deg frame 21 clear_us 0 rings_us 0 spokes_us 0 submit_us 907
+accuracy 2196481 1deg 20 production_vs_candidate 280 0.072917 206 57 165 411cbf06 d3eaa4c7
+recovery 2196481 45deg pairs 20 cold_off_ms 97.98 cold_on_ms 103.27 cold_delta_ms +5.29 mean_off_ms 99.13 mean_on_ms 100.47 median_delta_ms +1.46 p95_delta_ms +2.93 off_tasks 207 on_tasks 216 cold_cache_B 129532 warm_cache_B 129532 lv_used_B 129556 psram_used_B 0
+recovery_phases 2196481 45deg frame 21 clear_us 0 rings_us 0 spokes_us 0 submit_us 1271
+accuracy 2196481 45deg 20 production_vs_candidate 789 0.205469 206 57 165 b66bb6b9 11e835c0
+recovery 2196481 180deg pairs 20 cold_off_ms 100.27 cold_on_ms 106.14 cold_delta_ms +5.87 mean_off_ms 99.51 mean_on_ms 102.67 median_delta_ms +3.41 p95_delta_ms +5.28 off_tasks 207 on_tasks 230 cold_cache_B 129532 warm_cache_B 129532 lv_used_B 129556 psram_used_B 0
+recovery_phases 2196481 180deg frame 21 clear_us 0 rings_us 0 spokes_us 0 submit_us 3063
+accuracy 2196481 180deg 20 production_vs_candidate 2766 0.720313 206 57 165 347df28c 34de37d2
+recovery 2196481 359deg pairs 20 cold_off_ms 98.05 cold_on_ms 109.10 cold_delta_ms +11.05 mean_off_ms 99.26 mean_on_ms 103.53 median_delta_ms +4.60 p95_delta_ms +5.52 off_tasks 207 on_tasks 239 cold_cache_B 129532 warm_cache_B 129532 lv_used_B 129556 psram_used_B 0
+recovery_phases 2196481 359deg frame 21 clear_us 0 rings_us 0 spokes_us 0 submit_us 4221
+accuracy 2196481 359deg 20 production_vs_candidate 4969 1.294010 206 57 165 0a477564 912e263a
+recovery 2196481 360deg pairs 20 cold_off_ms 100.24 cold_on_ms 107.01 cold_delta_ms +6.77 mean_off_ms 99.32 mean_on_ms 103.17 median_delta_ms +3.71 p95_delta_ms +5.39 off_tasks 207 on_tasks 237 cold_cache_B 129532 warm_cache_B 129532 lv_used_B 129556 psram_used_B 0
+recovery_phases 2196481 360deg frame 21 clear_us 0 rings_us 0 spokes_us 0 submit_us 3763
+accuracy 2196481 360deg 20 production_vs_candidate 1 0.000260 8 4 0 86f2e3ea 6fd3a7c0
+recovery 2196481 north pairs 20 cold_off_ms 98.54 cold_on_ms 102.83 cold_delta_ms +4.29 mean_off_ms 99.35 mean_on_ms 100.42 median_delta_ms +1.29 p95_delta_ms +3.96 off_tasks 207 on_tasks 213 cold_cache_B 129532 warm_cache_B 129532 lv_used_B 129556 psram_used_B 0
+recovery_phases 2196481 north frame 21 clear_us 0 rings_us 0 spokes_us 0 submit_us 1226
+accuracy 2196481 north 20 production_vs_candidate 335 0.087240 206 57 165 bfcd43cd ddd2061a
+recovery 2196481 moving pairs 20 cold_off_ms 98.66 cold_on_ms 106.52 cold_delta_ms +7.86 mean_off_ms 99.32 mean_on_ms 106.71 median_delta_ms +7.21 p95_delta_ms +9.72 off_tasks 207 on_tasks 230 cold_cache_B 129532 warm_cache_B 129532 lv_used_B 129556 psram_used_B 0
+recovery_phases 2196481 moving frame 21 clear_us 2671 rings_us 1128 spokes_us 194 submit_us 2491
+accuracy 2196481 moving 20 production_vs_candidate 2200 0.572917 206 57 165 e050e10d c0df2491
+recovery 2196481 fragmented8 pairs 20 cold_off_ms 98.52 cold_on_ms 108.88 cold_delta_ms +10.36 mean_off_ms 99.42 mean_on_ms 103.95 median_delta_ms +4.50 p95_delta_ms +6.55 off_tasks 207 on_tasks 208 cold_cache_B 129532 warm_cache_B 129532 lv_used_B 129556 psram_used_B 0
+recovery_phases 2196481 fragmented8 frame 21 clear_us 0 rings_us 0 spokes_us 0 submit_us 217
+accuracy 2196481 fragmented8 20 production_vs_candidate 4239 1.103906 206 57 165 976dacde e8575cce
+recovery 2196481 moving8 pairs 20 cold_off_ms 98.73 cold_on_ms 110.34 cold_delta_ms +11.61 mean_off_ms 99.23 mean_on_ms 109.08 median_delta_ms +9.75 p95_delta_ms +11.87 off_tasks 207 on_tasks 208 cold_cache_B 129532 warm_cache_B 129532 lv_used_B 129556 psram_used_B 0
+recovery_phases 2196481 moving8 frame 21 clear_us 2669 rings_us 891 spokes_us 1803 submit_us 206
+accuracy 2196481 moving8 20 production_vs_candidate 4290 1.117188 206 57 165 8f370ba2 a21650e5
+HWTEST render_recovery PASS paired full frames completed
+
+$ hwtest 23 99329
+Render image ELF 6bb5f04d6c684795cc670cb2272aadd1687fdcaea3f3b6e55dd5048e4da10d8d PSRAM 80 MHz cache line 64 B
+Before render setup: internal free 114439 B, largest block 36864 B, low 81928 B, PSRAM free 5749720 B, hwtest stack low 29852 B
+LVGL heap free 776572 B, largest block 772780 B, peak used 381056 B
+recovery 99329 mixed32 pairs 20 cold_off_ms 99.89 cold_on_ms 412.42 cold_delta_ms +312.53 mean_off_ms 99.07 mean_on_ms 412.87 median_delta_ms +314.03 p95_delta_ms +316.04 off_tasks 207 on_tasks 16952 cold_cache_B 0 warm_cache_B 0 lv_used_B 0 psram_used_B 0
+accuracy 99329 mixed32 20 production_vs_candidate 0 0.000000 0 0 0 cdb3db08 cdb3db08
+recovery 99329 moving32 pairs 20 cold_off_ms 99.02 cold_on_ms 412.28 cold_delta_ms +313.26 mean_off_ms 99.11 mean_on_ms 412.86 median_delta_ms +313.96 p95_delta_ms +316.20 off_tasks 207 on_tasks 16959 cold_cache_B 0 warm_cache_B 0 lv_used_B 0 psram_used_B 0
+accuracy 99329 moving32 20 production_vs_candidate 0 0.000000 0 0 0 b9c91a0f b9c91a0f
+recovery 99329 static32 pairs 20 cold_off_ms 99.42 cold_on_ms 412.80 cold_delta_ms +313.38 mean_off_ms 98.91 mean_on_ms 412.95 median_delta_ms +313.91 p95_delta_ms +315.49 off_tasks 207 on_tasks 16849 cold_cache_B 0 warm_cache_B 0 lv_used_B 0 psram_used_B 0
+accuracy 99329 static32 20 production_vs_candidate 0 0.000000 0 0 0 a55c9a89 a55c9a89
+recovery 99329 1deg pairs 20 cold_off_ms 98.47 cold_on_ms 109.20 cold_delta_ms +10.72 mean_off_ms 99.27 mean_on_ms 109.80 median_delta_ms +10.44 p95_delta_ms +12.09 off_tasks 207 on_tasks 738 cold_cache_B 0 warm_cache_B 0 lv_used_B 0 psram_used_B 0
+accuracy 99329 1deg 20 production_vs_candidate 0 0.000000 0 0 0 411cbf06 411cbf06
+recovery 99329 45deg pairs 20 cold_off_ms 98.57 cold_on_ms 112.30 cold_delta_ms +13.74 mean_off_ms 99.30 mean_on_ms 113.06 median_delta_ms +14.19 p95_delta_ms +15.63 off_tasks 207 on_tasks 870 cold_cache_B 0 warm_cache_B 0 lv_used_B 0 psram_used_B 0
+accuracy 99329 45deg 20 production_vs_candidate 0 0.000000 0 0 0 b66bb6b9 b66bb6b9
+recovery 99329 180deg pairs 20 cold_off_ms 98.69 cold_on_ms 130.67 cold_delta_ms +31.99 mean_off_ms 100.11 mean_on_ms 130.90 median_delta_ms +31.01 p95_delta_ms +32.71 off_tasks 207 on_tasks 1867 cold_cache_B 0 warm_cache_B 0 lv_used_B 0 psram_used_B 0
+accuracy 99329 180deg 20 production_vs_candidate 0 0.000000 0 0 0 347df28c 347df28c
+recovery 99329 359deg pairs 20 cold_off_ms 99.02 cold_on_ms 153.28 cold_delta_ms +54.27 mean_off_ms 99.21 mean_on_ms 152.82 median_delta_ms +53.93 p95_delta_ms +55.68 off_tasks 207 on_tasks 3011 cold_cache_B 0 warm_cache_B 0 lv_used_B 0 psram_used_B 0
+accuracy 99329 359deg 20 production_vs_candidate 0 0.000000 0 0 0 0a477564 0a477564
+recovery 99329 360deg pairs 20 cold_off_ms 98.67 cold_on_ms 142.03 cold_delta_ms +43.35 mean_off_ms 99.63 mean_on_ms 142.76 median_delta_ms +43.06 p95_delta_ms +44.74 off_tasks 207 on_tasks 2486 cold_cache_B 0 warm_cache_B 0 lv_used_B 0 psram_used_B 0
+accuracy 99329 360deg 20 production_vs_candidate 0 0.000000 0 0 0 86f2e3ea 86f2e3ea
+recovery 99329 north pairs 20 cold_off_ms 98.47 cold_on_ms 112.26 cold_delta_ms +13.79 mean_off_ms 99.28 mean_on_ms 112.70 median_delta_ms +13.69 p95_delta_ms +14.75 off_tasks 207 on_tasks 890 cold_cache_B 0 warm_cache_B 0 lv_used_B 0 psram_used_B 0
+accuracy 99329 north 20 production_vs_candidate 0 0.000000 0 0 0 bfcd43cd bfcd43cd
+recovery 99329 moving pairs 20 cold_off_ms 98.60 cold_on_ms 130.86 cold_delta_ms +32.26 mean_off_ms 99.44 mean_on_ms 130.84 median_delta_ms +31.49 p95_delta_ms +32.71 off_tasks 207 on_tasks 1779 cold_cache_B 0 warm_cache_B 0 lv_used_B 0 psram_used_B 0
+accuracy 99329 moving 20 production_vs_candidate 0 0.000000 0 0 0 e050e10d e050e10d
+recovery 99329 fragmented8 pairs 20 cold_off_ms 99.29 cold_on_ms 189.10 cold_delta_ms +89.81 mean_off_ms 98.86 mean_on_ms 189.37 median_delta_ms +90.35 p95_delta_ms +93.20 off_tasks 207 on_tasks 4953 cold_cache_B 0 warm_cache_B 0 lv_used_B 0 psram_used_B 0
+accuracy 99329 fragmented8 20 production_vs_candidate 0 0.000000 0 0 0 976dacde 976dacde
+recovery 99329 moving8 pairs 20 cold_off_ms 98.90 cold_on_ms 189.25 cold_delta_ms +90.35 mean_off_ms 99.34 mean_on_ms 189.51 median_delta_ms +90.21 p95_delta_ms +92.01 off_tasks 207 on_tasks 4941 cold_cache_B 0 warm_cache_B 0 lv_used_B 0 psram_used_B 0
+accuracy 99329 moving8 20 production_vs_candidate 0 0.000000 0 0 0 8f370ba2 8f370ba2
+HWTEST render_recovery PASS paired full frames completed
+
+$ uptime
+Firmware             airgrep 0.1.0-ge9c2392-dirty (Nov 24 2026 20:21:31)
+Variant              s3+800x480-touch
+IDF                  v6.1-dirty
+Board                S3 Plus
+Chip                 ESP32-S3 (QFN56) rev v0.2, 2 cores @ 240 MHz
+Memory               Flash 16 MB (JEDEC 0x852018, embedded none), PSRAM 8 MB (embedded 8 MB AP 3.3 V)
+MAC                  68:EE:8F:4D:0C:74
+Device ID            airgrep-68ee8f4d0c74
+Last reset           USB
+Uptime               0d 00:00:19
+Mode                 UNKNOWN
+Health               OK (0x0)
+Load                 core0 1 %, core1 0 %, overall 0 %
+Internal RAM         144 KB free, 108 KB minimum, 267 KB total
+PSRAM                6411 KB free, 6411 KB minimum, 7168 KB total
+
+$ hwtest 23 83985409
+Render image ELF b3efa67a85f6719038946bb35d96089edcac11fd6d85ef692f3832609a6612e2 PSRAM 80 MHz cache line 64 B
+Before render setup: internal free 114507 B, largest block 36864 B, low 82380 B, PSRAM free 6565048 B, hwtest stack low 29852 B
+Before UI creation: internal free 114507 B, largest block 36864 B, low 82380 B, PSRAM free 5794996 B, hwtest stack low 29348 B
+LVGL heap free 1040228 B, largest block 1040216 B, peak used 6092 B
+After UI creation: internal free 114507 B, largest block 36864 B, low 82380 B, PSRAM free 5794996 B, hwtest stack low 29348 B
+LVGL heap free 866584 B, largest block 866564 B, peak used 161656 B
+recovery 83985409 mixed32 pairs 20 cold_off_ms 99.29 cold_on_ms 123.23 cold_delta_ms +23.94 mean_off_ms 98.70 mean_on_ms 123.03 median_delta_ms +24.16 p95_delta_ms +25.92 off_tasks 207 on_tasks 220 cold_cache_B 132473 warm_cache_B 132473 lv_used_B 132484 psram_used_B 0
+accuracy 83985409 mixed32 20 production_vs_candidate 229 0.059635 17 5 17 cdb3db08 275fe912
+recovery 83985409 moving32 pairs 20 cold_off_ms 99.56 cold_on_ms 124.60 cold_delta_ms +25.05 mean_off_ms 99.23 mean_on_ms 122.81 median_delta_ms +23.61 p95_delta_ms +24.96 off_tasks 207 on_tasks 220 cold_cache_B 132473 warm_cache_B 132473 lv_used_B 132500 psram_used_B 0
+accuracy 83985409 moving32 20 production_vs_candidate 170 0.044271 17 5 9 b9c91a0f 2382b64b
+recovery 83985409 static32 pairs 20 cold_off_ms 98.33 cold_on_ms 122.89 cold_delta_ms +24.56 mean_off_ms 99.01 mean_on_ms 105.97 median_delta_ms +7.10 p95_delta_ms +8.60 off_tasks 207 on_tasks 220 cold_cache_B 132473 warm_cache_B 132473 lv_used_B 132500 psram_used_B 0
+accuracy 83985409 static32 20 production_vs_candidate 212 0.055208 9 5 9 a55c9a89 720d27a5
+recovery 83985409 1deg pairs 20 cold_off_ms 98.84 cold_on_ms 102.23 cold_delta_ms +3.39 mean_off_ms 99.04 mean_on_ms 100.39 median_delta_ms +1.28 p95_delta_ms +2.98 off_tasks 207 on_tasks 221 cold_cache_B 18373 warm_cache_B 18373 lv_used_B 18576 psram_used_B 0
+accuracy 83985409 1deg 20 production_vs_candidate 8 0.002083 9 4 8 411cbf06 decf0e9b
+recovery 83985409 45deg pairs 20 cold_off_ms 98.32 cold_on_ms 103.57 cold_delta_ms +5.25 mean_off_ms 99.56 mean_on_ms 100.52 median_delta_ms +1.31 p95_delta_ms +2.66 off_tasks 207 on_tasks 225 cold_cache_B 22509 warm_cache_B 22509 lv_used_B 22764 psram_used_B 0
+accuracy 83985409 45deg 20 production_vs_candidate 0 0.000000 0 0 0 b66bb6b9 b66bb6b9
+recovery 83985409 180deg pairs 20 cold_off_ms 98.25 cold_on_ms 109.25 cold_delta_ms +11.00 mean_off_ms 98.92 mean_on_ms 101.79 median_delta_ms +3.08 p95_delta_ms +4.53 off_tasks 207 on_tasks 246 cold_cache_B 44601 warm_cache_B 44601 lv_used_B 45116 psram_used_B 0
+accuracy 83985409 180deg 20 production_vs_candidate 4 0.001042 8 4 8 347df28c e984081a
+recovery 83985409 359deg pairs 20 cold_off_ms 97.96 cold_on_ms 117.71 cold_delta_ms +19.75 mean_off_ms 99.19 mean_on_ms 103.65 median_delta_ms +4.30 p95_delta_ms +7.76 off_tasks 207 on_tasks 269 cold_cache_B 68857 warm_cache_B 68857 lv_used_B 69648 psram_used_B 0
+accuracy 83985409 359deg 20 production_vs_candidate 4 0.001042 8 4 8 0a477564 30219cb4
+recovery 83985409 360deg pairs 20 cold_off_ms 97.92 cold_on_ms 114.76 cold_delta_ms +16.84 mean_off_ms 99.52 mean_on_ms 102.68 median_delta_ms +3.35 p95_delta_ms +5.63 off_tasks 207 on_tasks 259 cold_cache_B 58265 warm_cache_B 58265 lv_used_B 58928 psram_used_B 0
+accuracy 83985409 360deg 20 production_vs_candidate 0 0.000000 0 0 0 86f2e3ea 86f2e3ea
+recovery 83985409 north pairs 20 cold_off_ms 99.23 cold_on_ms 102.63 cold_delta_ms +3.39 mean_off_ms 99.41 mean_on_ms 100.96 median_delta_ms +1.31 p95_delta_ms +4.50 off_tasks 207 on_tasks 221 cold_cache_B 18301 warm_cache_B 18301 lv_used_B 18496 psram_used_B 0
+accuracy 83985409 north 20 production_vs_candidate 5 0.001302 9 4 8 bfcd43cd 555596eb
+recovery 83985409 moving pairs 20 cold_off_ms 98.43 cold_on_ms 109.14 cold_delta_ms +10.71 mean_off_ms 99.42 mean_on_ms 108.86 median_delta_ms +9.54 p95_delta_ms +11.56 off_tasks 207 on_tasks 247 cold_cache_B 44601 warm_cache_B 78289 lv_used_B 79308 psram_used_B 0
+accuracy 83985409 moving 20 production_vs_candidate 7 0.001823 9 4 9 e050e10d 48e5e505
+recovery 83985409 fragmented8 pairs 20 cold_off_ms 98.88 cold_on_ms 113.66 cold_delta_ms +14.78 mean_off_ms 99.20 mean_on_ms 103.82 median_delta_ms +4.43 p95_delta_ms +6.03 off_tasks 207 on_tasks 220 cold_cache_B 132473 warm_cache_B 132473 lv_used_B 132500 psram_used_B 0
+accuracy 83985409 fragmented8 20 production_vs_candidate 18 0.004687 9 4 8 976dacde cbe27dcf
+recovery 83985409 moving8 pairs 20 cold_off_ms 99.52 cold_on_ms 115.94 cold_delta_ms +16.42 mean_off_ms 99.17 mean_on_ms 112.54 median_delta_ms +13.48 p95_delta_ms +15.73 off_tasks 207 on_tasks 220 cold_cache_B 132473 warm_cache_B 132473 lv_used_B 132500 psram_used_B 0
+accuracy 83985409 moving8 20 production_vs_candidate 25 0.006510 9 4 9 8f370ba2 d8f7a143
+HWTEST render_recovery PASS paired full frames completed
+
+$ hwtest 23 67208193
+Render image ELF b3efa67a85f6719038946bb35d96089edcac11fd6d85ef692f3832609a6612e2 PSRAM 80 MHz cache line 64 B
+Before render setup: internal free 114483 B, largest block 36864 B, low 82004 B, PSRAM free 5749720 B, hwtest stack low 29852 B
+LVGL heap free 776572 B, largest block 772780 B, peak used 381324 B
+recovery 67208193 mixed32 pairs 20 cold_off_ms 98.53 cold_on_ms 114.47 cold_delta_ms +15.94 mean_off_ms 99.26 mean_on_ms 115.67 median_delta_ms +16.54 p95_delta_ms +18.00 off_tasks 207 on_tasks 220 cold_cache_B 129536 warm_cache_B 129536 lv_used_B 129560 psram_used_B 0
+recovery_phases 67208193 mixed32 frame 21 clear_us 2554 rings_us 1210 spokes_us 5706 submit_us 6540
+accuracy 67208193 mixed32 20 production_vs_candidate 6671 1.737240 206 57 165 cdb3db08 6a2673c9
+recovery 67208193 moving32 pairs 20 cold_off_ms 98.31 cold_on_ms 114.41 cold_delta_ms +16.10 mean_off_ms 99.55 mean_on_ms 115.54 median_delta_ms +15.86 p95_delta_ms +18.74 off_tasks 207 on_tasks 220 cold_cache_B 129536 warm_cache_B 129536 lv_used_B 129560 psram_used_B 0
+recovery_phases 67208193 moving32 frame 21 clear_us 2554 rings_us 1319 spokes_us 5388 submit_us 6630
+accuracy 67208193 moving32 20 production_vs_candidate 7299 1.900781 206 57 165 b9c91a0f ad3a7c3c
+recovery 67208193 static32 pairs 20 cold_off_ms 98.28 cold_on_ms 114.59 cold_delta_ms +16.32 mean_off_ms 99.15 mean_on_ms 106.17 median_delta_ms +6.86 p95_delta_ms +8.81 off_tasks 207 on_tasks 220 cold_cache_B 129536 warm_cache_B 129536 lv_used_B 129560 psram_used_B 0
+recovery_phases 67208193 static32 frame 21 clear_us 0 rings_us 0 spokes_us 0 submit_us 6830
+accuracy 67208193 static32 20 production_vs_candidate 7546 1.965104 206 57 165 a55c9a89 4f83f632
+recovery 67208193 1deg pairs 20 cold_off_ms 98.85 cold_on_ms 104.68 cold_delta_ms +5.84 mean_off_ms 99.27 mean_on_ms 100.18 median_delta_ms +0.67 p95_delta_ms +2.49 off_tasks 207 on_tasks 213 cold_cache_B 129536 warm_cache_B 129536 lv_used_B 129560 psram_used_B 0
+recovery_phases 67208193 1deg frame 21 clear_us 0 rings_us 0 spokes_us 0 submit_us 932
+accuracy 67208193 1deg 20 production_vs_candidate 186 0.048438 206 57 165 411cbf06 266c3b53
+recovery 67208193 45deg pairs 20 cold_off_ms 99.28 cold_on_ms 104.68 cold_delta_ms +5.40 mean_off_ms 99.00 mean_on_ms 100.52 median_delta_ms +1.32 p95_delta_ms +2.74 off_tasks 207 on_tasks 216 cold_cache_B 129536 warm_cache_B 129536 lv_used_B 129560 psram_used_B 0
+recovery_phases 67208193 45deg frame 21 clear_us 0 rings_us 0 spokes_us 0 submit_us 1281
+accuracy 67208193 45deg 20 production_vs_candidate 719 0.187240 206 57 165 b66bb6b9 50442e01
+recovery 67208193 180deg pairs 20 cold_off_ms 98.19 cold_on_ms 106.12 cold_delta_ms +7.93 mean_off_ms 99.52 mean_on_ms 102.23 median_delta_ms +2.86 p95_delta_ms +4.74 off_tasks 207 on_tasks 230 cold_cache_B 129536 warm_cache_B 129536 lv_used_B 129560 psram_used_B 0
+recovery_phases 67208193 180deg frame 21 clear_us 0 rings_us 0 spokes_us 0 submit_us 3103
+accuracy 67208193 180deg 20 production_vs_candidate 2411 0.627865 206 57 165 347df28c 52087e28
+recovery 67208193 359deg pairs 20 cold_off_ms 100.42 cold_on_ms 108.26 cold_delta_ms +7.84 mean_off_ms 99.44 mean_on_ms 103.34 median_delta_ms +3.72 p95_delta_ms +5.64 off_tasks 207 on_tasks 239 cold_cache_B 129536 warm_cache_B 129536 lv_used_B 129560 psram_used_B 0
+recovery_phases 67208193 359deg frame 21 clear_us 0 rings_us 0 spokes_us 0 submit_us 4316
+accuracy 67208193 359deg 20 production_vs_candidate 4865 1.266927 206 57 165 0a477564 f555411e
+recovery 67208193 360deg pairs 20 cold_off_ms 98.79 cold_on_ms 107.95 cold_delta_ms +9.16 mean_off_ms 99.33 mean_on_ms 103.33 median_delta_ms +4.03 p95_delta_ms +5.74 off_tasks 207 on_tasks 237 cold_cache_B 129536 warm_cache_B 129536 lv_used_B 129560 psram_used_B 0
+recovery_phases 67208193 360deg frame 21 clear_us 0 rings_us 0 spokes_us 0 submit_us 3799
+accuracy 67208193 360deg 20 production_vs_candidate 1 0.000260 8 4 0 86f2e3ea 6fd3a7c0
+recovery 67208193 north pairs 20 cold_off_ms 98.44 cold_on_ms 103.16 cold_delta_ms +4.71 mean_off_ms 99.03 mean_on_ms 100.58 median_delta_ms +1.27 p95_delta_ms +4.18 off_tasks 207 on_tasks 213 cold_cache_B 129536 warm_cache_B 129536 lv_used_B 129560 psram_used_B 0
+recovery_phases 67208193 north frame 21 clear_us 0 rings_us 0 spokes_us 0 submit_us 1169
+accuracy 67208193 north 20 production_vs_candidate 362 0.094271 206 57 165 bfcd43cd af3a8c1c
+recovery 67208193 moving pairs 20 cold_off_ms 98.83 cold_on_ms 107.79 cold_delta_ms +8.96 mean_off_ms 99.20 mean_on_ms 106.49 median_delta_ms +7.36 p95_delta_ms +8.38 off_tasks 207 on_tasks 230 cold_cache_B 129536 warm_cache_B 129536 lv_used_B 129560 psram_used_B 0
+recovery_phases 67208193 moving frame 21 clear_us 2666 rings_us 1118 spokes_us 234 submit_us 2570
+accuracy 67208193 moving 20 production_vs_candidate 1843 0.479948 206 57 165 e050e10d faeb1c1e
+recovery 67208193 fragmented8 pairs 20 cold_off_ms 98.49 cold_on_ms 108.84 cold_delta_ms +10.34 mean_off_ms 99.45 mean_on_ms 103.77 median_delta_ms +4.55 p95_delta_ms +6.39 off_tasks 207 on_tasks 220 cold_cache_B 129536 warm_cache_B 129536 lv_used_B 129560 psram_used_B 0
+recovery_phases 67208193 fragmented8 frame 21 clear_us 0 rings_us 0 spokes_us 0 submit_us 4430
+accuracy 67208193 fragmented8 20 production_vs_candidate 2542 0.661979 206 57 165 976dacde f3632fce
+recovery 67208193 moving8 pairs 20 cold_off_ms 98.58 cold_on_ms 109.00 cold_delta_ms +10.42 mean_off_ms 99.05 mean_on_ms 109.10 median_delta_ms +9.73 p95_delta_ms +12.41 off_tasks 207 on_tasks 220 cold_cache_B 129536 warm_cache_B 129536 lv_used_B 129560 psram_used_B 0
+recovery_phases 67208193 moving8 frame 21 clear_us 2558 rings_us 895 spokes_us 1786 submit_us 4466
+accuracy 67208193 moving8 20 production_vs_candidate 2551 0.664323 206 57 165 8f370ba2 5e11da5e
+HWTEST render_recovery PASS paired full frames completed
+
+$ hwtest 23 99329
+Render image ELF b3efa67a85f6719038946bb35d96089edcac11fd6d85ef692f3832609a6612e2 PSRAM 80 MHz cache line 64 B
+Before render setup: internal free 114463 B, largest block 36864 B, low 81944 B, PSRAM free 5749720 B, hwtest stack low 29852 B
+LVGL heap free 776572 B, largest block 772780 B, peak used 381324 B
+recovery 99329 mixed32 pairs 20 cold_off_ms 98.71 cold_on_ms 415.18 cold_delta_ms +316.47 mean_off_ms 99.36 mean_on_ms 419.13 median_delta_ms +319.97 p95_delta_ms +323.82 off_tasks 207 on_tasks 16952 cold_cache_B 0 warm_cache_B 0 lv_used_B 0 psram_used_B 0
+accuracy 99329 mixed32 20 production_vs_candidate 0 0.000000 0 0 0 cdb3db08 cdb3db08
+recovery 99329 moving32 pairs 20 cold_off_ms 98.68 cold_on_ms 419.07 cold_delta_ms +320.39 mean_off_ms 99.21 mean_on_ms 419.47 median_delta_ms +319.86 p95_delta_ms +324.32 off_tasks 207 on_tasks 16959 cold_cache_B 0 warm_cache_B 0 lv_used_B 0 psram_used_B 0
+accuracy 99329 moving32 20 production_vs_candidate 0 0.000000 0 0 0 b9c91a0f b9c91a0f
+recovery 99329 static32 pairs 20 cold_off_ms 99.22 cold_on_ms 415.61 cold_delta_ms +316.39 mean_off_ms 99.05 mean_on_ms 419.52 median_delta_ms +320.87 p95_delta_ms +323.68 off_tasks 207 on_tasks 16849 cold_cache_B 0 warm_cache_B 0 lv_used_B 0 psram_used_B 0
+accuracy 99329 static32 20 production_vs_candidate 0 0.000000 0 0 0 a55c9a89 a55c9a89
+recovery 99329 1deg pairs 20 cold_off_ms 98.66 cold_on_ms 109.42 cold_delta_ms +10.76 mean_off_ms 99.34 mean_on_ms 109.19 median_delta_ms +9.96 p95_delta_ms +10.73 off_tasks 207 on_tasks 738 cold_cache_B 0 warm_cache_B 0 lv_used_B 0 psram_used_B 0
+accuracy 99329 1deg 20 production_vs_candidate 0 0.000000 0 0 0 411cbf06 411cbf06
+recovery 99329 45deg pairs 20 cold_off_ms 98.48 cold_on_ms 112.36 cold_delta_ms +13.88 mean_off_ms 99.37 mean_on_ms 113.31 median_delta_ms +14.17 p95_delta_ms +15.02 off_tasks 207 on_tasks 870 cold_cache_B 0 warm_cache_B 0 lv_used_B 0 psram_used_B 0
+accuracy 99329 45deg 20 production_vs_candidate 0 0.000000 0 0 0 b66bb6b9 b66bb6b9
+recovery 99329 180deg pairs 20 cold_off_ms 98.12 cold_on_ms 129.68 cold_delta_ms +31.56 mean_off_ms 99.40 mean_on_ms 131.21 median_delta_ms +31.99 p95_delta_ms +33.02 off_tasks 207 on_tasks 1867 cold_cache_B 0 warm_cache_B 0 lv_used_B 0 psram_used_B 0
+accuracy 99329 180deg 20 production_vs_candidate 0 0.000000 0 0 0 347df28c 347df28c
+recovery 99329 359deg pairs 20 cold_off_ms 98.95 cold_on_ms 152.00 cold_delta_ms +53.05 mean_off_ms 99.30 mean_on_ms 153.22 median_delta_ms +53.96 p95_delta_ms +56.20 off_tasks 207 on_tasks 3011 cold_cache_B 0 warm_cache_B 0 lv_used_B 0 psram_used_B 0
+accuracy 99329 359deg 20 production_vs_candidate 0 0.000000 0 0 0 0a477564 0a477564
+recovery 99329 360deg pairs 20 cold_off_ms 98.20 cold_on_ms 144.55 cold_delta_ms +46.35 mean_off_ms 99.58 mean_on_ms 143.43 median_delta_ms +44.03 p95_delta_ms +45.47 off_tasks 207 on_tasks 2486 cold_cache_B 0 warm_cache_B 0 lv_used_B 0 psram_used_B 0
+accuracy 99329 360deg 20 production_vs_candidate 0 0.000000 0 0 0 86f2e3ea 86f2e3ea
+recovery 99329 north pairs 20 cold_off_ms 98.52 cold_on_ms 111.96 cold_delta_ms +13.45 mean_off_ms 98.99 mean_on_ms 112.97 median_delta_ms +13.96 p95_delta_ms +15.87 off_tasks 207 on_tasks 890 cold_cache_B 0 warm_cache_B 0 lv_used_B 0 psram_used_B 0
+accuracy 99329 north 20 production_vs_candidate 0 0.000000 0 0 0 bfcd43cd bfcd43cd
+recovery 99329 moving pairs 20 cold_off_ms 98.95 cold_on_ms 132.07 cold_delta_ms +33.11 mean_off_ms 99.50 mean_on_ms 131.37 median_delta_ms +32.09 p95_delta_ms +33.79 off_tasks 207 on_tasks 1779 cold_cache_B 0 warm_cache_B 0 lv_used_B 0 psram_used_B 0
+accuracy 99329 moving 20 production_vs_candidate 0 0.000000 0 0 0 e050e10d e050e10d
+recovery 99329 fragmented8 pairs 20 cold_off_ms 98.78 cold_on_ms 189.11 cold_delta_ms +90.33 mean_off_ms 99.27 mean_on_ms 190.18 median_delta_ms +90.83 p95_delta_ms +93.00 off_tasks 207 on_tasks 4953 cold_cache_B 0 warm_cache_B 0 lv_used_B 0 psram_used_B 0
+accuracy 99329 fragmented8 20 production_vs_candidate 0 0.000000 0 0 0 976dacde 976dacde
+recovery 99329 moving8 pairs 20 cold_off_ms 98.66 cold_on_ms 190.73 cold_delta_ms +92.07 mean_off_ms 99.02 mean_on_ms 191.38 median_delta_ms +92.61 p95_delta_ms +95.52 off_tasks 207 on_tasks 4941 cold_cache_B 0 warm_cache_B 0 lv_used_B 0 psram_used_B 0
+accuracy 99329 moving8 20 production_vs_candidate 0 0.000000 0 0 0 8f370ba2 8f370ba2
+HWTEST render_recovery PASS paired full frames completed
+
+$ hwtest 23 16876545
+Render image ELF b3efa67a85f6719038946bb35d96089edcac11fd6d85ef692f3832609a6612e2 PSRAM 80 MHz cache line 64 B
+Before render setup: internal free 114439 B, largest block 36864 B, low 81944 B, PSRAM free 5749720 B, hwtest stack low 29852 B
+LVGL heap free 776572 B, largest block 772780 B, peak used 381324 B
+recovery 16876545 mixed32 pairs 20 cold_off_ms 98.59 cold_on_ms 123.04 cold_delta_ms +24.45 mean_off_ms 99.23 mean_on_ms 122.91 median_delta_ms +23.57 p95_delta_ms +25.26 off_tasks 207 on_tasks 208 cold_cache_B 132473 warm_cache_B 132473 lv_used_B 132500 psram_used_B 0
+accuracy 16876545 mixed32 20 production_vs_candidate 229 0.059635 17 5 17 cdb3db08 275fe912
+recovery 16876545 moving32 pairs 20 cold_off_ms 103.22 cold_on_ms 124.41 cold_delta_ms +21.20 mean_off_ms 98.86 mean_on_ms 122.93 median_delta_ms +24.08 p95_delta_ms +25.82 off_tasks 207 on_tasks 208 cold_cache_B 132473 warm_cache_B 132473 lv_used_B 132500 psram_used_B 0
+accuracy 16876545 moving32 20 production_vs_candidate 170 0.044271 17 5 9 b9c91a0f 2382b64b
+recovery 16876545 static32 pairs 20 cold_off_ms 98.60 cold_on_ms 122.76 cold_delta_ms +24.16 mean_off_ms 99.10 mean_on_ms 106.07 median_delta_ms +6.73 p95_delta_ms +9.88 off_tasks 207 on_tasks 208 cold_cache_B 132473 warm_cache_B 132473 lv_used_B 132500 psram_used_B 0
+accuracy 16876545 static32 20 production_vs_candidate 212 0.055208 9 5 9 a55c9a89 720d27a5
+recovery 16876545 1deg pairs 20 cold_off_ms 98.29 cold_on_ms 102.43 cold_delta_ms +4.13 mean_off_ms 98.92 mean_on_ms 100.31 median_delta_ms +1.41 p95_delta_ms +2.89 off_tasks 207 on_tasks 221 cold_cache_B 18373 warm_cache_B 18373 lv_used_B 18584 psram_used_B 0
+accuracy 16876545 1deg 20 production_vs_candidate 8 0.002083 9 4 8 411cbf06 decf0e9b
+recovery 16876545 45deg pairs 20 cold_off_ms 100.46 cold_on_ms 103.00 cold_delta_ms +2.55 mean_off_ms 99.00 mean_on_ms 100.54 median_delta_ms +1.25 p95_delta_ms +2.99 off_tasks 207 on_tasks 225 cold_cache_B 22509 warm_cache_B 22509 lv_used_B 22752 psram_used_B 0
+accuracy 16876545 45deg 20 production_vs_candidate 0 0.000000 0 0 0 b66bb6b9 b66bb6b9
+recovery 16876545 180deg pairs 20 cold_off_ms 98.10 cold_on_ms 109.19 cold_delta_ms +11.09 mean_off_ms 99.08 mean_on_ms 101.69 median_delta_ms +2.65 p95_delta_ms +4.19 off_tasks 207 on_tasks 246 cold_cache_B 44601 warm_cache_B 44601 lv_used_B 45108 psram_used_B 0
+accuracy 16876545 180deg 20 production_vs_candidate 4 0.001042 8 4 8 347df28c e984081a
+recovery 16876545 359deg pairs 20 cold_off_ms 100.37 cold_on_ms 115.68 cold_delta_ms +15.30 mean_off_ms 99.28 mean_on_ms 103.46 median_delta_ms +4.45 p95_delta_ms +6.59 off_tasks 207 on_tasks 269 cold_cache_B 68857 warm_cache_B 68857 lv_used_B 69648 psram_used_B 0
+accuracy 16876545 359deg 20 production_vs_candidate 4 0.001042 8 4 8 0a477564 30219cb4
+recovery 16876545 360deg pairs 20 cold_off_ms 100.98 cold_on_ms 114.07 cold_delta_ms +13.09 mean_off_ms 98.96 mean_on_ms 102.95 median_delta_ms +4.05 p95_delta_ms +6.55 off_tasks 207 on_tasks 259 cold_cache_B 58265 warm_cache_B 58265 lv_used_B 58928 psram_used_B 0
+accuracy 16876545 360deg 20 production_vs_candidate 0 0.000000 0 0 0 86f2e3ea 86f2e3ea
+recovery 16876545 north pairs 20 cold_off_ms 98.27 cold_on_ms 102.86 cold_delta_ms +4.59 mean_off_ms 99.05 mean_on_ms 100.78 median_delta_ms +1.84 p95_delta_ms +3.61 off_tasks 207 on_tasks 221 cold_cache_B 18301 warm_cache_B 18301 lv_used_B 18496 psram_used_B 0
+accuracy 16876545 north 20 production_vs_candidate 5 0.001302 9 4 8 bfcd43cd 555596eb
+recovery 16876545 moving pairs 20 cold_off_ms 98.42 cold_on_ms 109.97 cold_delta_ms +11.55 mean_off_ms 99.54 mean_on_ms 108.89 median_delta_ms +9.72 p95_delta_ms +11.82 off_tasks 207 on_tasks 247 cold_cache_B 44601 warm_cache_B 78289 lv_used_B 79284 psram_used_B 0
+accuracy 16876545 moving 20 production_vs_candidate 7 0.001823 9 4 9 e050e10d 48e5e505
+recovery 16876545 fragmented8 pairs 20 cold_off_ms 98.30 cold_on_ms 112.60 cold_delta_ms +14.30 mean_off_ms 99.27 mean_on_ms 103.23 median_delta_ms +4.28 p95_delta_ms +5.83 off_tasks 207 on_tasks 208 cold_cache_B 132473 warm_cache_B 132473 lv_used_B 132496 psram_used_B 0
+accuracy 16876545 fragmented8 20 production_vs_candidate 18 0.004687 9 4 8 976dacde cbe27dcf
+recovery 16876545 moving8 pairs 20 cold_off_ms 99.01 cold_on_ms 114.00 cold_delta_ms +14.99 mean_off_ms 98.75 mean_on_ms 112.70 median_delta_ms +13.60 p95_delta_ms +15.64 off_tasks 207 on_tasks 208 cold_cache_B 132473 warm_cache_B 132473 lv_used_B 132500 psram_used_B 0
+accuracy 16876545 moving8 20 production_vs_candidate 25 0.006510 9 4 9 8f370ba2 d8f7a143
+HWTEST render_recovery PASS paired full frames completed
+
+$ hwtest 23 33653761
+Render image ELF b3efa67a85f6719038946bb35d96089edcac11fd6d85ef692f3832609a6612e2 PSRAM 80 MHz cache line 64 B
+Before render setup: internal free 114415 B, largest block 36864 B, low 81940 B, PSRAM free 5749720 B, hwtest stack low 29852 B
+LVGL heap free 776576 B, largest block 773004 B, peak used 381324 B
+recovery 33653761 mixed32 pairs 20 cold_off_ms 98.43 cold_on_ms 114.31 cold_delta_ms +15.88 mean_off_ms 99.12 mean_on_ms 115.38 median_delta_ms +16.56 p95_delta_ms +17.78 off_tasks 207 on_tasks 208 cold_cache_B 129536 warm_cache_B 129536 lv_used_B 129564 psram_used_B 0
+recovery_phases 33653761 mixed32 frame 21 clear_us 2671 rings_us 1228 spokes_us 5775 submit_us 238
+accuracy 33653761 mixed32 20 production_vs_candidate 6671 1.737240 206 57 165 cdb3db08 6a2673c9
+recovery 33653761 moving32 pairs 20 cold_off_ms 98.67 cold_on_ms 114.01 cold_delta_ms +15.34 mean_off_ms 99.38 mean_on_ms 115.37 median_delta_ms +15.86 p95_delta_ms +18.25 off_tasks 207 on_tasks 208 cold_cache_B 129536 warm_cache_B 129536 lv_used_B 129560 psram_used_B 0
+recovery_phases 33653761 moving32 frame 21 clear_us 2669 rings_us 1325 spokes_us 5251 submit_us 257
+accuracy 33653761 moving32 20 production_vs_candidate 7299 1.900781 206 57 165 b9c91a0f ad3a7c3c
+recovery 33653761 static32 pairs 20 cold_off_ms 98.09 cold_on_ms 114.00 cold_delta_ms +15.91 mean_off_ms 99.45 mean_on_ms 106.04 median_delta_ms +6.57 p95_delta_ms +8.51 off_tasks 207 on_tasks 208 cold_cache_B 129536 warm_cache_B 129536 lv_used_B 129564 psram_used_B 0
+recovery_phases 33653761 static32 frame 21 clear_us 0 rings_us 0 spokes_us 0 submit_us 228
+accuracy 33653761 static32 20 production_vs_candidate 7546 1.965104 206 57 165 a55c9a89 4f83f632
+recovery 33653761 1deg pairs 20 cold_off_ms 99.83 cold_on_ms 102.59 cold_delta_ms +2.76 mean_off_ms 99.05 mean_on_ms 99.83 median_delta_ms +0.89 p95_delta_ms +2.82 off_tasks 207 on_tasks 213 cold_cache_B 129536 warm_cache_B 129536 lv_used_B 129560 psram_used_B 0
+recovery_phases 33653761 1deg frame 21 clear_us 0 rings_us 0 spokes_us 0 submit_us 954
+accuracy 33653761 1deg 20 production_vs_candidate 186 0.048438 206 57 165 411cbf06 266c3b53
+recovery 33653761 45deg pairs 20 cold_off_ms 98.55 cold_on_ms 103.93 cold_delta_ms +5.39 mean_off_ms 99.27 mean_on_ms 100.29 median_delta_ms +1.56 p95_delta_ms +2.46 off_tasks 207 on_tasks 216 cold_cache_B 129536 warm_cache_B 129536 lv_used_B 129564 psram_used_B 0
+recovery_phases 33653761 45deg frame 21 clear_us 0 rings_us 0 spokes_us 0 submit_us 1280
+accuracy 33653761 45deg 20 production_vs_candidate 719 0.187240 206 57 165 b66bb6b9 50442e01
+recovery 33653761 180deg pairs 20 cold_off_ms 99.55 cold_on_ms 106.07 cold_delta_ms +6.52 mean_off_ms 98.97 mean_on_ms 102.15 median_delta_ms +3.18 p95_delta_ms +5.08 off_tasks 207 on_tasks 230 cold_cache_B 129536 warm_cache_B 129536 lv_used_B 129560 psram_used_B 0
+recovery_phases 33653761 180deg frame 21 clear_us 0 rings_us 0 spokes_us 0 submit_us 3056
+accuracy 33653761 180deg 20 production_vs_candidate 2411 0.627865 206 57 165 347df28c 52087e28
+recovery 33653761 359deg pairs 20 cold_off_ms 100.68 cold_on_ms 107.90 cold_delta_ms +7.22 mean_off_ms 99.34 mean_on_ms 103.89 median_delta_ms +4.31 p95_delta_ms +7.36 off_tasks 207 on_tasks 239 cold_cache_B 129536 warm_cache_B 129536 lv_used_B 129564 psram_used_B 0
+recovery_phases 33653761 359deg frame 21 clear_us 0 rings_us 0 spokes_us 0 submit_us 4326
+accuracy 33653761 359deg 20 production_vs_candidate 4865 1.266927 206 57 165 0a477564 f555411e
+recovery 33653761 360deg pairs 20 cold_off_ms 98.23 cold_on_ms 109.44 cold_delta_ms +11.21 mean_off_ms 99.03 mean_on_ms 102.98 median_delta_ms +3.94 p95_delta_ms +5.65 off_tasks 207 on_tasks 237 cold_cache_B 129536 warm_cache_B 129536 lv_used_B 129560 psram_used_B 0
+recovery_phases 33653761 360deg frame 21 clear_us 0 rings_us 0 spokes_us 0 submit_us 3823
+accuracy 33653761 360deg 20 production_vs_candidate 1 0.000260 8 4 0 86f2e3ea 6fd3a7c0
+recovery 33653761 north pairs 20 cold_off_ms 98.31 cold_on_ms 102.45 cold_delta_ms +4.15 mean_off_ms 99.18 mean_on_ms 100.15 median_delta_ms +1.07 p95_delta_ms +2.44 off_tasks 207 on_tasks 213 cold_cache_B 129536 warm_cache_B 129536 lv_used_B 129564 psram_used_B 0
+recovery_phases 33653761 north frame 21 clear_us 0 rings_us 0 spokes_us 0 submit_us 1151
+accuracy 33653761 north 20 production_vs_candidate 362 0.094271 206 57 165 bfcd43cd af3a8c1c
+recovery 33653761 moving pairs 20 cold_off_ms 98.77 cold_on_ms 107.33 cold_delta_ms +8.55 mean_off_ms 99.05 mean_on_ms 106.31 median_delta_ms +7.49 p95_delta_ms +8.94 off_tasks 207 on_tasks 230 cold_cache_B 129536 warm_cache_B 129536 lv_used_B 129560 psram_used_B 0
+recovery_phases 33653761 moving frame 21 clear_us 2670 rings_us 1126 spokes_us 238 submit_us 2468
+accuracy 33653761 moving 20 production_vs_candidate 1843 0.479948 206 57 165 e050e10d faeb1c1e
+recovery 33653761 fragmented8 pairs 20 cold_off_ms 98.23 cold_on_ms 107.78 cold_delta_ms +9.54 mean_off_ms 99.32 mean_on_ms 103.49 median_delta_ms +3.95 p95_delta_ms +6.74 off_tasks 207 on_tasks 208 cold_cache_B 129536 warm_cache_B 129536 lv_used_B 129564 psram_used_B 0
+recovery_phases 33653761 fragmented8 frame 21 clear_us 0 rings_us 0 spokes_us 0 submit_us 201
+accuracy 33653761 fragmented8 20 production_vs_candidate 2542 0.661979 206 57 165 976dacde f3632fce
+recovery 33653761 moving8 pairs 20 cold_off_ms 98.17 cold_on_ms 107.87 cold_delta_ms +9.70 mean_off_ms 99.16 mean_on_ms 109.00 median_delta_ms +9.74 p95_delta_ms +12.82 off_tasks 207 on_tasks 208 cold_cache_B 129536 warm_cache_B 129536 lv_used_B 129560 psram_used_B 0
+recovery_phases 33653761 moving8 frame 21 clear_us 2670 rings_us 901 spokes_us 1802 submit_us 226
+accuracy 33653761 moving8 20 production_vs_candidate 2551 0.664323 206 57 165 8f370ba2 5e11da5e
+HWTEST render_recovery PASS paired full frames completed
+
+$ hwtest 23 67208193
+Render image ELF b3efa67a85f6719038946bb35d96089edcac11fd6d85ef692f3832609a6612e2 PSRAM 80 MHz cache line 64 B
+Before render setup: internal free 114391 B, largest block 36864 B, low 81884 B, PSRAM free 5749720 B, hwtest stack low 29852 B
+LVGL heap free 776576 B, largest block 773004 B, peak used 381324 B
+recovery 67208193 mixed32 pairs 20 cold_off_ms 98.95 cold_on_ms 114.94 cold_delta_ms +16.00 mean_off_ms 99.15 mean_on_ms 115.42 median_delta_ms +16.52 p95_delta_ms +18.22 off_tasks 207 on_tasks 220 cold_cache_B 129536 warm_cache_B 129536 lv_used_B 129560 psram_used_B 0
+recovery_phases 67208193 mixed32 frame 21 clear_us 2561 rings_us 1215 spokes_us 5767 submit_us 6559
+accuracy 67208193 mixed32 20 production_vs_candidate 6671 1.737240 206 57 165 cdb3db08 6a2673c9
+recovery 67208193 moving32 pairs 20 cold_off_ms 98.78 cold_on_ms 114.05 cold_delta_ms +15.27 mean_off_ms 99.52 mean_on_ms 115.28 median_delta_ms +15.84 p95_delta_ms +18.33 off_tasks 207 on_tasks 220 cold_cache_B 129536 warm_cache_B 129536 lv_used_B 129564 psram_used_B 0
+recovery_phases 67208193 moving32 frame 21 clear_us 2553 rings_us 1315 spokes_us 5278 submit_us 6606
+accuracy 67208193 moving32 20 production_vs_candidate 7299 1.900781 206 57 165 b9c91a0f ad3a7c3c
+recovery 67208193 static32 pairs 20 cold_off_ms 99.00 cold_on_ms 115.38 cold_delta_ms +16.38 mean_off_ms 98.95 mean_on_ms 105.98 median_delta_ms +7.09 p95_delta_ms +8.80 off_tasks 207 on_tasks 220 cold_cache_B 129536 warm_cache_B 129536 lv_used_B 129560 psram_used_B 0
+recovery_phases 67208193 static32 frame 21 clear_us 0 rings_us 0 spokes_us 0 submit_us 6769
+accuracy 67208193 static32 20 production_vs_candidate 7546 1.965104 206 57 165 a55c9a89 4f83f632
+recovery 67208193 1deg pairs 20 cold_off_ms 99.01 cold_on_ms 102.14 cold_delta_ms +3.13 mean_off_ms 99.24 mean_on_ms 100.12 median_delta_ms +0.78 p95_delta_ms +2.83 off_tasks 207 on_tasks 213 cold_cache_B 129536 warm_cache_B 129536 lv_used_B 129564 psram_used_B 0
+recovery_phases 67208193 1deg frame 21 clear_us 0 rings_us 0 spokes_us 0 submit_us 963
+accuracy 67208193 1deg 20 production_vs_candidate 186 0.048438 206 57 165 411cbf06 266c3b53
+recovery 67208193 45deg pairs 20 cold_off_ms 99.12 cold_on_ms 104.33 cold_delta_ms +5.21 mean_off_ms 98.98 mean_on_ms 100.66 median_delta_ms +1.32 p95_delta_ms +3.73 off_tasks 207 on_tasks 216 cold_cache_B 129536 warm_cache_B 129536 lv_used_B 129560 psram_used_B 0
+recovery_phases 67208193 45deg frame 21 clear_us 0 rings_us 0 spokes_us 0 submit_us 1291
+accuracy 67208193 45deg 20 production_vs_candidate 719 0.187240 206 57 165 b66bb6b9 50442e01
+recovery 67208193 180deg pairs 20 cold_off_ms 98.33 cold_on_ms 106.13 cold_delta_ms +7.80 mean_off_ms 99.18 mean_on_ms 102.37 median_delta_ms +3.37 p95_delta_ms +4.45 off_tasks 207 on_tasks 230 cold_cache_B 129536 warm_cache_B 129536 lv_used_B 129564 psram_used_B 0
+recovery_phases 67208193 180deg frame 21 clear_us 0 rings_us 0 spokes_us 0 submit_us 3072
+accuracy 67208193 180deg 20 production_vs_candidate 2411 0.627865 206 57 165 347df28c 52087e28
+recovery 67208193 359deg pairs 20 cold_off_ms 99.20 cold_on_ms 107.60 cold_delta_ms +8.39 mean_off_ms 99.30 mean_on_ms 103.28 median_delta_ms +4.24 p95_delta_ms +5.93 off_tasks 207 on_tasks 239 cold_cache_B 129536 warm_cache_B 129536 lv_used_B 129560 psram_used_B 0
+recovery_phases 67208193 359deg frame 21 clear_us 0 rings_us 0 spokes_us 0 submit_us 4281
+accuracy 67208193 359deg 20 production_vs_candidate 4865 1.266927 206 57 165 0a477564 f555411e
+recovery 67208193 360deg pairs 20 cold_off_ms 98.69 cold_on_ms 109.18 cold_delta_ms +10.48 mean_off_ms 99.03 mean_on_ms 103.02 median_delta_ms +4.02 p95_delta_ms +5.13 off_tasks 207 on_tasks 237 cold_cache_B 129536 warm_cache_B 129536 lv_used_B 129564 psram_used_B 0
+recovery_phases 67208193 360deg frame 21 clear_us 0 rings_us 0 spokes_us 0 submit_us 3849
+accuracy 67208193 360deg 20 production_vs_candidate 1 0.000260 8 4 0 86f2e3ea 6fd3a7c0
+recovery 67208193 north pairs 20 cold_off_ms 98.59 cold_on_ms 102.46 cold_delta_ms +3.86 mean_off_ms 99.27 mean_on_ms 100.06 median_delta_ms +0.97 p95_delta_ms +2.50 off_tasks 207 on_tasks 213 cold_cache_B 129536 warm_cache_B 129536 lv_used_B 129560 psram_used_B 0
+recovery_phases 67208193 north frame 21 clear_us 0 rings_us 0 spokes_us 0 submit_us 1150
+accuracy 67208193 north 20 production_vs_candidate 362 0.094271 206 57 165 bfcd43cd af3a8c1c
+recovery 67208193 moving pairs 20 cold_off_ms 99.80 cold_on_ms 108.48 cold_delta_ms +8.68 mean_off_ms 99.17 mean_on_ms 106.55 median_delta_ms +7.40 p95_delta_ms +8.65 off_tasks 207 on_tasks 230 cold_cache_B 129536 warm_cache_B 129536 lv_used_B 129564 psram_used_B 0
+recovery_phases 67208193 moving frame 21 clear_us 2664 rings_us 1111 spokes_us 241 submit_us 2474
+accuracy 67208193 moving 20 production_vs_candidate 1843 0.479948 206 57 165 e050e10d faeb1c1e
+recovery 67208193 fragmented8 pairs 20 cold_off_ms 103.79 cold_on_ms 109.54 cold_delta_ms +5.75 mean_off_ms 99.06 mean_on_ms 103.53 median_delta_ms +4.44 p95_delta_ms +6.75 off_tasks 207 on_tasks 220 cold_cache_B 129536 warm_cache_B 129536 lv_used_B 129560 psram_used_B 0
+recovery_phases 67208193 fragmented8 frame 21 clear_us 0 rings_us 0 spokes_us 0 submit_us 4360
+accuracy 67208193 fragmented8 20 production_vs_candidate 2542 0.661979 206 57 165 976dacde f3632fce
+recovery 67208193 moving8 pairs 20 cold_off_ms 99.03 cold_on_ms 108.25 cold_delta_ms +9.22 mean_off_ms 99.67 mean_on_ms 108.91 median_delta_ms +9.36 p95_delta_ms +11.41 off_tasks 207 on_tasks 220 cold_cache_B 129536 warm_cache_B 129536 lv_used_B 129564 psram_used_B 0
+recovery_phases 67208193 moving8 frame 21 clear_us 2557 rings_us 901 spokes_us 1803 submit_us 4478
+accuracy 67208193 moving8 20 production_vs_candidate 2551 0.664323 206 57 165 8f370ba2 5e11da5e
+HWTEST render_recovery PASS paired full frames completed
+
+$ hwtest 23 83985409
+Render image ELF b3efa67a85f6719038946bb35d96089edcac11fd6d85ef692f3832609a6612e2 PSRAM 80 MHz cache line 64 B
+Before render setup: internal free 114367 B, largest block 36864 B, low 81884 B, PSRAM free 5749720 B, hwtest stack low 29852 B
+LVGL heap free 776576 B, largest block 773004 B, peak used 381324 B
+recovery 83985409 mixed32 pairs 20 cold_off_ms 98.44 cold_on_ms 122.94 cold_delta_ms +24.50 mean_off_ms 99.12 mean_on_ms 122.71 median_delta_ms +23.68 p95_delta_ms +24.62 off_tasks 207 on_tasks 220 cold_cache_B 132473 warm_cache_B 132473 lv_used_B 132500 psram_used_B 0
+accuracy 83985409 mixed32 20 production_vs_candidate 229 0.059635 17 5 17 cdb3db08 275fe912
+recovery 83985409 moving32 pairs 20 cold_off_ms 98.65 cold_on_ms 121.78 cold_delta_ms +23.13 mean_off_ms 99.27 mean_on_ms 122.77 median_delta_ms +24.09 p95_delta_ms +25.05 off_tasks 207 on_tasks 220 cold_cache_B 132473 warm_cache_B 132473 lv_used_B 132500 psram_used_B 0
+accuracy 83985409 moving32 20 production_vs_candidate 170 0.044271 17 5 9 b9c91a0f 2382b64b
+recovery 83985409 static32 pairs 20 cold_off_ms 100.32 cold_on_ms 121.50 cold_delta_ms +21.18 mean_off_ms 98.96 mean_on_ms 105.73 median_delta_ms +7.06 p95_delta_ms +7.97 off_tasks 207 on_tasks 220 cold_cache_B 132473 warm_cache_B 132473 lv_used_B 132500 psram_used_B 0
+accuracy 83985409 static32 20 production_vs_candidate 212 0.055208 9 5 9 a55c9a89 720d27a5
+recovery 83985409 1deg pairs 20 cold_off_ms 99.89 cold_on_ms 103.35 cold_delta_ms +3.46 mean_off_ms 99.05 mean_on_ms 100.29 median_delta_ms +1.29 p95_delta_ms +2.68 off_tasks 207 on_tasks 221 cold_cache_B 18373 warm_cache_B 18373 lv_used_B 18584 psram_used_B 0
+accuracy 83985409 1deg 20 production_vs_candidate 8 0.002083 9 4 8 411cbf06 decf0e9b
+recovery 83985409 45deg pairs 20 cold_off_ms 98.42 cold_on_ms 103.12 cold_delta_ms +4.70 mean_off_ms 99.00 mean_on_ms 100.77 median_delta_ms +1.65 p95_delta_ms +3.32 off_tasks 207 on_tasks 225 cold_cache_B 22509 warm_cache_B 22509 lv_used_B 22764 psram_used_B 0
+accuracy 83985409 45deg 20 production_vs_candidate 0 0.000000 0 0 0 b66bb6b9 b66bb6b9
+recovery 83985409 180deg pairs 20 cold_off_ms 98.39 cold_on_ms 110.66 cold_delta_ms +12.26 mean_off_ms 99.13 mean_on_ms 101.54 median_delta_ms +2.36 p95_delta_ms +3.56 off_tasks 207 on_tasks 246 cold_cache_B 44601 warm_cache_B 44601 lv_used_B 45116 psram_used_B 0
+accuracy 83985409 180deg 20 production_vs_candidate 4 0.001042 8 4 8 347df28c e984081a
+recovery 83985409 359deg pairs 20 cold_off_ms 98.82 cold_on_ms 115.83 cold_delta_ms +17.00 mean_off_ms 99.47 mean_on_ms 103.53 median_delta_ms +4.08 p95_delta_ms +6.39 off_tasks 207 on_tasks 269 cold_cache_B 68857 warm_cache_B 68857 lv_used_B 69648 psram_used_B 0
+accuracy 83985409 359deg 20 production_vs_candidate 4 0.001042 8 4 8 0a477564 30219cb4
+recovery 83985409 360deg pairs 20 cold_off_ms 99.26 cold_on_ms 114.77 cold_delta_ms +15.50 mean_off_ms 99.21 mean_on_ms 102.75 median_delta_ms +3.64 p95_delta_ms +4.76 off_tasks 207 on_tasks 259 cold_cache_B 58265 warm_cache_B 58265 lv_used_B 58928 psram_used_B 0
+accuracy 83985409 360deg 20 production_vs_candidate 0 0.000000 0 0 0 86f2e3ea 86f2e3ea
+recovery 83985409 north pairs 20 cold_off_ms 98.65 cold_on_ms 105.78 cold_delta_ms +7.14 mean_off_ms 99.74 mean_on_ms 100.73 median_delta_ms +1.25 p95_delta_ms +2.33 off_tasks 207 on_tasks 221 cold_cache_B 18301 warm_cache_B 18301 lv_used_B 18496 psram_used_B 0
+accuracy 83985409 north 20 production_vs_candidate 5 0.001302 9 4 8 bfcd43cd 555596eb
+recovery 83985409 moving pairs 20 cold_off_ms 98.44 cold_on_ms 109.24 cold_delta_ms +10.80 mean_off_ms 99.15 mean_on_ms 108.94 median_delta_ms +9.66 p95_delta_ms +12.47 off_tasks 207 on_tasks 247 cold_cache_B 44601 warm_cache_B 78289 lv_used_B 79308 psram_used_B 0
+accuracy 83985409 moving 20 production_vs_candidate 7 0.001823 9 4 9 e050e10d 48e5e505
+recovery 83985409 fragmented8 pairs 20 cold_off_ms 100.15 cold_on_ms 113.64 cold_delta_ms +13.48 mean_off_ms 99.15 mean_on_ms 103.84 median_delta_ms +4.55 p95_delta_ms +6.01 off_tasks 207 on_tasks 220 cold_cache_B 132473 warm_cache_B 132473 lv_used_B 132500 psram_used_B 0
+accuracy 83985409 fragmented8 20 production_vs_candidate 18 0.004687 9 4 8 976dacde cbe27dcf
+recovery 83985409 moving8 pairs 20 cold_off_ms 98.63 cold_on_ms 112.53 cold_delta_ms +13.89 mean_off_ms 99.25 mean_on_ms 112.91 median_delta_ms +13.62 p95_delta_ms +16.17 off_tasks 207 on_tasks 220 cold_cache_B 132473 warm_cache_B 132473 lv_used_B 132500 psram_used_B 0
+accuracy 83985409 moving8 20 production_vs_candidate 25 0.006510 9 4 9 8f370ba2 d8f7a143
+HWTEST render_recovery PASS paired full frames completed
+
+$ hwtest 19 67208193
+Render image ELF b3efa67a85f6719038946bb35d96089edcac11fd6d85ef692f3832609a6612e2 PSRAM 80 MHz cache line 64 B
+Before render setup: internal free 114343 B, largest block 36864 B, low 81868 B, PSRAM free 5749720 B, hwtest stack low 29852 B
+LVGL heap free 776572 B, largest block 772780 B, peak used 381324 B
+accuracy mask scene step pair changed_pixels percent max_r8 max_g8 max_b8 ref_crc32 test_crc32
+accuracy 67208193 quiet 1 full_vs_baseline 0 0.000000 0 0 0 f8db8613 f8db8613
+accuracy 67208193 quiet 1 dirty_vs_full 0 0.000000 0 0 0 f8db8613 f8db8613
+accuracy 67208193 quiet 7 full_vs_baseline 0 0.000000 0 0 0 9fb22eed 9fb22eed
+accuracy 67208193 quiet 7 dirty_vs_full 0 0.000000 0 0 0 9fb22eed 9fb22eed
+accuracy 67208193 quiet 8 full_vs_baseline 0 0.000000 0 0 0 0d684782 0d684782
+accuracy 67208193 quiet 8 dirty_vs_full 0 0.000000 0 0 0 0d684782 0d684782
+accuracy 67208193 traffic 1 full_vs_baseline 1552 0.404167 32 29 33 a0029d29 234e7204
+accuracy 67208193 traffic 1 dirty_vs_full 0 0.000000 0 0 0 234e7204 234e7204
+accuracy 67208193 traffic 7 full_vs_baseline 1958 0.509896 90 85 82 f4ac0214 2e2c8915
+accuracy 67208193 traffic 7 dirty_vs_full 0 0.000000 0 0 0 2e2c8915 2e2c8915
+accuracy 67208193 traffic 8 full_vs_baseline 1818 0.473438 57 57 57 dbcaa311 92a857b7
+accuracy 67208193 traffic 8 dirty_vs_full 0 0.000000 0 0 0 92a857b7 92a857b7
+accuracy 67208193 recovery 1 full_vs_baseline 1560 0.406250 41 29 33 2b97a72a 216f72b6
+accuracy 67208193 recovery 1 dirty_vs_full 0 0.000000 0 0 0 216f72b6 216f72b6
+accuracy 67208193 recovery 7 full_vs_baseline 1967 0.512240 90 85 82 36f45eec fb31217a
+accuracy 67208193 recovery 7 dirty_vs_full 0 0.000000 0 0 0 fb31217a fb31217a
+accuracy 67208193 recovery 8 full_vs_baseline 1827 0.475781 74 57 58 a0616a7c 46a87a2f
+accuracy 67208193 recovery 8 dirty_vs_full 0 0.000000 0 0 0 46a87a2f 46a87a2f
+accuracy 67208193 moving_band 1 full_vs_baseline 3817 0.994010 206 57 165 7147c877 872abf9f
+accuracy 67208193 moving_band 1 dirty_vs_full 0 0.000000 0 0 0 872abf9f 872abf9f
+accuracy 67208193 moving_band 7 full_vs_baseline 4176 1.087500 206 57 189 e4e957b2 92c79aa1
+accuracy 67208193 moving_band 7 dirty_vs_full 0 0.000000 0 0 0 92c79aa1 92c79aa1
+accuracy 67208193 moving_band 8 full_vs_baseline 2750 0.716146 206 57 165 3ea6b20b d3b51284
+accuracy 67208193 moving_band 8 dirty_vs_full 0 0.000000 0 0 0 d3b51284 d3b51284
+accuracy 67208193 one_target 1 full_vs_baseline 0 0.000000 0 0 0 6e57f81f 6e57f81f
+accuracy 67208193 one_target 1 dirty_vs_full 0 0.000000 0 0 0 6e57f81f 6e57f81f
+accuracy 67208193 one_target 7 full_vs_baseline 0 0.000000 0 0 0 8ad1f9cb 8ad1f9cb
+accuracy 67208193 one_target 7 dirty_vs_full 0 0.000000 0 0 0 8ad1f9cb 8ad1f9cb
+accuracy 67208193 one_target 8 full_vs_baseline 0 0.000000 0 0 0 5f807632 5f807632
+accuracy 67208193 one_target 8 dirty_vs_full 0 0.000000 0 0 0 5f807632 5f807632
+accuracy 67208193 three_targets 1 full_vs_baseline 0 0.000000 0 0 0 75d49704 75d49704
+accuracy 67208193 three_targets 1 dirty_vs_full 0 0.000000 0 0 0 75d49704 75d49704
+accuracy 67208193 three_targets 7 full_vs_baseline 0 0.000000 0 0 0 d5b9e8d0 d5b9e8d0
+accuracy 67208193 three_targets 7 dirty_vs_full 0 0.000000 0 0 0 d5b9e8d0 d5b9e8d0
+accuracy 67208193 three_targets 8 full_vs_baseline 0 0.000000 0 0 0 650b3afb 650b3afb
+accuracy 67208193 three_targets 8 dirty_vs_full 0 0.000000 0 0 0 650b3afb 650b3afb
+accuracy 67208193 warning 1 full_vs_baseline 1761 0.458594 32 45 49 a2fbcb2f a5a031a6
+accuracy 67208193 warning 1 dirty_vs_full 0 0.000000 0 0 0 a5a031a6 a5a031a6
+accuracy 67208193 warning 7 full_vs_baseline 2289 0.596094 90 126 132 bb623129 968b48f9
+accuracy 67208193 warning 7 dirty_vs_full 0 0.000000 0 0 0 968b48f9 968b48f9
+accuracy 67208193 warning 8 full_vs_baseline 2080 0.541667 57 94 99 5f1e5557 d5b58b3a
+accuracy 67208193 warning 8 dirty_vs_full 0 0.000000 0 0 0 d5b58b3a d5b58b3a
+HWTEST render_accuracy PASS native frame comparisons completed
+After accuracy run: internal free 113971 B, largest block 36864 B, low 81844 B, PSRAM free 5732600 B, hwtest stack low 22296 B
+LVGL heap free 776344 B, largest block 772804 B, peak used 381324 B
+
+$ hwtest 19 83985409
+Render image ELF b3efa67a85f6719038946bb35d96089edcac11fd6d85ef692f3832609a6612e2 PSRAM 80 MHz cache line 64 B
+Before render setup: internal free 114319 B, largest block 36864 B, low 81844 B, PSRAM free 5732600 B, hwtest stack low 29852 B
+LVGL heap free 776344 B, largest block 772804 B, peak used 381324 B
+accuracy mask scene step pair changed_pixels percent max_r8 max_g8 max_b8 ref_crc32 test_crc32
+accuracy 83985409 quiet 1 full_vs_baseline 0 0.000000 0 0 0 f8db8613 f8db8613
+accuracy 83985409 quiet 1 dirty_vs_full 0 0.000000 0 0 0 f8db8613 f8db8613
+accuracy 83985409 quiet 7 full_vs_baseline 0 0.000000 0 0 0 9fb22eed 9fb22eed
+accuracy 83985409 quiet 7 dirty_vs_full 0 0.000000 0 0 0 9fb22eed 9fb22eed
+accuracy 83985409 quiet 8 full_vs_baseline 0 0.000000 0 0 0 0d684782 0d684782
+accuracy 83985409 quiet 8 dirty_vs_full 0 0.000000 0 0 0 0d684782 0d684782
+accuracy 83985409 traffic 1 full_vs_baseline 1552 0.404167 32 29 33 a0029d29 234e7204
+accuracy 83985409 traffic 1 dirty_vs_full 0 0.000000 0 0 0 234e7204 234e7204
+accuracy 83985409 traffic 7 full_vs_baseline 1958 0.509896 90 85 82 f4ac0214 2e2c8915
+accuracy 83985409 traffic 7 dirty_vs_full 0 0.000000 0 0 0 2e2c8915 2e2c8915
+accuracy 83985409 traffic 8 full_vs_baseline 1818 0.473438 57 57 57 dbcaa311 92a857b7
+accuracy 83985409 traffic 8 dirty_vs_full 0 0.000000 0 0 0 92a857b7 92a857b7
+accuracy 83985409 recovery 1 full_vs_baseline 1559 0.405990 41 29 33 2b97a72a c84e369c
+accuracy 83985409 recovery 1 dirty_vs_full 0 0.000000 0 0 0 c84e369c c84e369c
+accuracy 83985409 recovery 7 full_vs_baseline 1966 0.511979 90 85 82 36f45eec 12106550
+accuracy 83985409 recovery 7 dirty_vs_full 0 0.000000 0 0 0 12106550 12106550
+accuracy 83985409 recovery 8 full_vs_baseline 1826 0.475521 74 57 58 a0616a7c af893e05
+accuracy 83985409 recovery 8 dirty_vs_full 0 0.000000 0 0 0 af893e05 af893e05
+accuracy 83985409 moving_band 1 full_vs_baseline 1576 0.410417 57 17 66 7147c877 f833ae22
+accuracy 83985409 moving_band 1 dirty_vs_full 0 0.000000 0 0 0 f833ae22 f833ae22
+accuracy 83985409 moving_band 7 full_vs_baseline 2002 0.521354 57 57 189 e4e957b2 bc01ab9c
+accuracy 83985409 moving_band 7 dirty_vs_full 0 0.000000 0 0 0 bc01ab9c bc01ab9c
+accuracy 83985409 moving_band 8 full_vs_baseline 1797 0.467969 33 28 131 3ea6b20b f7dbc498
+accuracy 83985409 moving_band 8 dirty_vs_full 0 0.000000 0 0 0 f7dbc498 f7dbc498
+accuracy 83985409 one_target 1 full_vs_baseline 0 0.000000 0 0 0 6e57f81f 6e57f81f
+accuracy 83985409 one_target 1 dirty_vs_full 0 0.000000 0 0 0 6e57f81f 6e57f81f
+accuracy 83985409 one_target 7 full_vs_baseline 0 0.000000 0 0 0 8ad1f9cb 8ad1f9cb
+accuracy 83985409 one_target 7 dirty_vs_full 0 0.000000 0 0 0 8ad1f9cb 8ad1f9cb
+accuracy 83985409 one_target 8 full_vs_baseline 0 0.000000 0 0 0 5f807632 5f807632
+accuracy 83985409 one_target 8 dirty_vs_full 0 0.000000 0 0 0 5f807632 5f807632
+accuracy 83985409 three_targets 1 full_vs_baseline 0 0.000000 0 0 0 75d49704 75d49704
+accuracy 83985409 three_targets 1 dirty_vs_full 0 0.000000 0 0 0 75d49704 75d49704
+accuracy 83985409 three_targets 7 full_vs_baseline 0 0.000000 0 0 0 d5b9e8d0 d5b9e8d0
+accuracy 83985409 three_targets 7 dirty_vs_full 0 0.000000 0 0 0 d5b9e8d0 d5b9e8d0
+accuracy 83985409 three_targets 8 full_vs_baseline 0 0.000000 0 0 0 650b3afb 650b3afb
+accuracy 83985409 three_targets 8 dirty_vs_full 0 0.000000 0 0 0 650b3afb 650b3afb
+accuracy 83985409 warning 1 full_vs_baseline 1761 0.458594 32 45 49 a2fbcb2f a5a031a6
+accuracy 83985409 warning 1 dirty_vs_full 0 0.000000 0 0 0 a5a031a6 a5a031a6
+accuracy 83985409 warning 7 full_vs_baseline 2289 0.596094 90 126 132 bb623129 968b48f9
+accuracy 83985409 warning 7 dirty_vs_full 0 0.000000 0 0 0 968b48f9 968b48f9
+accuracy 83985409 warning 8 full_vs_baseline 2080 0.541667 57 94 99 5f1e5557 d5b58b3a
+accuracy 83985409 warning 8 dirty_vs_full 0 0.000000 0 0 0 d5b58b3a d5b58b3a
+HWTEST render_accuracy PASS native frame comparisons completed
+After accuracy run: internal free 113947 B, largest block 36864 B, low 81820 B, PSRAM free 5732600 B, hwtest stack low 22296 B
+LVGL heap free 776396 B, largest block 773004 B, peak used 381324 B
+
+$ hwtest 15
+Render image ELF b3efa67a85f6719038946bb35d96089edcac11fd6d85ef692f3832609a6612e2 PSRAM 80 MHz cache line 64 B
+Before render setup: internal free 114303 B, largest block 36864 B, low 81820 B, PSRAM free 5732600 B, hwtest stack low 29852 B
+LVGL heap free 776396 B, largest block 773004 B, peak used 381324 B
+traffic full  1 renders  draw 99.71 ms
+HWTEST render_single PASS manual refresh
+After single render: internal free 114083 B, largest block 36864 B, low 81820 B, PSRAM free 5732600 B, hwtest stack low 23488 B
+LVGL heap free 776396 B, largest block 773004 B, peak used 381324 B
+
+$ uptime
+Firmware             airgrep 0.1.0-ge9c2392-dirty (Nov 24 2026 20:21:31)
+Variant              s3+800x480-touch
+IDF                  v6.1-dirty
+Board                S3 Plus
+Chip                 ESP32-S3 (QFN56) rev v0.2, 2 cores @ 240 MHz
+Memory               Flash 16 MB (JEDEC 0x852018, embedded none), PSRAM 8 MB (embedded 8 MB AP 3.3 V)
+MAC                  68:EE:8F:4D:0C:74
+Device ID            airgrep-68ee8f4d0c74
+Last reset           USB
+Uptime               0d 00:09:50
+Mode                 UNKNOWN
+Health               OK (0x0)
+Load                 core0 2 %, core1 92 %, overall 47 %
+Internal RAM         143 KB free, 79 KB minimum, 267 KB total
+PSRAM                5598 KB free, 4842 KB minimum, 7168 KB total
+
+$ hwtest 23 33653761
+Render image ELF b3efa67a85f6719038946bb35d96089edcac11fd6d85ef692f3832609a6612e2 PSRAM 80 MHz cache line 64 B
+Before render setup: internal free 114263 B, largest block 36864 B, low 81820 B, PSRAM free 5732600 B, hwtest stack low 29852 B
+LVGL heap free 776396 B, largest block 773004 B, peak used 381324 B
+recovery 33653761 mixed32 pairs 20 cold_off_ms 99.11 cold_on_ms 114.29 cold_delta_ms +15.18 mean_off_ms 99.73 mean_on_ms 115.79 median_delta_ms +15.94 p95_delta_ms +17.93 off_tasks 207 on_tasks 208 cold_cache_B 129536 warm_cache_B 129536 lv_used_B 129552 psram_used_B 0
+recovery_phases 33653761 mixed32 frame 21 clear_us 2671 rings_us 1228 spokes_us 5768 submit_us 245
+accuracy 33653761 mixed32 20 production_vs_candidate 6671 1.737240 206 57 165 cdb3db08 6a2673c9
+recovery 33653761 moving32 pairs 20 cold_off_ms 98.34 cold_on_ms 114.64 cold_delta_ms +16.30 mean_off_ms 100.24 mean_on_ms 115.43 median_delta_ms +15.58 p95_delta_ms +16.26 off_tasks 207 on_tasks 208 cold_cache_B 129536 warm_cache_B 129536 lv_used_B 129552 psram_used_B 0
+recovery_phases 33653761 moving32 frame 21 clear_us 2671 rings_us 1324 spokes_us 5255 submit_us 238
+accuracy 33653761 moving32 20 production_vs_candidate 7299 1.900781 206 57 165 b9c91a0f ad3a7c3c
+recovery 33653761 static32 pairs 20 cold_off_ms 98.85 cold_on_ms 114.66 cold_delta_ms +15.81 mean_off_ms 100.12 mean_on_ms 106.24 median_delta_ms +6.36 p95_delta_ms +7.38 off_tasks 207 on_tasks 208 cold_cache_B 129536 warm_cache_B 129536 lv_used_B 129552 psram_used_B 0
+recovery_phases 33653761 static32 frame 21 clear_us 0 rings_us 0 spokes_us 0 submit_us 218
+accuracy 33653761 static32 20 production_vs_candidate 7546 1.965104 206 57 165 a55c9a89 4f83f632
+recovery 33653761 1deg pairs 20 cold_off_ms 98.58 cold_on_ms 102.53 cold_delta_ms +3.96 mean_off_ms 99.74 mean_on_ms 100.69 median_delta_ms +1.03 p95_delta_ms +2.79 off_tasks 207 on_tasks 213 cold_cache_B 129536 warm_cache_B 129536 lv_used_B 129552 psram_used_B 0
+recovery_phases 33653761 1deg frame 21 clear_us 0 rings_us 0 spokes_us 0 submit_us 911
+accuracy 33653761 1deg 20 production_vs_candidate 186 0.048438 206 57 165 411cbf06 266c3b53
+recovery 33653761 45deg pairs 20 cold_off_ms 99.66 cold_on_ms 104.35 cold_delta_ms +4.69 mean_off_ms 99.99 mean_on_ms 101.00 median_delta_ms +1.29 p95_delta_ms +3.35 off_tasks 207 on_tasks 216 cold_cache_B 129536 warm_cache_B 129536 lv_used_B 129552 psram_used_B 0
+recovery_phases 33653761 45deg frame 21 clear_us 0 rings_us 0 spokes_us 0 submit_us 1280
+accuracy 33653761 45deg 20 production_vs_candidate 719 0.187240 206 57 165 b66bb6b9 50442e01
+recovery 33653761 180deg pairs 20 cold_off_ms 98.61 cold_on_ms 107.08 cold_delta_ms +8.47 mean_off_ms 99.88 mean_on_ms 102.47 median_delta_ms +2.73 p95_delta_ms +3.35 off_tasks 207 on_tasks 230 cold_cache_B 129536 warm_cache_B 129536 lv_used_B 129552 psram_used_B 0
+recovery_phases 33653761 180deg frame 21 clear_us 0 rings_us 0 spokes_us 0 submit_us 3038
+accuracy 33653761 180deg 20 production_vs_candidate 2411 0.627865 206 57 165 347df28c 52087e28
+recovery 33653761 359deg pairs 20 cold_off_ms 98.76 cold_on_ms 108.14 cold_delta_ms +9.38 mean_off_ms 100.05 mean_on_ms 103.69 median_delta_ms +3.30 p95_delta_ms +6.03 off_tasks 207 on_tasks 239 cold_cache_B 129536 warm_cache_B 129536 lv_used_B 129552 psram_used_B 0
+recovery_phases 33653761 359deg frame 21 clear_us 0 rings_us 0 spokes_us 0 submit_us 4225
+accuracy 33653761 359deg 20 production_vs_candidate 4865 1.266927 206 57 165 0a477564 f555411e
+recovery 33653761 360deg pairs 20 cold_off_ms 99.06 cold_on_ms 110.08 cold_delta_ms +11.02 mean_off_ms 99.56 mean_on_ms 103.72 median_delta_ms +3.96 p95_delta_ms +6.02 off_tasks 207 on_tasks 237 cold_cache_B 129536 warm_cache_B 129536 lv_used_B 129552 psram_used_B 0
+recovery_phases 33653761 360deg frame 21 clear_us 0 rings_us 0 spokes_us 0 submit_us 3781
+accuracy 33653761 360deg 20 production_vs_candidate 1 0.000260 8 4 0 86f2e3ea 6fd3a7c0
+recovery 33653761 north pairs 20 cold_off_ms 98.61 cold_on_ms 103.16 cold_delta_ms +4.54 mean_off_ms 99.83 mean_on_ms 101.19 median_delta_ms +1.23 p95_delta_ms +2.69 off_tasks 207 on_tasks 213 cold_cache_B 129536 warm_cache_B 129536 lv_used_B 129552 psram_used_B 0
+recovery_phases 33653761 north frame 21 clear_us 0 rings_us 0 spokes_us 0 submit_us 1119
+accuracy 33653761 north 20 production_vs_candidate 362 0.094271 206 57 165 bfcd43cd af3a8c1c
+recovery 33653761 moving pairs 20 cold_off_ms 99.75 cold_on_ms 107.57 cold_delta_ms +7.81 mean_off_ms 100.00 mean_on_ms 106.28 median_delta_ms +6.40 p95_delta_ms +7.54 off_tasks 207 on_tasks 230 cold_cache_B 129536 warm_cache_B 129536 lv_used_B 129552 psram_used_B 0
+recovery_phases 33653761 moving frame 21 clear_us 2668 rings_us 1121 spokes_us 239 submit_us 2484
+accuracy 33653761 moving 20 production_vs_candidate 1843 0.479948 206 57 165 e050e10d faeb1c1e
+recovery 33653761 fragmented8 pairs 20 cold_off_ms 99.04 cold_on_ms 108.45 cold_delta_ms +9.41 mean_off_ms 99.88 mean_on_ms 103.89 median_delta_ms +3.70 p95_delta_ms +5.74 off_tasks 207 on_tasks 208 cold_cache_B 129536 warm_cache_B 129536 lv_used_B 129552 psram_used_B 0
+recovery_phases 33653761 fragmented8 frame 21 clear_us 0 rings_us 0 spokes_us 0 submit_us 220
+accuracy 33653761 fragmented8 20 production_vs_candidate 2542 0.661979 206 57 165 976dacde f3632fce
+recovery 33653761 moving8 pairs 20 cold_off_ms 98.93 cold_on_ms 108.06 cold_delta_ms +9.13 mean_off_ms 100.03 mean_on_ms 109.26 median_delta_ms +9.40 p95_delta_ms +11.23 off_tasks 207 on_tasks 208 cold_cache_B 129536 warm_cache_B 129536 lv_used_B 129552 psram_used_B 0
+recovery_phases 33653761 moving8 frame 21 clear_us 2669 rings_us 902 spokes_us 1801 submit_us 223
+accuracy 33653761 moving8 20 production_vs_candidate 2551 0.664323 206 57 165 8f370ba2 5e11da5e
+HWTEST render_recovery PASS paired full frames completed
+
+$ hwtest 19 33653761
+Render image ELF b3efa67a85f6719038946bb35d96089edcac11fd6d85ef692f3832609a6612e2 PSRAM 80 MHz cache line 64 B
+Before render setup: internal free 114239 B, largest block 36864 B, low 81764 B, PSRAM free 5732600 B, hwtest stack low 29852 B
+LVGL heap free 776396 B, largest block 773004 B, peak used 381324 B
+accuracy mask scene step pair changed_pixels percent max_r8 max_g8 max_b8 ref_crc32 test_crc32
+accuracy 33653761 quiet 1 full_vs_baseline 0 0.000000 0 0 0 f8db8613 f8db8613
+accuracy 33653761 quiet 1 dirty_vs_full 0 0.000000 0 0 0 f8db8613 f8db8613
+accuracy 33653761 quiet 7 full_vs_baseline 0 0.000000 0 0 0 9fb22eed 9fb22eed
+accuracy 33653761 quiet 7 dirty_vs_full 0 0.000000 0 0 0 9fb22eed 9fb22eed
+accuracy 33653761 quiet 8 full_vs_baseline 0 0.000000 0 0 0 0d684782 0d684782
+accuracy 33653761 quiet 8 dirty_vs_full 0 0.000000 0 0 0 0d684782 0d684782
+accuracy 33653761 traffic 1 full_vs_baseline 1552 0.404167 32 29 33 a0029d29 234e7204
+accuracy 33653761 traffic 1 dirty_vs_full 0 0.000000 0 0 0 234e7204 234e7204
+accuracy 33653761 traffic 7 full_vs_baseline 1958 0.509896 90 85 82 f4ac0214 2e2c8915
+accuracy 33653761 traffic 7 dirty_vs_full 0 0.000000 0 0 0 2e2c8915 2e2c8915
+accuracy 33653761 traffic 8 full_vs_baseline 1818 0.473438 57 57 57 dbcaa311 92a857b7
+accuracy 33653761 traffic 8 dirty_vs_full 0 0.000000 0 0 0 92a857b7 92a857b7
+accuracy 33653761 recovery 1 full_vs_baseline 1560 0.406250 41 29 33 2b97a72a 216f72b6
+accuracy 33653761 recovery 1 dirty_vs_full 0 0.000000 0 0 0 216f72b6 216f72b6
+accuracy 33653761 recovery 7 full_vs_baseline 1967 0.512240 90 85 82 36f45eec fb31217a
+accuracy 33653761 recovery 7 dirty_vs_full 0 0.000000 0 0 0 fb31217a fb31217a
+accuracy 33653761 recovery 8 full_vs_baseline 1827 0.475781 74 57 58 a0616a7c 46a87a2f
+accuracy 33653761 recovery 8 dirty_vs_full 0 0.000000 0 0 0 46a87a2f 46a87a2f
+accuracy 33653761 moving_band 1 full_vs_baseline 3817 0.994010 206 57 165 7147c877 872abf9f
+accuracy 33653761 moving_band 1 dirty_vs_full 0 0.000000 0 0 0 872abf9f 872abf9f
+accuracy 33653761 moving_band 7 full_vs_baseline 4176 1.087500 206 57 189 e4e957b2 92c79aa1
+accuracy 33653761 moving_band 7 dirty_vs_full 0 0.000000 0 0 0 92c79aa1 92c79aa1
+accuracy 33653761 moving_band 8 full_vs_baseline 2750 0.716146 206 57 165 3ea6b20b d3b51284
+accuracy 33653761 moving_band 8 dirty_vs_full 0 0.000000 0 0 0 d3b51284 d3b51284
+accuracy 33653761 one_target 1 full_vs_baseline 0 0.000000 0 0 0 6e57f81f 6e57f81f
+accuracy 33653761 one_target 1 dirty_vs_full 0 0.000000 0 0 0 6e57f81f 6e57f81f
+accuracy 33653761 one_target 7 full_vs_baseline 0 0.000000 0 0 0 8ad1f9cb 8ad1f9cb
+accuracy 33653761 one_target 7 dirty_vs_full 0 0.000000 0 0 0 8ad1f9cb 8ad1f9cb
+accuracy 33653761 one_target 8 full_vs_baseline 0 0.000000 0 0 0 5f807632 5f807632
+accuracy 33653761 one_target 8 dirty_vs_full 0 0.000000 0 0 0 5f807632 5f807632
+accuracy 33653761 three_targets 1 full_vs_baseline 0 0.000000 0 0 0 75d49704 75d49704
+accuracy 33653761 three_targets 1 dirty_vs_full 0 0.000000 0 0 0 75d49704 75d49704
+accuracy 33653761 three_targets 7 full_vs_baseline 0 0.000000 0 0 0 d5b9e8d0 d5b9e8d0
+accuracy 33653761 three_targets 7 dirty_vs_full 0 0.000000 0 0 0 d5b9e8d0 d5b9e8d0
+accuracy 33653761 three_targets 8 full_vs_baseline 0 0.000000 0 0 0 650b3afb 650b3afb
+accuracy 33653761 three_targets 8 dirty_vs_full 0 0.000000 0 0 0 650b3afb 650b3afb
+accuracy 33653761 warning 1 full_vs_baseline 1761 0.458594 32 45 49 a2fbcb2f a5a031a6
+accuracy 33653761 warning 1 dirty_vs_full 0 0.000000 0 0 0 a5a031a6 a5a031a6
+accuracy 33653761 warning 7 full_vs_baseline 2289 0.596094 90 126 132 bb623129 968b48f9
+accuracy 33653761 warning 7 dirty_vs_full 0 0.000000 0 0 0 968b48f9 968b48f9
+accuracy 33653761 warning 8 full_vs_baseline 2080 0.541667 57 94 99 5f1e5557 d5b58b3a
+accuracy 33653761 warning 8 dirty_vs_full 0 0.000000 0 0 0 d5b58b3a d5b58b3a
+HWTEST render_accuracy PASS native frame comparisons completed
+After accuracy run: internal free 113867 B, largest block 36864 B, low 81740 B, PSRAM free 5732600 B, hwtest stack low 22296 B
+LVGL heap free 776512 B, largest block 773004 B, peak used 381324 B
+
+$ hwtest 15
+Render image ELF b3efa67a85f6719038946bb35d96089edcac11fd6d85ef692f3832609a6612e2 PSRAM 80 MHz cache line 64 B
+Before render setup: internal free 114223 B, largest block 36864 B, low 81740 B, PSRAM free 5732600 B, hwtest stack low 29852 B
+LVGL heap free 776512 B, largest block 773004 B, peak used 381324 B
+traffic full  1 renders  draw 98.69 ms
+HWTEST render_single PASS manual refresh
+After single render: internal free 114003 B, largest block 36864 B, low 81740 B, PSRAM free 5732600 B, hwtest stack low 23488 B
+LVGL heap free 776512 B, largest block 773004 B, peak used 381324 B
+
+$ uptime
+Firmware             airgrep 0.1.0-ge9c2392-dirty (Nov 24 2026 20:21:31)
+Variant              s3+800x480-touch
+IDF                  v6.1-dirty
+Board                S3 Plus
+Chip                 ESP32-S3 (QFN56) rev v0.2, 2 cores @ 240 MHz
+Memory               Flash 16 MB (JEDEC 0x852018, embedded none), PSRAM 8 MB (embedded 8 MB AP 3.3 V)
+MAC                  68:EE:8F:4D:0C:74
+Device ID            airgrep-68ee8f4d0c74
+Last reset           USB
+Uptime               0d 00:11:27
+Mode                 UNKNOWN
+Health               OK (0x0)
+Load                 core0 2 %, core1 89 %, overall 45 %
+Internal RAM         143 KB free, 79 KB minimum, 267 KB total
+PSRAM                5598 KB free, 4842 KB minimum, 7168 KB total

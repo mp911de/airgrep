@@ -1,0 +1,651 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>airgrep radar motion prototype</title>
+<!--
+A throwaway prototype, not the design and not the firmware. It asks one question: what does the radar look like if
+symbols move between the 1 Hz reports? Geometry, colours and symbol paths are copied from ../sketch/index.html.
+Left: the picture changes once a second, as today. Right: the picture is drawn every frame from a prediction.
+Open from the file system. #preset=thermal&t=12 runs 12 simulated seconds at once and stops, for a still picture.
+#batch=steps runs one of the measurement lists at the end of the script and leaves its numbers in the page.
+-->
+<style>
+:root { color-scheme: light dark; --page: #f2f2f7; --ink: #111; --ink2: #6d6d72; --line: #c8c7cc; --card: #fff; }
+@media (prefers-color-scheme: dark) { :root { --page: #101012; --ink: #f2f2f7; --ink2: #98989f; --line: #38383a; --card: #1c1c1e; } }
+* { box-sizing: border-box; }
+body { margin: 0; padding: 20px; background: var(--page); color: var(--ink); font: 14px/1.4 Inter, -apple-system, "Segoe UI", sans-serif; font-variant-numeric: tabular-nums; }
+h1 { font-size: 20px; margin: 0 0 2px; } h2 { font-size: 14px; margin: 0 0 6px; } p { margin: 0 0 12px; color: var(--ink2); max-width: 90ch; }
+.radars { display: flex; gap: 20px; flex-wrap: wrap; align-items: flex-start; }
+figure { margin: 0; } figcaption { font-weight: 600; margin-bottom: 6px; } figcaption span { font-weight: 400; color: var(--ink2); }
+canvas { display: block; border: 1px solid var(--line); }
+.presets { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 14px; }
+button { font: inherit; padding: 6px 12px; border-radius: 8px; border: 1px solid var(--line); background: var(--card); color: var(--ink); cursor: pointer; }
+button:hover { border-color: var(--ink2); }
+.dials { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 4px 28px; margin-top: 16px; padding: 14px; background: var(--card); border: 1px solid var(--line); border-radius: 10px; }
+.dials h2 { grid-column: 1 / -1; margin-top: 8px; } .dials h2:first-child { margin-top: 0; }
+label { display: grid; grid-template-columns: 150px 1fr 64px; gap: 8px; align-items: center; min-height: 28px; }
+label output { text-align: right; color: var(--ink2); }
+select, input[type=range] { width: 100%; font: inherit; }
+table { border-collapse: collapse; margin-top: 14px; background: var(--card); border: 1px solid var(--line); }
+th, td { padding: 5px 12px; text-align: right; border-bottom: 1px solid var(--line); } th:first-child, td:first-child { text-align: left; }
+th { font-weight: 500; color: var(--ink2); }
+#dump { display: none; }
+</style>
+</head>
+<body>
+<h1>Radar motion between reports</h1>
+<p>Both radars get the same simulated traffic, one report per Target per second. Left changes when the picture is rebuilt once a second, on whole pixels. Right is drawn every frame from a prediction and corrected when the next report arrives. Each radar is drawn at the pixels of its panel: a shape is rasterised at its place, whole or between pixels as the dial says, and the browser scales nothing in between. The numbers say how far a drawn symbol is from where the aircraft truly is and how it moves from frame to frame.</p>
+<div class="presets" id="presets"></div>
+<div class="radars">
+	<figure><figcaption>Today <span>rebuilt once a second</span></figcaption><canvas id="today"></canvas></figure>
+	<figure><figcaption>Smoothed <span id="smoothNote"></span></figcaption><canvas id="smooth"></canvas></figure>
+</div>
+<table>
+	<tr><th>Since the last reset</th><th>Mean error</th><th>Largest error</th><th>Largest step</th><th>Typical step</th><th>Ticks per symbol and second</th><th>Label against symbol</th><th>Label turns back, per symbol and minute</th><th>Largest turn of a symbol</th><th>Heading error, mean and largest</th><th>Frames per second</th></tr>
+	<tr><td>Today</td><td id="mT"></td><td id="xT"></td><td id="sT"></td><td id="yT"></td><td id="kT"></td><td id="hT"></td><td id="lT"></td><td id="rT"></td><td id="eT"></td><td id="fT"></td></tr>
+	<tr><td>Smoothed</td><td id="mS"></td><td id="xS"></td><td id="sS"></td><td id="yS"></td><td id="kS"></td><td id="hS"></td><td id="lS"></td><td id="rS"></td><td id="eS"></td><td id="fS"></td></tr>
+</table>
+<p style="margin-top:6px">Error is the distance in panel pixels between a drawn symbol and the true place of its aircraft, sampled 60 times a second over every Target inside the ring. A step is how far a symbol moved from one drawn frame to the next, the typical step is the median of the frames in which it moved. A tick is a step of half a pixel or more between two frames in which the symbol stood still. Label against symbol is how much a label shifts against its symbol per frame, on average. A label turns back when it moves against the way it last moved. Heading error is between the track a symbol is drawn with, before it is put on the steps of the atlas, and the true track.</p>
+<div class="dials" id="dials"></div>
+<pre id="dump"></pre>
+<script>
+'use strict';
+// ---- Dials. Each has a name, its choices or range, and the value it starts with. ----
+const FINE = { fine: 'At that resolution', whole: 'On whole pixels' };
+const DIALS = [
+	['Prediction'],
+	['predict', 'What is predicted', { none: 'Nothing, hold the report', straight: 'Straight, from track and speed', turn: 'With the rate of turn' }, 'turn'],
+	['ownPredict', 'Own ship predicted', { no: 'No, own report once a second', yes: 'Yes, like traffic' }, 'yes'],
+	['coast', 'Predict for at most', [0.5, 10, 0.5, 's'], 3],
+	['stale', 'A Target past that', { same: 'Looks the same, stands still', hollow: 'Hollow, stands still, no dots' }, 'hollow'],
+	['When a report disagrees'],
+	['correct', 'Correction', { jump: 'Jump', blend: 'Blend at constant speed', damped: 'Critically damped follow' }, 'damped'],
+	['blendMs', 'Blend time', [50, 1000, 50, 'ms'], 300],
+	['stiffness', 'Stiffness', [2, 24, 1, '1/s'], 8],
+	['snapPx', 'Jump when further than', [8, 120, 4, 'px'], 40],
+	['Placement'],
+	['res', 'Placement resolution', { 1: 'Whole pixels, as LVGL places them', 2: 'Half pixels', 4: 'Quarter pixels', 8: 'Eighth pixels', 0: 'Exact' }, '4'],
+	['placeSymbols', 'Symbols', FINE, 'fine'],
+	['placeTails', 'Tails', FINE, 'fine'],
+	['placeDots', 'Dots', FINE, 'fine'],
+	['labelPlace', 'Labels', { whole: 'Whole pixels, nearest to the symbol', hyst: 'Whole pixels, moved after a full pixel', fine: 'At that resolution, glyphs between pixels' }, 'fine'],
+	['labels', 'Labels move', { follow: 'With their symbol', report: 'Only when a report arrives' }, 'follow'],
+	['headingStep', 'Headings', { 10: 'In steps of 10°, as the atlas holds them', 5: 'In steps of 5°', 1: 'In steps of 1°', 0: 'Exact' }, '1'],
+	['Drawing'],
+	['fps', 'Frame rate cap', { 10: '10', 20: '20', 30: '30', 60: '60' }, '30'],
+	['tracks', 'Tails and dots', { on: 'On', off: 'Off' }, 'on'],
+	['display', 'Display', { '1': '800x480, 4.3 inch', '1.5': 'Touch Display 2, 1280x720' }, '1'],
+	['zoom', 'A panel pixel is shown as', { 1: '1 screen pixel', 2: '2 screen pixels', 3: '3 screen pixels', 4: '4 screen pixels' }, '1'],
+	['theme', 'Theme', { light: 'Light', dark: 'Dark' }, 'light'],
+	['speed', 'Time', { 1: 'Real time', 0.25: 'Quarter speed' }, '1'],
+	['Learning from the difference between prediction and report'],
+	['learnVel', 'Speed and track', { off: 'As reported', on: 'Corrected from the differences' }, 'off'],
+	['learnTurn', 'Rate of turn', { off: 'As reported', on: 'Corrected from the differences' }, 'off'],
+	['learnClock', 'Time of a position', { off: 'When its report arrived', target: 'A steady beat, found per Target', source: 'A steady beat, found per source', known: 'The report says it' }, 'off'],
+	['learnWindow', 'Memory', { 2: '2 s', 5: '5 s', 10: '10 s' }, '5'],
+	['learnGain', 'Share of a difference believed', [0.1, 1, 0.1, ''], 1],
+	['learnFrame', 'Differences are taken', { world: 'In the world, the own ship apart', relative: 'Relative to the own ship, as the ViewState gives places' }, 'world'],
+	['Reports'],
+	['stagger', 'Targets report', { together: 'All at the same moment', spread: 'Each at its own moment in the second' }, 'spread'],
+	['jitterMs', 'A report arrives late by up to', [0, 400, 25, 'ms'], 0],
+	['missPct', 'Reports that go missing', [0, 60, 5, '%'], 0],
+	['silence', 'First Target', { no: 'Keeps reporting', yes: 'Has stopped reporting' }, 'no'],
+	['delayAdsbMs', 'ADS-B: a place is older by', [0, 1000, 50, 'ms'], 0],
+	['latencyMs', 'ADS-B: and by up to a further', [0, 1000, 50, 'ms'], 0],
+	['delayFlarmMs', 'FLARM: a place is older by', [0, 1000, 50, 'ms'], 0],
+	['noiseAdsbM', 'ADS-B: noise of a place', [0, 20, 1, 'm'], 0],
+	['quantAdsbM', 'ADS-B: grid of a place', [0, 10, 1, 'm'], 0],
+	['noiseFlarmM', 'FLARM: noise of a place', [0, 20, 1, 'm'], 0],
+	['quantFlarmM', 'FLARM: grid of a place', [0, 10, 1, 'm'], 0],
+	['velLagMs', 'Track and speed are older by', [0, 3000, 100, 'ms'], 0],
+	['turnSrc', 'Rate of turn comes', { exact: 'Exact, from every source', firmware: 'From FLARM, else from 10 s of places', none: 'From no source' }, 'exact'],
+	['ownNoiseM', 'Own ship: noise of its place', [0, 20, 1, 'm'], 0],
+	['Scene'],
+	['scene', 'Traffic', { normal: 'The normal scene of the sketch', thermal: 'A glider circling in a thermal', jet: 'A fast jet crossing', slow: 'Three Targets at 100 kt', busy: '32 Targets' }, 'normal'],
+	['range', 'Range', { 2: '2 NM', 4: '4 NM', 8: '8 NM', 16: '16 NM', 32: '32 NM' }, '4'],
+	['own', 'Own ship', { straight: 'Straight, 100 kt', still: 'Standing still', turn: 'Standard rate turn, 3 °/s', sturn: 'S turns, 3 °/s each way' }, 'straight'],
+];
+// Reports as a perfect source would send them, and as a rough one does. The rough values are assumptions, see motion.md.
+const IDEAL = { jitterMs: 0, missPct: 0, silence: 'no', delayAdsbMs: 0, latencyMs: 0, delayFlarmMs: 0, noiseAdsbM: 0, quantAdsbM: 0, noiseFlarmM: 0, quantFlarmM: 0, velLagMs: 0, turnSrc: 'exact', ownNoiseM: 0 };
+const ROUGH = { jitterMs: 100, missPct: 10, delayAdsbMs: 300, latencyMs: 500, delayFlarmMs: 200, noiseAdsbM: 3, quantAdsbM: 5, noiseFlarmM: 2, quantFlarmM: 1, velLagMs: 500, turnSrc: 'firmware', ownNoiseM: 1 };
+const UNLEARNED = { learnVel: 'off', learnTurn: 'off', learnClock: 'off', learnWindow: '5', learnGain: 1, learnFrame: 'world' };
+const BASE = { ...IDEAL, ...UNLEARNED, own: 'straight', predict: 'turn', ownPredict: 'yes', correct: 'damped' };
+const PRESETS = {
+	crossing: ['A straight crossing', { ...BASE, scene: 'jet', range: '2', predict: 'straight' }],
+	thermal: ['A tight thermal circle', { ...BASE, scene: 'thermal', range: '2', predict: 'straight' }],
+	thermalTurn: ['The same circle, turn known', { ...BASE, scene: 'thermal', range: '2' }],
+	silent: ['A Target stops reporting', { ...BASE, scene: 'normal', range: '4', silence: 'yes' }],
+	ownTurn: ['An own-ship turn', { ...BASE, scene: 'normal', range: '4', own: 'turn' }],
+	ownTurnHeld: ['The same turn, own ship not predicted', { ...BASE, scene: 'normal', range: '4', own: 'turn', ownPredict: 'no' }],
+	rough: ['Late, jittery and missing reports', { ...BASE, scene: 'jet', range: '2', jitterMs: 250, missPct: 30, latencyMs: 400 }],
+	busy: ['32 Targets at 16 NM', { ...BASE, scene: 'busy', range: '16' }],
+	slow: ['100 kt at 4 NM, own ship still', { ...BASE, scene: 'slow', range: '4', own: 'still' }],
+	roughNormal: ['Rough data, the normal scene', { ...BASE, ...ROUGH, scene: 'normal', range: '4' }],
+	hiddenAge: ['Every place 400 ms old: learning sees nothing', { ...BASE, scene: 'jet', range: '2', delayAdsbMs: 400, learnVel: 'on', learnTurn: 'on', learnClock: 'target' }],
+	lateBeat: ['Reports up to 300 ms late, the beat found', { ...BASE, scene: 'jet', range: '2', jitterMs: 300, learnClock: 'target' }],
+	noiseTurn: ['Noise taken for a turn', { ...BASE, scene: 'slow', range: '2', own: 'still', res: '4', headingStep: '0', noiseAdsbM: 5, noiseFlarmM: 5, learnTurn: 'on', learnWindow: '2' }],
+	ownMixed: ['The own ship in every difference', { ...BASE, scene: 'normal', range: '4', own: 'sturn', ownPredict: 'no', learnVel: 'on', learnFrame: 'relative' }],
+};
+const S = {};
+const byId = id => document.getElementById(id);
+
+// ---- Look, copied from the sketch. Sizes in points, a display draws a point with its scale in pixels. ----
+const THEMES = {
+	light: { bg: '#ffffff', label2: '#6d6d72', grid: '#aeaeb2', green: '#34c759', other: '#8e8e93', proximate: '#000000', advisory: '#ffcc00', alert: '#ff3b30' },
+	dark: { bg: '#000000', label2: '#98989f', grid: '#48484a', green: '#30d158', other: '#8e8e93', proximate: '#ffffff', advisory: '#ffd60a', alert: '#ff453a' },
+};
+const CY = 208, RING = 176, HEIGHT = 416, RING_DASH = 8;
+const TAIL_MAX = 72, TAIL_OPACITY = [1, .8, .6, .4, .2], DOT_STEP_S = 6, TRACK_NOSE = 16, TRACK_CLEAR = 20, DOT_MIN_KT = 5;
+const LABEL_WIDTH = 39, LABEL_HEIGHT = 25, LABEL_BASELINE = 18, TREND_GAP = 6, TREND_SIZE = 10, LABEL_FLIP = 100;
+// What the firmware does today: a Target leaves 60 s after its last report, a turn slower than 1 °/s counts as straight.
+const EVICT_S = 60, TURN_DEAD_BAND = 1;
+const at = (d, m) => { const p = new Path2D(); p.addPath(new Path2D(d), m); return p; };
+const M = (s, tx, ty) => new DOMMatrix().scale(s).translate(tx, ty);
+const SHAPES = {
+	plane: { fill: [at('M50.2,14q1,0,1.15.99l.45,4.01,1.52.25q1.48.25,1.54,1.75l.37,10q.07,2,2.07,2.03l16.7.27,19.01,1.5q2.49.2,2.49,2.7v3q0,2.5-2.47,2.9l-15.08,2.46q-3.95.64-7.95.64h-12.5q-2,0-2.3,1.98l-2.7,17.54q-.3,1.98,1.61,2.57l7,2.17q2.39.74,2.39,3.24v2q0,2.5-2.48,2.81l-8.74,1.09q-.78.1-1.53.35l-.75.25-.75-.25q-.75-.25-1.53-.35l-8.74-1.09q-2.48-.31-2.48-2.81v-2q0-2.5,2.39-3.24l7-2.17q1.91-.59,1.61-2.57l-2.7-17.54q-.3-1.98-2.3-1.98h-12.5q-4,0-7.95-.64l-15.08-2.46q-2.47-.4-2.47-2.9v-3q0-2.5,2.49-2.7l19.01-1.5,16.7-.27q2-.03,2.07-2.03l.37-10q.06-1.5,1.54-1.75l1.52-.25.45-4.01q.15-.99,1.15-.99H50.2Z M42.5,14.84h15c.83,0,1.5.67,1.5,1.5h0c0,.83-.67,1.5-1.5,1.5h-15c-.83,0-1.5-.67-1.5-1.5h0C41,15.51,41.67,14.84,42.5,14.84Z', M(.2, -50, -47))] },
+	jet: { fill: [at('M50.00,5.00 Q52,5 53.01,6.73 L53.75,8.00 Q55.5,11 55.50,14.47 L55.50,31.00 Q55.5,34 57.99,35.68 L91.51,58.32 Q94,60 94.00,63.00 L94.00,64.00 Q94,67 91.06,66.39 L58.44,59.61 Q55.5,59 55.50,62.00 L55.50,75.00 Q55.5,78 57.97,79.70 L67.94,86.58 Q70,88 70.00,90.50 L70.00,90.50 Q70,93 67.53,92.61 L55.98,90.81 Q54,90.5 53.19,92.33 L52.81,93.17 Q52,95 50.00,95.00 L50.00,95.00 Q48,95 47.19,93.17 L46.81,92.33 Q46,90.5 44.02,90.81 L32.47,92.61 Q30,93 30.00,90.50 L30.00,90.50 Q30,88 32.06,86.58 L42.03,79.70 Q44.5,78 44.50,75.00 L44.50,62.00 Q44.5,59 41.56,59.61 L8.94,66.39 Q6,67 6.00,64.00 L6.00,63.00 Q6,60 8.49,58.32 L42.01,35.68 Q44.5,34 44.50,31.00 L44.50,14.47 Q44.5,11 46.25,8.00 L46.99,6.73 Q48,5 50.00,5.00 Z', M(.2, -50, -50))] },
+	glider: { fill: [at('M50,28 C52.1,28 54.2,33.5 54.2,39 C54.2,42.3 53.6,44.2 53.6,44.2 C53.6,45.2 54.1,45.6 55,45.6 L94,45.6 L94.5,45.6 C95.8,45.6 96.5,46.4 96.5,47.4 C96.5,48.4 95.7,49.2 94.5,49.2 L54.3,54.2 C53.3,54.2 52.9,54.6 52.8,55.6 L51.2,74.4 C51.2,75.1 51.6,75.4 52.4,75.4 L57.2,76.4 C58.2,76.4 59,77.4 59,78.2 C59,79.2 58.2,80 57.2,80 L51.8,80 C50.8,80 50.8,81.6 50,81.6 C49.2,81.6 49.2,80 48.2,80 L42.8,80 C41.8,80 41,79.2 41,78.2 C41,77.4 41.8,76.4 42.8,76.4 L47.6,75.4 C48.4,75.4 48.8,75.1 48.8,74.4 L47.2,55.6 C47.1,54.6 46.7,54.2 45.7,54.2 L5.5,49.2 C4.3,49.2 3.5,48.4 3.5,47.4 C3.5,46.4 4.2,45.6 5.5,45.6 L6,45.6 L45,45.6 C45.9,45.6 46.4,45.2 46.4,44.2 C46.4,44.2 45.8,42.3 45.8,39 C45.8,33.5 47.9,28 50,28Z', M(.2778, -50, -50))] },
+	heli: { fill: [(() => { const p = new Path2D(); p.ellipse(0, -1, 3.4, 5, 0, 0, 2 * Math.PI); p.rect(-.9, 3, 1.8, 7); p.rect(-3, 8.6, 6, 1.6); return p; })()], stroke: [new Path2D('M-9,-8 L9,6 M9,-8 L-9,6'), 1.6] },
+	balloon: { fill: [new Path2D('M0,-10 C6,-10 8,-5 8,-2 C8,2 4,5 2,7 L-2,7 C-4,5 -8,2 -8,-2 C-8,-5 -6,-10 0,-10 Z M-2,8 h4 v3 h-4 Z')] },
+	unknown: { fill: [new Path2D('M0,-8 L8,0 L0,8 L-8,0 Z')] },
+};
+// The scenes. brg and nm are where a Target starts, relative to the own ship. turn is in degrees per second, to the right.
+const NORMAL = [
+	{ cs: 'N172SP', kind: 'plane', brg: 300, nm: 2.6, alt: 2, vs: -1, trk: 120, kt: 100 },
+	{ cs: 'D-EFGH', kind: 'glider', brg: 40, nm: 1.4, alt: 3, vs: 1, trk: 200, kt: 70, turn: 4 },
+	{ cs: 'D-KXYZ', kind: 'glider', brg: 250, nm: 2.1, alt: -6, vs: -1, trk: 30, kt: 60 },
+	{ cs: '2A7B9C', kind: 'unknown', brg: 205, nm: 2.9, alt: -2, vs: 0, trk: 0, kt: 0 },
+	{ cs: 'D-HXAB', kind: 'heli', brg: 110, nm: 3.2, alt: -15, vs: 0, trk: 280, kt: 90 },
+	{ cs: 'RYR82QV', kind: 'jet', brg: 345, nm: 3.6, alt: 25, vs: 1, trk: 230, kt: 250 },
+	{ cs: 'D-OBAL', kind: 'balloon', brg: 150, nm: 3.4, alt: 8, vs: 0, trk: 0, kt: 0 },
+];
+const SCENES = {
+	normal: NORMAL,
+	// 55 kt in a 45° bank is about 20 °/s: a circle of 160 m across, 15 px at 2 NM.
+	thermal: [{ cs: 'D-1234', kind: 'glider', brg: 30, nm: 1.0, alt: 2, vs: 1, trk: 90, kt: 55, turn: 20, lvl: 'proximate' },
+		{ cs: 'D-KXYZ', kind: 'glider', brg: 300, nm: 1.4, alt: -3, vs: 1, trk: 200, kt: 50, turn: -14 }],
+	jet: [{ cs: 'RYR82QV', kind: 'jet', brg: 290, nm: 1.7, alt: 4, vs: 0, trk: 100, kt: 450, lvl: 'alert' },
+		{ cs: 'N172SP', kind: 'plane', brg: 60, nm: 1.5, alt: -2, vs: 0, trk: 250, kt: 110 }],
+	// 100 kt at every range: one along an axis, one across both, one towards the own ship.
+	slow: range => [{ cs: 'D-EAAA', kind: 'plane', brg: 250, nm: .6 * range, alt: 3, vs: 0, trk: 90, kt: 100 },
+		{ cs: 'D-EBBB', kind: 'plane', brg: 200, nm: .5 * range, alt: -4, vs: 0, trk: 37, kt: 100 },
+		{ cs: 'D-ECCC', kind: 'plane', brg: 320, nm: .5 * range, alt: 6, vs: 0, trk: 160, kt: 100 }],
+	busy: [...NORMAL, ...Array.from({ length: 25 }, (_, i) => ({ cs: 'D-E' + i, kind: ['plane', 'glider', 'jet', 'plane', 'heli'][i % 5], brg: (i * 47 + 20) % 360,
+		nm: 3 + 12 * Math.sqrt(i * 5.3 % 12 / 12), alt: i * 7 % 40 - 12, vs: [0, 1, -1][i % 3], trk: i * 83 % 360, kt: [100, 60, 260, 120, 90][i % 5] }))],
+};
+
+// ---- The simulated world. x is east, y is north, in NM. A track is degrees clockwise from north. ----
+const RAD = Math.PI / 180, STEP = 1 / 60, M_PER_NM = 1852;
+let sim, random;
+const mulberry = seed => () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+const wrap180 = d => ((d + 180) % 360 + 360) % 360 - 180;
+const gauss = () => Math.sqrt(-2 * Math.log(1 - random())) * Math.cos(2 * Math.PI * random());
+const clamp = (v, low, high) => Math.min(high, Math.max(low, v));
+// A rate of turn only counts when the prediction uses one. 'straight' drops what the source says, a learned rate still counts.
+const mode = () => S.predict === 'none' ? 'none' : 'turn';
+
+function advance(body, dt) {
+	const mid = (body.trk + body.turn * dt / 2) * RAD, v = body.kt / 3600;
+	body.x += v * dt * Math.sin(mid); body.y += v * dt * Math.cos(mid); body.trk += body.turn * dt;
+}
+// Where a report says its aircraft is `age` seconds after the time of its place.
+function predict(report, age, how) {
+	const v = report.kt / 3600, turn = how === 'turn' ? report.turn * RAD : 0, heading = report.trk * RAD;
+	if (how === 'none' || !v) return { x: report.x, y: report.y, trk: report.trk };
+	// Below the dead band a turn is straight flight. The circle formula would lose all its digits there.
+	if (Math.abs(report.turn) < TURN_DEAD_BAND || !turn) return { x: report.x + v * age * Math.sin(heading), y: report.y + v * age * Math.cos(heading), trk: report.trk };
+	return { x: report.x + v / turn * (Math.cos(heading) - Math.cos(heading + turn * age)), y: report.y + v / turn * (Math.sin(heading + turn * age) - Math.sin(heading)), trk: report.trk + report.turn * age };
+}
+// What a source says: the place of its aircraft when the place was taken, with the noise and the grid of the source, and a track that may be older still.
+function reportOf(body, arrived, taken, noiseM, gridM, lagS) {
+	const back = seconds => { const then = { ...body, kt: -body.kt, turn: -body.turn }; advance(then, seconds); return then; };
+	const at = back(arrived - taken), noise = noiseM / M_PER_NM, grid = gridM / M_PER_NM;
+	const fix = v => { if (noise) v += gauss() * noise; return grid ? Math.round(v / grid) * grid : v; };
+	return { arrived, taken, t: arrived, x: fix(at.x), y: fix(at.y), trk: (lagS ? back(arrived - taken + lagS) : at).trk, kt: body.kt,
+		turn: Math.abs(body.turn) < TURN_DEAD_BAND ? 0 : body.turn, src: body.src, epoch: body.epoch };
+}
+// The rate of turn a report comes with. FLARM says it. For the others the firmware reads it from how the places of the last 10 s bend.
+function turnOf(track, report) {
+	if (S.predict !== 'turn' || S.turnSrc === 'none') return 0;
+	if (S.turnSrc === 'exact' || report.src === 'flarm' || report.own) return report.turn;
+	const at = age => track.past.find(p => report.arrived - p.t >= age - .5), a = { x: report.x, y: report.y, t: report.arrived }, b = at(5), c = at(10);
+	if (!b || !c || b === c) return 0;
+	const course = (from, to) => Math.atan2(to.x - from.x, to.y - from.y) / RAD, rate = wrap180(course(b, a) - course(c, b)) / ((a.t - c.t) / 2);
+	return Math.abs(rate) < TURN_DEAD_BAND ? 0 : rate;
+}
+
+// ---- Learning. A tracking filter with a short memory: nothing here is kept longer than the window. ----
+// A source that takes its places on a steady beat of one second: the earliest arrivals of the window say where the beat lies.
+function beat(clock, arrived) {
+	if (clock.ref === undefined) clock.ref = arrived;
+	const low = () => Math.min(...clock.seen.map(s => s.o)), d = arrived - clock.ref, k = Math.round(d - (clock.seen.length ? low() : 0));
+	clock.seen.push({ t: arrived, o: d - k });
+	while (arrived - clock.seen[0].t > +S.learnWindow) clock.seen.shift();
+	return clock.ref + k + low();
+}
+function timeOf(track, report) {
+	if (report.own || S.learnClock === 'off') return report.arrived;
+	if (S.learnClock === 'known') return report.taken;
+	return beat(S.learnClock === 'source' ? sim.clocks[report.src] : track.clock, report.arrived);
+}
+// The difference between where the report before said this aircraft would be and where the new one puts it, along and across the track.
+function observe(track, report, how) {
+	const prev = track.raw, dt = report.t - prev.t;
+	if (dt < .2 || dt > 3) return;
+	const guess = predict(prev, dt, how), h = prev.trk * RAD;
+	let x = report.x - guess.x, y = report.y - guess.y;
+	if (report.own) { track.miss = { x, y }; return; }
+	// Places relative to the own ship carry the own ship's difference too, the same in every Target.
+	if (S.learnFrame === 'relative' && sim.ownTrack.miss) { x -= sim.ownTrack.miss.x; y -= sim.ownTrack.miss.y; }
+	track.seen.push({ t: report.arrived, along: x * Math.sin(h) + y * Math.cos(h), across: x * Math.cos(h) - y * Math.sin(h), dt, v: prev.kt / 3600 });
+	while (report.arrived - track.seen[0].t > +S.learnWindow) track.seen.shift();
+}
+// The report as the prediction uses it: speed, track and rate of turn moved by what the window shows.
+function corrected(track, report) {
+	const use = { ...report }, seen = track.seen;
+	if (report.own || seen.length < 2 || !report.kt) return use;
+	const sum = of => seen.reduce((total, one) => total + of(one), 0), way = sum(o => o.v * o.dt);
+	if (S.learnVel === 'on') use.kt = clamp(report.kt + S.learnGain * sum(o => o.along) / sum(o => o.dt) * 3600, report.kt / 2, report.kt * 1.5);
+	if (way <= 0) return use;
+	// One second apart, a wrong track and a turn leave the same difference across. The turn takes it when both are learned.
+	if (S.learnTurn === 'on') use.turn = clamp(report.turn + S.learnGain * sum(o => o.across) / sum(o => o.v * o.dt * o.dt / 2) / RAD, -30, 30);
+	else if (S.learnVel === 'on') use.trk = report.trk + S.learnGain * sum(o => o.across) / way / RAD;
+	return use;
+}
+
+// What is left at time t of the difference a report made. The three corrections differ only here.
+function leftOver(fix, t) {
+	if (!fix || S.correct === 'jump') return { x: 0, y: 0, trk: 0 };
+	const s = t - fix.t;
+	if (S.correct === 'blend') { const k = Math.max(0, 1 - s / (S.blendMs / 1000)); return { x: fix.x * k, y: fix.y * k, trk: fix.trk * k }; }
+	// Critically damped: no overshoot, and the speed of the symbol has no step when the report arrives.
+	const w = S.stiffness, e = Math.exp(-w * s), of = (a, va) => (a + (va + w * a) * s) * e;
+	return { x: of(fix.x, fix.vx), y: of(fix.y, fix.vy), trk: of(fix.trk, fix.vtrk) };
+}
+// Where the smoothed radar holds a body at time t: the prediction from its last report plus what is left of the last correction.
+function shown(track, t, how) {
+	const report = track.report, since = t - report.arrived, pose = predict(report, Math.min(since, S.coast) + report.arrived - report.t, how), rest = leftOver(track.fix, t);
+	return { x: pose.x + rest.x, y: pose.y + rest.y, trk: pose.trk + rest.trk, stale: since > S.coast, age: since };
+}
+function receive(track, report, how, pxPerNm) {
+	const now = report.arrived, same = track.raw && track.raw.epoch === report.epoch;
+	if (!same) Object.assign(track, { fix: null, past: [], seen: [], clock: { seen: [] }, miss: null });
+	report.turn = turnOf(track, report);
+	report.t = timeOf(track, report);
+	if (same) observe(track, report, how);
+	const use = same ? corrected(track, report) : report;
+	if (same) {
+		const before = shown(track, now, how), earlier = shown(track, now - 1 / 240, how), lead = now - use.t, after = predict(use, lead, how), just = predict(use, lead - 1 / 240, how);
+		const fix = { t: now, x: before.x - after.x, y: before.y - after.y, trk: wrap180(before.trk - after.trk) };
+		fix.vx = (before.x - earlier.x - after.x + just.x) * 240; fix.vy = (before.y - earlier.y - after.y + just.y) * 240;
+		fix.vtrk = (wrap180(before.trk - earlier.trk) - wrap180(after.trk - just.trk)) * 240;
+		// A stale picture has no speed to keep, and a large difference is not worth a slide across the radar.
+		if (before.stale) fix.vx = fix.vy = fix.vtrk = 0;
+		track.fix = Math.hypot(fix.x, fix.y) * pxPerNm > S.snapPx ? null : fix;
+	}
+	track.raw = report; track.report = use;
+	track.past.unshift({ x: report.x, y: report.y, t: now });
+	track.past.length = Math.min(track.past.length, 60);
+	track.moved = true;
+}
+
+const newTrack = () => ({ past: [], seen: [], clock: { seen: [] } });
+function reset() {
+	random = mulberry(7);
+	const own = { x: 0, y: 0, trk: 0, kt: S.own === 'still' ? 0 : 100, turn: 0, epoch: 0 }, scene = SCENES[S.scene];
+	sim = { t: -62, own, ownTrack: newTrack(), targets: [], clocks: { adsb: { seen: [] }, flarm: { seen: [] } }, nextOwn: -62, nextTick: -62, today: null, stats: null, frames: { today: 0, smooth: 0 }, lastSmooth: -1e9, smooth: null };
+	(typeof scene === 'function' ? scene(+S.range) : scene).forEach((t, i) => { const beat = -62 + (S.stagger === 'spread' ? random() : 0); sim.targets.push({ ...t, id: i, lvl: t.lvl || (Math.abs(t.alt) > 12 ? 'other' : 'proximate'),
+		src: t.kind === 'glider' ? 'flarm' : 'adsb', turn: t.turn || 0, epoch: 0, x: Math.sin(t.brg * RAD) * t.nm, y: Math.cos(t.brg * RAD) * t.nm, track: newTrack(), beat, next: beat }); });
+	// A minute of the past, so the tails are there from the start. The scene is laid out for t = 0, so the past runs backwards first.
+	for (const body of [own, ...sim.targets]) { body.kt = -body.kt; body.turn = -body.turn; for (let i = 0; i < 62 * 60; i++) advance(body, STEP); body.kt = -body.kt; body.turn = -body.turn; }
+	while (sim.t < -1e-9) step(false);
+	sim.t = 0;
+	clearStats();
+}
+const BINS = 16 * 64, TICK = .5;
+const noStats = () => ({ sum: 0, n: 0, max: 0, step: 0, frames: 0, ticks: 0, shimmer: 0, turned: 0, flips: 0, off: 0, offMax: 0, offN: 0, bins: new Uint32Array(BINS) });
+function clearStats() { if (!sim) return; sim.stats = { today: noStats(), smooth: noStats(), since: sim.t }; sim.frames = { today: 0, smooth: 0 }; }
+
+function ownTurnNow(t) { return S.own === 'turn' ? 3 : S.own === 'sturn' ? (Math.floor(t / 20) % 2 ? -3 : 3) : 0; }
+const pxPerNm = () => RING / +S.range;
+// One sixtieth of a second of the world: the aircraft move, reports arrive, and once a second today's picture is rebuilt.
+function step(measure) {
+	const t = sim.t = sim.t + STEP;
+	sim.own.turn = t < 0 ? 0 : ownTurnNow(t);
+	advance(sim.own, STEP);
+	for (const body of sim.targets) {
+		advance(body, STEP);
+		// A Target that has left comes back from the other side, as a new one.
+		const dx = body.x - sim.own.x, dy = body.y - sim.own.y, far = Math.max(+S.range * 1.25, +S.range + 1);
+		if (t > 0 && S.scene !== 'busy' && Math.hypot(dx, dy) > far) { body.x = sim.own.x - dx * .96; body.y = sim.own.y - dy * .96; body.epoch++; }
+	}
+	if (t >= sim.nextOwn) { sim.nextOwn += 1; receive(sim.ownTrack, { ...reportOf(sim.own, t, t, S.ownNoiseM, 0, 0), own: true }, S.ownPredict === 'yes' ? mode() : 'none', pxPerNm()); }
+	sim.targets.forEach((body, i) => {
+		if (t < body.next) return;
+		// A place is taken on the beat of its source, or earlier. Its report arrives on the beat, or later.
+		const flarm = body.src === 'flarm', taken = body.beat - (flarm ? S.delayFlarmMs : S.delayAdsbMs + random() * S.latencyMs) / 1000;
+		body.beat += 1; body.next = body.beat + random() * S.jitterMs / 1000;
+		if (t > 0 && (random() * 100 < S.missPct || (S.silence === 'yes' && i === 0 && t > 4))) return;
+		receive(body.track, reportOf(body, t, taken, flarm ? S.noiseFlarmM : S.noiseAdsbM, flarm ? S.quantFlarmM : S.quantAdsbM, S.velLagMs / 1000), mode(), pxPerNm());
+	});
+	if (t >= sim.nextTick) { sim.nextTick += 1; if (measure !== false) rebuildToday(); }
+	if (measure) sample();
+}
+
+// ---- From the world to the radar. A scene is what one radar draws: where each symbol sits, in points. ----
+function place(body, own, radarWidth) {
+	const dx = body.x - own.x, dy = body.y - own.y, o = own.trk * RAD, px = pxPerNm();
+	const right = dx * Math.cos(o) - dy * Math.sin(o), ahead = dx * Math.sin(o) + dy * Math.cos(o);
+	return { x: radarWidth / 2 + right * px, y: CY - ahead * px, nm: Math.hypot(dx, dy) };
+}
+// A place in points, put on the grid its part of the picture is drawn at: so many steps to a panel pixel, 0 for none.
+const grid = (v, steps) => { const n = steps * +S.display; return n ? Math.round(v * n) / n : v; };
+const whole = v => grid(v, 1);
+const put = (v, part) => grid(v, S[part] === 'whole' ? 1 : +S.res);
+const radarWidth = () => +S.display === 1 ? 400 : 1280 / 1.5 - 400;
+function sceneOf(kind, t) {
+	const width = radarWidth(), smooth = kind === 'smooth', turned = smooth ? +S.headingStep : 10;
+	const own = smooth ? shown(sim.ownTrack, t, S.ownPredict === 'yes' ? mode() : 'none') : sim.ownTrack.raw;
+	const items = [];
+	for (const body of sim.targets) {
+		const track = body.track;
+		if (!track.raw || t - track.raw.arrived > EVICT_S) continue;
+		const pose = smooth ? shown(track, t, mode()) : { ...track.raw, stale: false }, said = smooth ? track.report : track.raw;
+		const spot = place(pose, own, width);
+		// The ring is the boundary. A Target at it stays on its side until it is clearly across, as the firmware holds it.
+		const prior = (smooth ? sim.smooth : sim.today)?.items.find(item => item.id === body.id);
+		const inside = spot.nm <= +S.range * (prior?.inside ? 1.02 : 0.98) || (prior?.inside === undefined && spot.nm <= +S.range);
+		const x = smooth ? put(spot.x, 'placeSymbols') : whole(spot.x), y = smooth ? put(spot.y, 'placeSymbols') : whole(spot.y);
+		let label = prior?.label;
+		if (!smooth || S.labels === 'follow' || track.moved || !label) {
+			if (smooth && S.labelPlace === 'fine') label = { x, y };
+			else if (!smooth || S.labelPlace === 'whole' || !label) label = { x: whole(spot.x), y: whole(spot.y) };
+			// A label that waits for a full pixel does not flicker when its symbol hovers between two.
+			else label = { x: Math.abs(spot.x - label.x) >= 1 / +S.display ? whole(spot.x) : label.x, y: Math.abs(spot.y - label.y) >= 1 / +S.display ? whole(spot.y) : label.y };
+		}
+		const rot = body.kt ? pose.trk - own.trk : 0;
+		const tail = S.tracks === 'on' && body.kt ? [spot, ...track.past.slice(smooth ? 0 : 1).map(p => place(p, own, width))] : [];
+		items.push({ id: body.id, body, x, y, trk: pose.trk, rot: turned ? Math.round(rot / turned) * turned : rot, inside, label, tail, stale: smooth && pose.stale && S.predict !== 'none', kt: said.kt, turn: said.turn });
+	}
+	if (smooth) for (const body of sim.targets) body.track.moved = false;
+	return { items, own, t, smooth };
+}
+function rebuildToday() {
+	const scene = sceneOf('today', sim.t);
+	measureStep('today', scene);
+	sim.today = scene; sim.frames.today++; sim.dirtyToday = true;
+}
+// How a symbol moved since the frame before, in panel pixels, and how its label moved against it.
+function measureStep(kind, scene) {
+	const prior = kind === 'today' ? sim.today : sim.smooth, stats = sim.stats?.[kind], px = +S.display;
+	if (!prior || !stats) return;
+	for (const item of scene.items) {
+		const was = prior.items.find(p => p.id === item.id);
+		if (!(was && was.inside && item.inside && was.body.epoch === item.body.epoch && item.body.track.raw.epoch === item.body.epoch)) continue;
+		const d = Math.hypot(item.x - was.x, item.y - was.y) * px, before = was.steps || [0, 0];
+		stats.step = Math.max(stats.step, d); stats.frames++;
+		if (d > 1e-6) stats.bins[Math.min(BINS - 1, Math.round(d * 16))]++;
+		// A tick: the frame before moved the symbol by a step the eye can see, and it stood still in the frames around it.
+		if (before[0] >= TICK && before[1] < 1e-6 && d < 1e-6) stats.ticks++;
+		item.steps = [d, before[0]];
+		stats.shimmer += Math.hypot(item.label.x - item.x - was.label.x + was.x, item.label.y - item.y - was.label.y + was.y) * px;
+		stats.turned = Math.max(stats.turned, Math.abs(wrap180(item.rot - was.rot)));
+		// A flip: a label goes back the way it last came, the flicker of a label whose symbol hovers between two pixels.
+		const went = was.went || [0, 0], goes = [Math.sign(item.label.x - was.label.x) || went[0], Math.sign(item.label.y - was.label.y) || went[1]];
+		if (went[0] * goes[0] < 0 || went[1] * goes[1] < 0) stats.flips++;
+		item.went = goes;
+	}
+}
+// How far each drawn symbol is from the true place of its aircraft, in panel pixels.
+function sample() {
+	const width = radarWidth();
+	for (const kind of ['today', 'smooth']) {
+		const scene = sim[kind], stats = sim.stats[kind];
+		if (!scene) continue;
+		for (const item of scene.items) {
+			if (!item.inside || item.body.track.raw.epoch !== item.body.epoch) continue;
+			const truth = place(item.body, sim.own, width), miss = Math.hypot(item.x - truth.x, item.y - truth.y) * +S.display;
+			stats.sum += miss; stats.n++; stats.max = Math.max(stats.max, miss);
+			if (item.body.kt) { const off = Math.abs(wrap180(item.trk - item.body.trk)); stats.off += off; stats.offMax = Math.max(stats.offMax, off); stats.offN++; }
+		}
+	}
+}
+// The numbers of one radar: errors and steps in panel pixels, ticks per symbol and second.
+function summary(kind) {
+	const stats = sim.stats[kind], seconds = Math.max(sim.t - sim.stats.since, 1e-6), fps = sim.frames[kind] / seconds;
+	let moved = 0, half = 0, typical = 0;
+	for (const count of stats.bins) moved += count;
+	for (let i = 0; i < BINS && moved; i++) { half += stats.bins[i]; if (half * 2 >= moved) { typical = i / 16; break; } }
+	return { mean: stats.n ? stats.sum / stats.n : 0, max: stats.max, step: stats.step, typical, ticks: stats.frames ? stats.ticks / (stats.frames / fps) : 0,
+		still: stats.frames ? 1 - moved / stats.frames : 0, shimmer: stats.frames ? stats.shimmer / stats.frames : 0,
+		heading: stats.offN ? stats.off / stats.offN : 0, headingMax: stats.offMax, turned: stats.turned, flips: stats.frames ? stats.flips / (stats.frames / fps) * 60 : 0, fps };
+}
+
+// ---- Painting. ----
+function paint(canvas, scene) {
+	const scale = +S.display, width = radarWidth(), theme = THEMES[S.theme], ctx = canvas.getContext('2d'), cx = width / 2, px = pxPerNm();
+	// One panel pixel is a whole number of screen pixels, so nothing is resampled on the way to the eye.
+	const w = Math.round(width * scale), h = HEIGHT * scale, shownAs = +S.zoom / (window.devicePixelRatio || 1);
+	if (canvas.width !== w) { canvas.width = w; canvas.height = h; }
+	canvas.style.width = w * shownAs + 'px'; canvas.style.height = h * shownAs + 'px'; canvas.style.imageRendering = 'pixelated';
+	ctx.setTransform(scale, 0, 0, scale, 0, 0);
+	ctx.fillStyle = theme.bg; ctx.fillRect(0, 0, width, HEIGHT);
+	if (!scene) return;
+	const at = (v, part) => scene.smooth ? put(v, part) : whole(v);
+	// Rings: the outer one solid, the inner one dashed and open behind its label.
+	ctx.lineWidth = 2; ctx.strokeStyle = theme.grid; ctx.setLineDash([]);
+	ctx.beginPath(); ctx.arc(cx, CY, RING, 0, 2 * Math.PI); ctx.moveTo(cx, CY - RING); ctx.lineTo(cx, CY - RING - 12); ctx.stroke();
+	ctx.setLineDash([RING_DASH, RING_DASH]); ctx.beginPath(); ctx.arc(cx, CY, RING / 2, 0, 2 * Math.PI); ctx.stroke(); ctx.setLineDash([]);
+	ctx.font = '600 16px Inter, -apple-system, sans-serif'; ctx.textAlign = 'center'; ctx.lineJoin = 'round';
+	for (const nm of [S.range / 2, +S.range]) { const y = CY + nm * px + 6; ctx.lineWidth = 8; ctx.strokeStyle = theme.bg; ctx.strokeText(nm + ' NM', cx, y); ctx.fillStyle = theme.label2; ctx.fillText(nm + ' NM', cx, y); }
+	const inside = scene.items.filter(item => item.inside).slice(0, 32);
+	// Tails lie below every symbol: the real past path, 72 px at most, in five steps of opacity.
+	for (const item of inside) {
+		if (item.tail.length < 2) continue;
+		const tail = item.tail.map(p => ({ x: at(p.x, 'placeTails'), y: at(p.y, 'placeTails') }));
+		let total = 0; const lengths = tail.slice(1).map((p, i) => total += Math.hypot(p.x - tail[i].x, p.y - tail[i].y));
+		const drawn = Math.min(total, TAIL_MAX); let from = 0;
+		ctx.lineWidth = 3; ctx.strokeStyle = theme.other; ctx.lineCap = 'butt';
+		TAIL_OPACITY.forEach((opacity, part) => {
+			const to = drawn * (part + 1) / TAIL_OPACITY.length; ctx.globalAlpha = opacity; ctx.beginPath();
+			pointAlong(tail, lengths, from, p => ctx.moveTo(p.x, p.y));
+			tail.forEach((p, i) => { if (i && lengths[i - 1] > from && lengths[i - 1] < to) ctx.lineTo(p.x, p.y); });
+			pointAlong(tail, lengths, to, p => ctx.lineTo(p.x, p.y)); ctx.stroke(); from = to;
+		});
+		ctx.globalAlpha = 1;
+		// Dots say where the Target will be, one every 6 s. A stale Target makes no such promise.
+		const v = item.kt / 3600 * px;
+		if (item.kt >= DOT_MIN_KT && !item.stale) {
+			const stepPx = v * DOT_STEP_S, which = stepPx >= 12 ? [1, 2, 3, 4, 5] : stepPx >= 6 ? [1, 3, 5] : stepPx >= 3 ? [1, 5] : [5];
+			ctx.fillStyle = theme[item.body.lvl];
+			// No dot nearer than 20 px to its symbol. If a tight turn leaves none, one dot stands straight ahead at that distance.
+			let dots = which.map(nth => predict({ x: 0, y: 0, trk: item.rot, kt: item.kt, turn: item.turn }, (TRACK_NOSE + nth * stepPx) / v, item.turn ? 'turn' : 'straight'))
+				.map(ahead => [ahead.x * px, -ahead.y * px]).filter(([x, y]) => Math.hypot(x, y) >= TRACK_CLEAR);
+			if (!dots.length) dots = [[TRACK_CLEAR * Math.sin(item.rot * RAD), -TRACK_CLEAR * Math.cos(item.rot * RAD)]];
+			for (const [x, y] of dots) { ctx.beginPath(); ctx.arc(at(item.x + x, 'placeDots'), at(item.y + y, 'placeDots'), 3, 0, 2 * Math.PI); ctx.fill(); }
+		}
+	}
+	ctx.font = '600 20px Inter, -apple-system, sans-serif'; ctx.textAlign = 'left';
+	for (const item of inside) {
+		const colour = theme[item.body.lvl];
+		symbol(ctx, item.body.kind, item.x, item.y, item.rot, 1.5, colour, theme.bg, item.stale && S.stale === 'hollow');
+		// The label: relative altitude in hundreds of feet and the trend, right of the symbol, left of it far to the right.
+		const text = (item.body.alt < 0 ? '−' : '+') + String(Math.abs(item.body.alt)).padStart(2, '0'), wide = LABEL_WIDTH + (item.body.vs ? TREND_GAP + TREND_SIZE : 0);
+		const x = item.label.x > cx + LABEL_FLIP ? item.label.x - 16 - wide : item.label.x + 16, y = item.label.y - (LABEL_HEIGHT >> 1);
+		drawLabel(ctx, text, x, y, colour, theme.bg);
+		if (item.body.vs) { const tx = x + LABEL_WIDTH + TREND_GAP + TREND_SIZE / 2, ty = y + (LABEL_HEIGHT >> 1) - 1, h = TREND_SIZE / 2 * item.body.vs; ctx.beginPath(); ctx.moveTo(tx, ty - h); ctx.lineTo(tx + TREND_SIZE / 2, ty + h); ctx.lineTo(tx - TREND_SIZE / 2, ty + h); ctx.closePath(); ctx.fill(); }
+	}
+	symbol(ctx, 'plane', cx, CY, 0, 1.9, theme.green, theme.bg, false);
+}
+// The browser puts the baseline of canvas text on whole pixels, so a label drawn as text hops a pixel up and down while its
+// symbol glides. A label is drawn four times as large at the wanted quarter-pixel phase and then averaged four by four into panel
+// pixels: the coverage a rasteriser on the device would give, one mask per phase.
+const LABEL_OVERSAMPLE = 4, LABEL_MARGIN = 6, labelMasks = new Map();
+function labelMask(text, colour, halo, scale, phaseX, phaseY) {
+	const key = [text, colour, halo, scale, phaseX, phaseY].join('|');
+	let mask = labelMasks.get(key);
+	if (mask) return mask;
+	const w = Math.ceil((LABEL_WIDTH + 2 * LABEL_MARGIN) * scale) + 1, h = Math.ceil((LABEL_HEIGHT + 2 * LABEL_MARGIN) * scale) + 1, n = LABEL_OVERSAMPLE;
+	const large = document.createElement('canvas'); large.width = w * n; large.height = h * n;
+	const g = large.getContext('2d', { willReadFrequently: true });
+	g.setTransform(n * scale, 0, 0, n * scale, phaseX, phaseY); g.font = '600 20px Inter, -apple-system, sans-serif'; g.lineJoin = 'round';
+	g.lineWidth = 4; g.strokeStyle = halo; g.strokeText(text, LABEL_MARGIN, LABEL_MARGIN + LABEL_BASELINE);
+	g.fillStyle = colour; g.fillText(text, LABEL_MARGIN, LABEL_MARGIN + LABEL_BASELINE);
+	const from = g.getImageData(0, 0, w * n, h * n).data;
+	mask = document.createElement('canvas'); mask.width = w; mask.height = h;
+	const m = mask.getContext('2d'), picture = m.createImageData(w, h), to = picture.data;
+	for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+		let r = 0, gr = 0, b = 0, alpha = 0;
+		for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
+			const at = ((y * n + j) * w * n + x * n + i) * 4, a = from[at + 3];
+			r += from[at] * a; gr += from[at + 1] * a; b += from[at + 2] * a; alpha += a;
+		}
+		const o = (y * w + x) * 4;
+		if (alpha) { to[o] = r / alpha; to[o + 1] = gr / alpha; to[o + 2] = b / alpha; to[o + 3] = alpha / (n * n); }
+	}
+	m.putImageData(picture, 0, 0);
+	labelMasks.set(key, mask);
+	return mask;
+}
+// Puts a label at a place in points. The place is taken to the nearest quarter of a panel pixel.
+function drawLabel(ctx, text, x, y, colour, halo) {
+	const scale = ctx.getTransform().a, n = LABEL_OVERSAMPLE;
+	const fx = Math.round((x - LABEL_MARGIN) * scale * n), fy = Math.round((y - LABEL_MARGIN) * scale * n);
+	const px = Math.floor(fx / n), py = Math.floor(fy / n);
+	ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0);
+	ctx.drawImage(labelMask(text, colour, halo, scale, fx - px * n, fy - py * n), px, py);
+	ctx.restore();
+}
+function pointAlong(points, lengths, at, use) {
+	let before = 0;
+	for (let i = 1; i < points.length; i++) {
+		if (lengths[i - 1] >= at) { const k = (at - before) / ((lengths[i - 1] - before) || 1); return use({ x: points[i - 1].x + (points[i].x - points[i - 1].x) * k, y: points[i - 1].y + (points[i].y - points[i - 1].y) * k }); }
+		before = lengths[i - 1];
+	}
+	use(points[points.length - 1]);
+}
+// A symbol with its outline in the background colour, so it stays clear of what lies below. Hollow: the outline only.
+function symbol(ctx, kind, x, y, rot, scale, colour, bg, hollow) {
+	const shape = SHAPES[kind];
+	ctx.save(); ctx.translate(x, y); ctx.rotate(rot * RAD); ctx.scale(scale, scale); ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+	for (const path of shape.fill) { ctx.lineWidth = 4 / scale; ctx.strokeStyle = bg; ctx.stroke(path); }
+	if (shape.stroke) { ctx.lineWidth = 6.4 / scale; ctx.strokeStyle = bg; ctx.stroke(shape.stroke[0]); }
+	for (const path of shape.fill) { ctx.fillStyle = hollow ? bg : colour; ctx.fill(path); if (hollow) { ctx.lineWidth = 1.5 / scale; ctx.strokeStyle = colour; ctx.stroke(path); } }
+	if (shape.stroke) { ctx.lineWidth = hollow ? 1 / scale : shape.stroke[1]; ctx.strokeStyle = colour; ctx.stroke(shape.stroke[0]); }
+	ctx.restore();
+}
+
+// ---- The loop. The world runs 60 times a second. The smoothed radar is drawn as often as its cap allows. ----
+function drawSmooth() {
+	const scene = sceneOf('smooth', sim.t);
+	measureStep('smooth', scene);
+	sim.smooth = scene; sim.frames.smooth++; sim.lastSmooth = sim.t;
+}
+function tick(steps, painting) {
+	for (let i = 0; i < steps; i++) {
+		step(true);
+		if (sim.t - sim.lastSmooth >= 1 / +S.fps - 1e-6) { drawSmooth(); if (painting) paint(byId('smooth'), sim.smooth); }
+		if (sim.dirtyToday && painting) { paint(byId('today'), sim.today); sim.dirtyToday = false; }
+	}
+}
+function readout() {
+	for (const [kind, k] of [['today', 'T'], ['smooth', 'S']]) {
+		const n = summary(kind), show = (id, v, unit, digits = 1) => byId(id + k).textContent = v.toFixed(digits) + unit;
+		show('m', n.mean, ' px'); show('x', n.max, ' px'); show('s', n.step, ' px', 2); show('y', n.typical, ' px', 2); show('k', n.ticks, '', 2); show('h', n.shimmer, ' px', 3); show('l', n.flips, ''); show('r', n.turned, '°'); byId('e' + k).textContent = n.heading.toFixed(1) + '° / ' + n.headingMax.toFixed(0) + '°'; show('f', n.fps, '');
+	}
+	byId('smoothNote').textContent = `drawn up to ${S.fps} times a second, ${+S.res ? 'on ' + ['', 'whole', 'half', '', 'quarter', '', '', '', 'eighth'][+S.res] + ' pixels' : 'at exact places'}`;
+}
+let last = null, owed = 0;
+function frame(now) {
+	if (last !== null) { owed += Math.min(now - last, 250) / 1000 * +S.speed; const steps = Math.floor(owed / STEP); owed -= steps * STEP; tick(steps, true); readout(); }
+	last = now; requestAnimationFrame(frame);
+}
+
+// ---- Controls. ----
+const START = {};
+function build() {
+	const dials = byId('dials');
+	for (const [id, name, values, start] of DIALS) {
+		if (!name) { const h = document.createElement('h2'); h.textContent = id; dials.append(h); continue; }
+		const label = document.createElement('label'), title = document.createElement('span'), out = document.createElement('output');
+		title.textContent = name; let input;
+		if (Array.isArray(values)) { input = document.createElement('input'); input.type = 'range'; [input.min, input.max, input.step] = values; }
+		else { input = document.createElement('select'); for (const [value, text] of Object.entries(values)) input.append(new Option(text, value)); }
+		input.id = id; input.value = start; START[id] = start; S[id] = Array.isArray(values) ? +start : String(start);
+		const show = () => out.textContent = Array.isArray(values) ? input.value + ' ' + values[3] : '';
+		input.show = show;
+		input.addEventListener('input', () => { S[id] = Array.isArray(values) ? +input.value : input.value; show(); if (['scene', 'stagger', 'range', 'display', 'own'].includes(id)) reset(); else clearStats(); });
+		show(); label.append(title, input, out); dials.append(label);
+	}
+	const button = (name, act) => { const b = document.createElement('button'); b.textContent = name; b.addEventListener('click', act); byId('presets').append(b); };
+	for (const [key, [name]] of Object.entries(PRESETS)) button(name, () => preset(key));
+	button('Rough data on', () => { set(ROUGH); reset(); });
+	button('Rough data off', () => { set(IDEAL); reset(); });
+	button('Reset the numbers', clearStats);
+}
+function set(values) { for (const [id, value] of Object.entries(values)) { const input = byId(id); if (!input) continue; input.value = value; S[id] = input.type === 'range' ? +value : String(value); input.show(); } }
+function preset(key) { set(PRESETS[key][1]); reset(); }
+
+// ---- Batches. #batch=steps runs a list of settings without painting and leaves the numbers where a script can read them. ----
+function run(name, values, seconds = 120) {
+	set({ ...START, ...values }); reset(); tick(seconds * 60, false);
+	const round = n => Object.fromEntries(Object.entries(n).map(([k, v]) => [k, +v.toFixed(3)]));
+	return { name, today: round(summary('today')), smooth: round(summary('smooth')) };
+}
+const P = key => PRESETS[key][1];
+const LEARNT = { 'nothing learned': {}, 'speed and track': { learnVel: 'on' }, 'rate of turn': { learnTurn: 'on' }, 'the beat per Target': { learnClock: 'target' },
+	'all three': { learnVel: 'on', learnTurn: 'on', learnClock: 'target' }, 'the report says its time': { learnClock: 'known' }, 'all three and the time': { learnVel: 'on', learnTurn: 'on', learnClock: 'known' } };
+const SLOW = [['100 kt at 4 NM', { ...P('slow'), range: '4' }], ['100 kt at 8 NM', { ...P('slow'), range: '8' }], ['100 kt at 16 NM', { ...P('slow'), range: '16' }], ['own-ship turn at 4 NM', P('ownTurn')]];
+const BATCHES = {
+	// Steppiness by placement resolution, on both displays. Headings exact, so only the place steps.
+	steps: () => ['1', '1.5'].flatMap(display => SLOW.flatMap(([name, values]) => ['1', '2', '4', '8', '0'].map(res => run(`${display}|${name}|${res}`, { ...values, display, res, headingStep: '0' })))),
+	// The same at quarter pixels for each frame rate, and with the atlas' headings.
+	rates: () => SLOW.flatMap(([name, values]) => ['10', '20', '30', '60'].map(fps => run(`${name}|${fps}`, { ...values, res: '4', fps, headingStep: '0' }))),
+	headings: () => ['10', '5', '1', '0'].map(headingStep => run(`own-ship turn|${headingStep}`, { ...P('ownTurn'), res: '4', headingStep })),
+	labels: () => [['ideal', {}], ['rough', ROUGH]].flatMap(([data, rough]) => [...SLOW, ['the normal scene at 4 NM', { ...BASE, scene: 'normal', range: '4' }]].flatMap(([name, values]) => ['whole', 'hyst', 'fine'].map(labelPlace => run(`${data}|${name}|${labelPlace}`, { ...values, ...rough, res: '4', labelPlace, headingStep: '0' })))),
+	// The rows of "How the dials change the numbers" in motion.md.
+	dials: () => [run('interpolation, crossing', { ...P('crossing'), predict: 'none', correct: 'blend', blendMs: 1000 }), run('rough, jump', { ...P('rough'), correct: 'jump' }), run('rough, blend 300', { ...P('rough'), correct: 'blend' }),
+		...[8, 16, 3].map(stiffness => run('rough, damped ' + stiffness, { ...P('rough'), stiffness })), ...['10', '20', '30', '60'].map(fps => run('own turn, ' + fps + ' frames', { ...P('ownTurn'), fps })),
+		...['4', '0'].map(res => run('own turn, placement ' + res, { ...P('ownTurn'), res })), run('own turn, Touch Display 2', { ...P('ownTurn'), display: '1.5' })],
+	// The presets as they stand, for the tables of the documents.
+	presets: () => Object.keys(PRESETS).map(key => run(key, P(key))),
+	// What each learned quantity is worth: every scene with rough data, each quantity alone and together.
+	learn: () => ['crossing', 'thermal', 'thermalTurn', 'ownTurn', 'busy', 'roughNormal'].flatMap(key => Object.entries(LEARNT).map(([name, values]) => run(`${key}|${name}`, { ...P(key), ...ROUGH, ...values, res: '4' }))),
+	// The same with one roughness at a time, to see which the learning answers.
+	causes: () => Object.entries({ 'late by up to 300 ms': { jitterMs: 300 }, 'every place 400 ms old': { delayAdsbMs: 400, delayFlarmMs: 400 }, 'ADS-B age spread 500 ms': { latencyMs: 500 }, 'track 1 s old': { velLagMs: 1000 },
+		'noise 5 m': { noiseAdsbM: 5, noiseFlarmM: 5 }, 'turn from 10 s of places': { turnSrc: 'firmware' }, 'no turn from any source': { turnSrc: 'none' } })
+		.flatMap(([cause, rough]) => ['crossing', 'thermalTurn', 'roughNormal'].flatMap(key => Object.entries(LEARNT).map(([name, values]) => run(`${cause}|${key}|${name}`, { ...P(key), ...IDEAL, ...rough, ...values, res: '4' })))),
+	// Where learning hurts: the window, the share believed, the frame of the differences, a beat shared by a source.
+	hurts: () => [
+		...['2', '5', '10'].flatMap(learnWindow => ['off', 'on'].map(learnTurn => run(`noise 5 m, 100 kt straight|memory ${learnWindow} s|turn ${learnTurn}`, { ...P('noiseTurn'), learnWindow, learnTurn }))),
+		...[.5, .2].map(learnGain => run(`noise 5 m, 100 kt straight|memory 2 s|turn on, believed ${learnGain}`, { ...P('noiseTurn'), learnGain })),
+		...['2', '5', '10'].flatMap(learnWindow => ['off', 'on'].map(learnVel => run(`noise 5 m, 100 kt straight|memory ${learnWindow} s|speed and track ${learnVel}`, { ...P('noiseTurn'), learnTurn: 'off', learnVel, learnWindow }))),
+		...['2', '5', '10'].flatMap(learnWindow => ['off', 'on'].map(learnTurn => run(`noise 5 m, thermal circle, FLARM gives the turn|memory ${learnWindow} s|turn ${learnTurn}`, { ...P('noiseTurn'), scene: 'thermal', own: 'straight', learnWindow, learnTurn }))),
+		...['world', 'relative'].flatMap(learnFrame => ['off', 'on'].map(learnVel => run(`own ship S turns, not predicted|${learnFrame}|speed and track ${learnVel}`, { ...P('ownMixed'), res: '4', learnFrame, learnVel }))),
+		...['world', 'relative'].flatMap(learnFrame => ['off', 'on'].map(learnVel => run(`own ship noise 10 m, predicted|${learnFrame}|speed and track ${learnVel}`, { ...P('ownMixed'), range: '2', res: '4', own: 'straight', ownPredict: 'yes', ownNoiseM: 10, learnFrame, learnVel }))),
+		...['off', 'target', 'source'].flatMap(learnClock => ['spread', 'together'].map(stagger => run(`late by up to 300 ms|beat ${learnClock}|Targets ${stagger}`, { ...P('lateBeat'), res: '4', learnClock, stagger }))),
+		...['off', 'target', 'source'].flatMap(learnClock => ['spread', 'together'].map(stagger => run(`late by up to 300 ms, three at 100 kt|beat ${learnClock}|Targets ${stagger}`, { ...P('lateBeat'), scene: 'slow', own: 'still', res: '4', learnClock, stagger }))),
+		...Object.entries(LEARNT).map(([name, values]) => run(`every place 400 ms old|${name}`, { ...P('hiddenAge'), ...UNLEARNED, ...values, res: '4' })),
+	],
+};
+
+build();
+const asked = Object.fromEntries(new URLSearchParams(location.hash.slice(1)));
+if (asked.preset) set(PRESETS[asked.preset][1]);
+const { preset: _, t: until, batch, ...others } = asked;
+set(others);
+if (batch) byId('dump').textContent = JSON.stringify(BATCHES[batch]());
+else {
+	reset();
+	if (until) {
+		// A still: run the asked seconds at once, paint both radars, and leave the numbers where a script can read them.
+		tick(Math.round(+until * 60), false);
+		paint(byId('today'), sim.today); paint(byId('smooth'), sim.smooth); readout();
+		byId('dump').textContent = JSON.stringify({ t: +sim.t.toFixed(2), settings: S, today: summary('today'), smooth: summary('smooth') });
+	} else requestAnimationFrame(frame);
+}
+</script>
+</body>
+</html>

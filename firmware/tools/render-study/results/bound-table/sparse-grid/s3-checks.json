@@ -1,0 +1,36 @@
+{
+  "240": {
+    "native_framebuffers": 180,
+    "native_dirty_full_checked": 60,
+    "native_dirty_full_match": 60,
+    "dense_vs_native_checked": 180,
+    "dense_vs_native_match": 180,
+    "dense_framebuffers": 180,
+    "dense_dirty_full_checked": 60,
+    "dense_dirty_full_match": 60,
+    "sparse_vs_native_checked": 180,
+    "sparse_vs_native_match": 180,
+    "sparse_framebuffers": 180,
+    "sparse_dirty_full_checked": 60,
+    "sparse_dirty_full_match": 60
+  },
+  "80": {
+    "native_framebuffers": 180,
+    "native_dirty_full_checked": 60,
+    "native_dirty_full_match": 60,
+    "dense_vs_native_checked": 180,
+    "dense_vs_native_match": 180,
+    "dense_framebuffers": 180,
+    "dense_dirty_full_checked": 60,
+    "dense_dirty_full_match": 60,
+    "sparse_vs_native_checked": 180,
+    "sparse_vs_native_match": 180,
+    "sparse_framebuffers": 180,
+    "sparse_dirty_full_checked": 60,
+    "sparse_dirty_full_match": 60
+  },
+  "both": {
+    "clock_pair_count": 540,
+    "clock_pair_matches": 540
+  }
+}

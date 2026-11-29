@@ -1,0 +1,4 @@
+changed history OFF: published samples 0, target setter changes 0, draw_track 0, predicted dot calculations 0, same pixels 1
+re-enable: published samples 60, draw_track 1, predicted dot calculations 2, changed pixels 1
+direct widget re-enable: draw_track 1, dot calculations 2, changed pixels 1
+Reenabled equivalent to fresh ON: 384000/384000 pixels
