@@ -4,7 +4,7 @@ function(fetch_daidalus)
     include(FetchContent)
     FetchContent_Declare(daidalus
         GIT_REPOSITORY https://github.com/mp911de/daidalus.git
-        GIT_TAG c957b881b6dc842c2e4542bb8c301cde9f9f962c)
+        GIT_TAG 7e6ce1be454264d199c162fe8c3029cbde1ea1b9)
     FetchContent_MakeAvailable(daidalus)
     set(daidalus_include "${daidalus_SOURCE_DIR}/C++/include" PARENT_SCOPE)
     include("${CMAKE_CURRENT_FUNCTION_LIST_DIR}/cmake/sources.cmake")

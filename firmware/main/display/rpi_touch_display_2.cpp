@@ -31,6 +31,9 @@
 #include "freertos/task.h"
 #include "i2c_bus.h"
 #include "sdkconfig.h"
+#if CONFIG_AIRGREP_DISPLAY_DEBUG
+#include "display/render_monitor.hpp"
+#endif
 
 namespace {
 constexpr char TAG[] = "touch-display-2";
@@ -362,6 +365,9 @@ static void run_display(void*) {
 						? ESP_OK
 						: ESP_ERR_INVALID_SIZE);
 	lv_display_set_flush_cb(lvgl_display, flush);
+#if CONFIG_AIRGREP_DISPLAY_DEBUG
+	ESP_ERROR_CHECK(display::monitor_rendering(lvgl_display));
+#endif
 	auto* input = lv_indev_create();
 	ESP_ERROR_CHECK(input ? ESP_OK : ESP_ERR_NO_MEM);
 	lv_indev_set_type(input, LV_INDEV_TYPE_POINTER);
@@ -436,6 +442,9 @@ static void run_display(void*) {
 			lv_tick_elaps(*installing_since) >= kInstallScreenMs) {
 			blank_backlight();
 			ESP_ERROR_CHECK_WITHOUT_ABORT(show_black());
+#if CONFIG_AIRGREP_DISPLAY_DEBUG
+			display::stop_monitoring();
+#endif
 			xSemaphoreGive(dark);
 			vTaskSuspend(nullptr);
 		}
@@ -497,5 +506,9 @@ esp_err_t display::register_panel_commands() {
 	command.hint = "[<duty>]";
 	command.func = brightness_command;
 	ESP_RETURN_ON_ERROR(console_register(&command), TAG, "brightness");
+#if CONFIG_AIRGREP_DISPLAY_DEBUG
+	ESP_RETURN_ON_ERROR(display::register_render_monitor_command(), TAG,
+						"display");
+#endif
 	return ESP_OK;
 }

@@ -67,6 +67,7 @@ set(display_settings ../components/display/include ../components/daidalus ../com
 host_test(main test_usb_commands.cpp SOURCES usb/usb_commands.cpp usb/usb_protocol.cpp INCLUDES ${display_settings})
 host_test(main test_settings_store.cpp INCLUDES ${display_settings})
 host_test(main test_device_clock.cpp SOURCES display/device_clock.cpp INCLUDES ${display_settings})
+host_test(main test_render_stats.cpp SOURCES display/render_stats.cpp)
 
 
 # The test build runs at boot every tag of its TEST_CASEs, and no other.
