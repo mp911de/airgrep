@@ -25,11 +25,6 @@
 #include "benchmark.hpp"
 #include "conflicts/conflicts.hpp"
 #endif
-#ifdef HWTEST_RENDER
-#include "display/display.hpp"
-#include "esp_app_desc.h"
-#include "render_benchmark.hpp"
-#endif
 
 namespace hwtest {
 void Output::print(const char* format, ...) {
@@ -244,106 +239,6 @@ void cycle(Output& output) {
 }
 #endif
 
-#ifdef HWTEST_RENDER
-void render_memory(Output& output, const char* phase) {
-	multi_heap_info_t internal{};
-	heap_caps_get_info(&internal, MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT);
-	output.print(
-		"%s: internal free %u B, largest block %u B, low %u B, "
-		"PSRAM free %u B, hwtest stack low %u B\n",
-		phase, (unsigned)internal.total_free_bytes,
-		(unsigned)internal.largest_free_block,
-		(unsigned)internal.minimum_free_bytes,
-		(unsigned)heap_caps_get_free_size(MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT),
-		(unsigned)uxTaskGetStackHighWaterMark(nullptr));
-	if (lv_is_initialized()) {
-		lv_mem_monitor_t heap{};
-		lv_mem_monitor(&heap);
-		output.print(
-			"LVGL heap free %u B, largest block %u B, peak used %u B\n",
-			(unsigned)heap.free_size, (unsigned)heap.free_biggest_size,
-			(unsigned)heap.max_used);
-	}
-}
-
-lv_display_t* render_panel(Output& output) {
-	char sha256[65]{};
-	const auto& digest = esp_app_get_description()->app_elf_sha256;
-	for (size_t i = 0; i < sizeof digest; ++i) {
-		(void)std::snprintf(sha256 + i * 2, 3, "%02x", digest[i]);
-	}
-	output.print(
-#if CONFIG_IDF_TARGET_ESP32P4
-		"Render image ELF %s PSRAM %u MHz L2 cache line %u B, L2 %u KiB\n",
-		sha256, CONFIG_SPIRAM_SPEED, CONFIG_CACHE_L2_CACHE_LINE_SIZE,
-		CONFIG_CACHE_L2_CACHE_SIZE / 1024U);
-#else
-		"Render image ELF %s PSRAM %u MHz cache line %u B, "
-		"D-cache %u KiB\n",
-		sha256, CONFIG_SPIRAM_SPEED, CONFIG_ESP32S3_DATA_CACHE_LINE_SIZE,
-		CONFIG_ESP32S3_DATA_CACHE_SIZE / 1024U);
-#endif
-	render_memory(output, "Before render setup");
-	static lv_display_t* panel = nullptr;
-	if (panel) {
-		return panel;
-	}
-	constexpr size_t bytes =
-		display::WIDTH * display::HEIGHT * sizeof(uint16_t);
-	void* pixels = heap_caps_aligned_alloc(LV_DRAW_BUF_ALIGN, bytes,
-										   MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT);
-	if (!pixels) {
-		return nullptr;
-	}
-	lv_init();
-	lv_tick_set_cb(
-		[] { return static_cast<uint32_t>(esp_timer_get_time() / 1000); });
-	panel = lv_display_create(display::WIDTH, display::HEIGHT);
-	if (!panel) {
-		heap_caps_free(pixels);
-		return nullptr;
-	}
-	lv_display_set_color_format(panel, LV_COLOR_FORMAT_RGB565);
-	lv_display_set_buffers(panel, pixels, nullptr, bytes,
-						   LV_DISPLAY_RENDER_MODE_DIRECT);
-	lv_display_set_flush_cb(
-		panel, [](lv_display_t* display, const lv_area_t*, uint8_t*) {
-			lv_display_flush_ready(display);
-		});
-	render_memory(output, "Before UI creation");
-	display::create(panel, {});
-	render_memory(output, "After UI creation");
-	return panel;
-}
-
-void render_periodic(Output& output) {
-	if (lv_display_t* panel = render_panel(output)) {
-		render::periodic(output, panel, [] { vTaskDelay(1); });
-		render_memory(output, "After periodic run");
-	} else {
-		output.report("render_periodic", false, "panel allocation failed");
-	}
-}
-
-void render_single(Output& output) {
-	if (lv_display_t* panel = render_panel(output)) {
-		render::single(output, panel);
-		render_memory(output, "After single render");
-	} else {
-		output.report("render_single", false, "panel allocation failed");
-	}
-}
-#ifdef CONFIG_AIRGREP_PROFILER
-void render_profile(Output& output) {
-	if (lv_display_t* panel = render_panel(output)) {
-		render::profile(output, panel, [] { vTaskDelay(1); });
-	} else {
-		output.report("render_profile", false, "panel allocation failed");
-	}
-}
-#endif
-#endif
-
 constexpr Entry kEntries[] = {
 #if CONFIG_AIRGREP_BOARD_PLUS
 	{"charger_identity", "The charger names itself", false, charger_identity},
@@ -368,17 +263,6 @@ constexpr Entry kEntries[] = {
 	 stages},
 	{"cycle", "Five detection and guidance cycles with 200 aircraft", true,
 	 cycle},
-#endif
-#ifdef HWTEST_RENDER
-	{"render_periodic", "Time periodic LVGL rendering, then stop", true,
-	 render_periodic},
-	{"render_single",
-	 "Render one full traffic frame with the LVGL timer stopped", true,
-	 render_single},
-#ifdef CONFIG_AIRGREP_PROFILER
-	{"render_profile", "Profile LVGL drawing costs for three full frames", true,
-	 render_profile},
-#endif
 #endif
 };
 
