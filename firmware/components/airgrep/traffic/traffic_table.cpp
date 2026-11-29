@@ -8,6 +8,20 @@
 namespace traffic {
 namespace {
 constexpr int64_t kFreshPositionMaxAgeUs = 1000000;
+
+int8_t vertical_trend_samples(const Target& report, int previous) {
+	const int rate = report.baro_rate_valid   ? report.baro_rate_fpm
+					 : report.gnss_rate_valid ? report.gnss_rate_fpm
+											  : 0;
+	if (rate >= 100) {
+		return static_cast<int8_t>(std::clamp(previous + 1, 1, 3));
+	}
+	if (rate <= -100) {
+		return static_cast<int8_t>(std::clamp(previous - 1, -3, -1));
+	}
+	return 0;
+}
+
 struct RankedTarget {
 	size_t slot{};
 	std::optional<float> distance_nm;
@@ -51,8 +65,12 @@ void Table::upsert(const Target& target, int64_t now_us) {
 	}
 	Target received = target;
 	received.last_seen_us = now_us ? now_us : 1;
-	received.muted = present_(slot) && slots_[slot].address == target.address &&
-					 slots_[slot].source == target.source && slots_[slot].muted;
+	const bool same_target = present_(slot) &&
+							 slots_[slot].address == target.address &&
+							 slots_[slot].source == target.source;
+	received.muted = same_target && slots_[slot].muted;
+	received.vertical_trend_samples = vertical_trend_samples(
+		received, same_target ? slots_[slot].vertical_trend_samples : 0);
 	replace_slot(slot, received);
 }
 
@@ -118,20 +136,14 @@ void Table::sample(int64_t now_us) {
 		const Target& target = slots_[i];
 		Position& now = past_(i, 0);
 		now = {};
-		if (!present_(i) || !target.position_valid) {
+		if (!present_(i)) {
 			continue;
 		}
+		now.valid_fields = target.valid_fields();
 		now.latitude = target.latitude;
 		now.longitude = target.longitude;
-		if (target.baro_alt_valid) {
-			now.altitude_ft = target.baro_alt_ft;
-			now.altitude_datum = AltitudeDatum::barometric;
-		} else if (target.gnss_alt_valid) {
-			now.altitude_ft = target.gnss_alt_ft;
-			now.altitude_datum = AltitudeDatum::gnss;
-		} else {
-			now.altitude_datum = AltitudeDatum::unavailable;
-		}
+		now.altitude_ft =
+			target.baro_alt_valid ? target.baro_alt_ft : target.gnss_alt_ft;
 		now.speed_kt = target.speed_kt;
 		now.sample = now_us - target.last_seen_us <= kFreshPositionMaxAgeUs
 						 ? Sample::fresh

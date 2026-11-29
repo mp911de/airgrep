@@ -51,7 +51,7 @@ enum class GnssAntenna : uint8_t {
 struct GnssPosition {
 	Fix fix = Fix::none;
 	float latitude = 0, longitude = 0;  // degrees, north and east positive
-	int32_t altitude_ft = 0;  // above mean sea level
+	int32_t altitude_ft = 0;            // above mean sea level
 	std::optional<int32_t> geoid_separation_ft;
 	float speed_kt = 0, track_deg = 0;
 

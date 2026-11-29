@@ -269,6 +269,49 @@ CASE(table, "Updating a source and address replaces its report") {
 	TEST_ASSERT_TRUE(found[0].source != found[1].source);
 }
 
+CASE(vertical_trend,
+	 "Three consecutive vertical rates establish the displayed trend") {
+	using traffic::VerticalTrend;
+	traffic::Target slot, report;
+	traffic::Position past[traffic::kHistorySeconds];
+	traffic::Table table(&slot, 1, past);
+	int64_t now = 0;
+	report.baro_rate_valid = true;
+	auto expect = [&](int16_t rate, VerticalTrend trend) {
+		report.baro_rate_fpm = rate;
+		table.upsert(report, ++now);
+		TEST_ASSERT_EQUAL_INT(int(trend), int(slot.vertical_trend()));
+	};
+	expect(100, VerticalTrend::level);
+	table.sample(now);
+	TEST_ASSERT_EQUAL_INT(int(VerticalTrend::level),
+						  int(slot.vertical_trend()));
+	expect(100, VerticalTrend::level);
+	expect(100, VerticalTrend::climbing);
+	expect(-100, VerticalTrend::level);
+	expect(-128, VerticalTrend::level);
+	expect(-192, VerticalTrend::descending);
+	expect(-99, VerticalTrend::level);
+	expect(128, VerticalTrend::level);
+	expect(192, VerticalTrend::level);
+	report.baro_rate_valid = false;
+	expect(256, VerticalTrend::level);
+	report.baro_rate_valid = true;
+	expect(320, VerticalTrend::level);
+	expect(384, VerticalTrend::level);
+	report.address++;
+	expect(448, VerticalTrend::level);
+	report.source = traffic::Source::flarm;
+	report.baro_rate_valid = false;
+	report.gnss_rate_valid = true;
+	report.gnss_rate_fpm = -192;
+	expect(448, VerticalTrend::level);
+	expect(448, VerticalTrend::level);
+	expect(448, VerticalTrend::descending);
+	report.gnss_rate_valid = false;
+	expect(448, VerticalTrend::level);
+}
+
 CASE(full_table, "A full table replaces the least recently heard aircraft") {
 	traffic::Target slots[2], report, found;
 	traffic::Position past[2 * traffic::kHistorySeconds];
@@ -404,7 +447,9 @@ CASE(history,
 	traffic::Table table(slots, 2, past);
 	traffic::Tracked listed[2];
 	for (int second = 1; second <= 3; second++) {
-		table.upsert(north_of(0xAAAAAA, float(second)), second * kSecond);
+		auto report = north_of(0xAAAAAA, float(second));
+		report.speed_valid = second != 2;
+		table.upsert(report, second * kSecond);
 		table.sample(second * kSecond);
 	}
 	table.sample(4 * kSecond);
@@ -421,6 +466,8 @@ CASE(history,
 	TEST_ASSERT_EQUAL_FLOAT(north_of(0xAAAAAA, 1).latitude, was[4].latitude);
 	TEST_ASSERT_EQUAL_INT32(3000, was[0].altitude_ft);
 	TEST_ASSERT_EQUAL_INT16(90, was[0].speed_kt);
+	TEST_ASSERT_FALSE(was[3].valid_fields & traffic::kFlagSpeed);
+	TEST_ASSERT_TRUE(was[0].valid_fields & traffic::kFlagSpeed);
 }
 
 CASE(history_wrap, "Fresh reports fall out after a complete history window") {
@@ -440,19 +487,22 @@ CASE(history_wrap, "Fresh reports fall out after a complete history window") {
 }
 
 CASE(history_without_position,
-	 "A report without coordinates leaves its history empty") {
+	 "History retains validity even without a position") {
 	traffic::Target slot;
 	traffic::Position past[traffic::kHistorySeconds];
 	traffic::Table table(&slot, 1, past);
 	traffic::Tracked listed[1];
 	traffic::Target silent = north_of(0xBBBBBB, 0);
 	silent.position_valid = false;
+	silent.direction_valid = silent.speed_valid = silent.gnss_alt_valid = true;
+	silent.baro_rate_valid = silent.gnss_rate_valid = true;
 	table.upsert(silent, 40 * kSecond);
 	table.sample(40 * kSecond);
 	TEST_ASSERT_EQUAL_UINT(1, table.nearest(nullptr, listed, 1));
 	TEST_ASSERT_EQUAL_HEX32(0xBBBBBB, listed[0].target.address);
-	TEST_ASSERT_EQUAL(int(traffic::Sample::none),
+	TEST_ASSERT_EQUAL(int(traffic::Sample::fresh),
 					  int(listed[0].past[0].sample));
+	TEST_ASSERT_EQUAL_HEX8(0xf6, listed[0].past[0].valid_fields);
 }
 
 CASE(history_owner,
@@ -573,6 +623,7 @@ static traffic::Tracked turning(float turn_dps) {
 		position.latitude = position_now.latitude;
 		position.longitude = position_now.longitude;
 		position.sample = traffic::Sample::fresh;
+		position.valid_fields = traffic::kFlagPosition;
 		position.speed_kt = groundspeed_kt;
 		course_deg += turn_dps;
 		position_now =
@@ -644,8 +695,9 @@ static traffic::Tracked climbing() {
 				.latitude;
 		position.longitude = 8;
 		position.sample = traffic::Sample::fresh;
+		position.valid_fields = traffic::kFlagPosition;
 		position.altitude_ft = 3000 - age * climb_fpm / 60;
-		position.altitude_datum = traffic::AltitudeDatum::barometric;
+		position.valid_fields |= traffic::kFlagBaroAlt;
 	}
 	return tracked;
 }

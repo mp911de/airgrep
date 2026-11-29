@@ -20,16 +20,6 @@ constexpr size_t kStatsFields = 11;
 constexpr size_t kMaxFields =
 	std::max({kAircraftFields, kFlarmFields, kStatsFields});
 
-// ADSBee BitFlag positions.
-constexpr uint32_t kFlagAirborne = 1u << 0;
-constexpr uint32_t kFlagBaroAlt = 1u << 1;
-constexpr uint32_t kFlagGnssAlt = 1u << 2;
-constexpr uint32_t kFlagPosition = 1u << 3;
-constexpr uint32_t kFlagDirection = 1u << 4;
-constexpr uint32_t kFlagSpeed = 1u << 5;
-constexpr uint32_t kFlagBaroRate = 1u << 6;
-constexpr uint32_t kFlagGnssRate = 1u << 7;
-
 // Address qualifiers the ADSBee folds into bits 24 to 27 of the ICAO field.
 // ICAO addressed targets carry none, whatever message type delivered them.
 constexpr unsigned kQualifierAdsbOther = 5, kQualifierAdsr = 6;
@@ -245,7 +235,8 @@ int distinct_fresh_position_ages(const Tracked& tracked, int window_s,
 		const bool same =
 			count > 0 && at.is_at(tracked.past[moved[count - 1]].latitude,
 								  tracked.past[moved[count - 1]].longitude);
-		if (at.sample == Sample::fresh && !same) {
+		if (at.sample == Sample::fresh && (at.valid_fields & kFlagPosition) &&
+			!same) {
 			moved[count++] = age;
 		}
 	}
@@ -318,13 +309,12 @@ Motion motion(const Tracked& tracked) {
 	if (!target.baro_alt_valid && !target.gnss_alt_valid) {
 		return out;
 	}
-	const auto datum =
-		target.baro_alt_valid ? AltitudeDatum::barometric : AltitudeDatum::gnss;
+	const auto datum = target.baro_alt_valid ? kFlagBaroAlt : kFlagGnssAlt;
 	int newest = -1, oldest = -1;
 	for (int age = 0; age < kMotionWindowS; age++) {
 		const Position& position = tracked.past[age];
 		if (position.sample == Sample::fresh &&
-			position.altitude_datum == datum) {
+			position.altitude_source() == datum) {
 			newest = newest < 0 ? age : newest;
 			oldest = age;
 		}

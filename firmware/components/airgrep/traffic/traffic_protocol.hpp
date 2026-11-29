@@ -80,12 +80,23 @@ enum FlarmAircraftType : uint8_t {
 	kFlarmAirship = 12
 };
 
+// ADSBee BitFlag positions.
+inline constexpr uint8_t kFlagAirborne = 1u << 0;
+inline constexpr uint8_t kFlagBaroAlt = 1u << 1;
+inline constexpr uint8_t kFlagGnssAlt = 1u << 2;
+inline constexpr uint8_t kFlagPosition = 1u << 3;
+inline constexpr uint8_t kFlagDirection = 1u << 4;
+inline constexpr uint8_t kFlagSpeed = 1u << 5;
+inline constexpr uint8_t kFlagBaroRate = 1u << 6;
+inline constexpr uint8_t kFlagGnssRate = 1u << 7;
+
 struct Target {
 	uint32_t address = 0;  // 24 bit, qualifier stripped
 	Source source = Source::adsb;
 	// The pilot silenced it. Only the table sets it, and it lasts while the
 	// table holds the Target.
 	bool muted = false;
+	int8_t vertical_trend_samples = 0;
 	int64_t last_seen_us = 0;
 
 	char callsign[kCallsignSize]{};  // trimmed, empty when unknown
@@ -128,14 +139,20 @@ struct Target {
 	// category of any other.
 	TargetKind kind() const;
 
+	constexpr uint8_t valid_fields() const {
+		return (position_valid ? kFlagPosition : 0) |
+			   (direction_valid ? kFlagDirection : 0) |
+			   (speed_valid ? kFlagSpeed : 0) |
+			   (baro_alt_valid ? kFlagBaroAlt : 0) |
+			   (gnss_alt_valid ? kFlagGnssAlt : 0) |
+			   (baro_rate_valid ? kFlagBaroRate : 0) |
+			   (gnss_rate_valid ? kFlagGnssRate : 0);
+	}
+
 	constexpr VerticalTrend vertical_trend() const {
-		constexpr int16_t kTrendFpm = 100;
-		const int16_t rate_fpm = baro_rate_valid   ? baro_rate_fpm
-								 : gnss_rate_valid ? gnss_rate_fpm
-												   : int16_t{0};
-		return rate_fpm >= kTrendFpm    ? VerticalTrend::climbing
-			   : rate_fpm <= -kTrendFpm ? VerticalTrend::descending
-										: VerticalTrend::level;
+		return vertical_trend_samples == 3    ? VerticalTrend::climbing
+			   : vertical_trend_samples == -3 ? VerticalTrend::descending
+											  : VerticalTrend::level;
 	}
 };
 
@@ -143,19 +160,17 @@ inline constexpr size_t kMaxTargets = 512;
 inline constexpr int kHistorySeconds = 60;
 
 enum class Sample : uint8_t { none, held, fresh };
-enum class AltitudeDatum : uint8_t {
-	unknown = 0,
-	barometric = 1,
-	gnss = 2,
-	unavailable = 3
-};
-
 struct Position {
 	float latitude = 0, longitude = 0;
 	int32_t altitude_ft = 0;
 	int16_t speed_kt = 0;
 	Sample sample = Sample::none;
-	AltitudeDatum altitude_datum = AltitudeDatum::unknown;
+	uint8_t valid_fields = 0;
+
+	constexpr uint8_t altitude_source() const {
+		return valid_fields & kFlagBaroAlt ? kFlagBaroAlt
+										   : valid_fields & kFlagGnssAlt;
+	}
 
 	// The ADSBee repeats the coordinates of a Target unchanged until the
 	// Target reports new ones, so exact equality is meant.

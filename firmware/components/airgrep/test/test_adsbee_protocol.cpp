@@ -121,9 +121,9 @@ CASE(gnss_empty,
 	TEST_ASSERT_FALSE(g.bbr);
 	const char* without_mode_and_separation =
 		"#GNSS:0,0,0,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,2695";
-	TEST_ASSERT_FALSE(adsbee::decode_gnss(
-		without_mode_and_separation, std::strlen(without_mode_and_separation),
-		g));
+	TEST_ASSERT_FALSE(
+		adsbee::decode_gnss(without_mode_and_separation,
+							std::strlen(without_mode_and_separation), g));
 	TEST_ASSERT_FALSE(adsbee::decode_gnss("#GNSS:0,0,2695", 14, g));
 	TEST_ASSERT_FALSE(adsbee::decode_gnss("#M10:1:WARN:00:01/01:5,72B", 26, g));
 }
@@ -155,9 +155,9 @@ CASE(gnss_mode,
 	adsbee::Gnss g;
 	auto decode = [&](const char* fix, const char* mode, const char* geoid) {
 		const std::string position =
-			*fix == '1' ? std::string("50.500000,-8.250000,1234,") + geoid +
-							  ",87,271.5"
-						: std::string(5, ',');
+			*fix == '1'
+				? std::string("50.500000,-8.250000,1234,") + geoid + ",87,271.5"
+				: std::string(5, ',');
 		const std::string frame = std::string("#GNSS:") + fix + ",1," + mode +
 								  ",6," + position + std::string(27, ',') +
 								  "ABCD";

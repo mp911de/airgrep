@@ -77,7 +77,7 @@ inline bool can_lose_well_clear_to_target_at_rest(
 			? own_groundspeed_kt * kLookAheadS / 3600
 			: 0;
 	return distance_nm <= own_distance_nm + kWellClearNm &&
-		   std::abs(relative_altitude_ft.value_or(0)) <= kWellClearFt;
+		   std::abs(int64_t{relative_altitude_ft.value_or(0)}) <= kWellClearFt;
 }
 inline constexpr size_t kMaxAlertTargets = 100, kMaxBandTargets = 25;
 inline constexpr float kSpeedBandSpanKt = 50, kAltitudeBandSpanFt = 2000;
