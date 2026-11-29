@@ -17,7 +17,6 @@ lv_obj_t * chevron_create(lv_obj_t * parent)
         lv_image_set_src(lv_image_0, icon_chevron_right);
         lv_subject_add_observer_obj(color_grid, chevron_lv_image_0_style_image_recolor_binding_cb, lv_image_0, NULL);
         lv_obj_set_style_image_recolor_opa(lv_image_0, (255 * 100 / 100), 0);
-        lv_obj_set_style_translate_y(lv_image_0, 2, 0);
 
         the_root = lv_image_0;
     }

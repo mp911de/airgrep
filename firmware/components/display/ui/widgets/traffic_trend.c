@@ -1,5 +1,5 @@
 #include "traffic_trend.h"
-#include "radar/radar_outline.h"
+#include "radar/radar_sizes.h"
 #include <math.h>
 #ifdef LV_LVGL_H_INCLUDE_SIMPLE
     #include "lvgl_private.h"
@@ -85,6 +85,6 @@ void traffic_draw_trend(lv_layer_t * layer, lv_point_t center, int32_t trend, lv
     image.src = *mask;
     image.recolor = color;
     image.recolor_opa = LV_OPA_COVER;
-    lv_area_t area = {center.x - size / 2, center.y - size / 2, center.x + size / 2 - 1, center.y + size / 2 - 1};
+    lv_area_t area = {center.x - size / 2, center.y - size / 2, center.x - size / 2 + size - 1, center.y - size / 2 + size - 1};
     lv_draw_image(layer, &image, &area);
 }

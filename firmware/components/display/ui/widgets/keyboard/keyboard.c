@@ -1,25 +1,30 @@
 #include "keyboard_private_gen.h"
 #include "airgrep_ui.h"
 
-#define WIDTH 800
-#define TOP 24
-#define KEY_HEIGHT 72
-#define GAP 8
+#define TOP P24
+#define KEY_HEIGHT P72
+#define GAP P8
 #define ROWS 4
 
-#define HEX_SIDE 16
-#define HEX_KEY_WIDTH 120
-#define HEX_BLOCK_GAP 16
-#define HEX_BLOCK_WIDTH (3 * HEX_KEY_WIDTH + 2 * GAP)
-#define HEX_LETTERS_X (HEX_SIDE + HEX_BLOCK_WIDTH + HEX_BLOCK_GAP)
-#define HINT_INSET 8
+/* A keypad is two blocks of three keys in the middle of the keyboard. This much lies between the blocks, and
+ * at least as much at each side. */
+#define PAD_ROOM P16
+#define PAD_COLUMNS 3
+#define HINT_INSET P8
+/* The hint is set as the license text is, in lines 1.4 times their size, below 4 points of padding. */
+#define HINT_TOP (P4 + TEXT_LINE_TOP)
 
-#define KEY_WIDTH 70
-#define SAVE_WIDTH 148
+/* Ten keys and their gaps fill a row of letters between two sides of this much. */
+#define ROW_SIDE P14
+#define ROW_KEYS 10
 
 #define COLOR_ON_TINT lv_color_hex(0xffffff)
 
+typedef struct {
+    int32_t key_width, block_width, digits_x, letters_x;
+} pad_t;
 
+static pad_t pad_of(lv_obj_t * keyboard);
 static void build_pad(lv_obj_t * keyboard, bool letters);
 static void show_hint(lv_obj_t * keyboard);
 static void build_rows(lv_obj_t * keyboard, const char * const * rows);
@@ -87,20 +92,34 @@ void keyboard_set_save_active(lv_obj_t * keyboard, bool active)
     }
 }
 
+static pad_t pad_of(lv_obj_t * keyboard)
+{
+    lv_obj_update_layout(keyboard);
+    int32_t width = lv_obj_get_width(keyboard);
+    pad_t pad;
+    pad.key_width = (width - 3 * PAD_ROOM - 2 * (PAD_COLUMNS - 1) * GAP) / (2 * PAD_COLUMNS);
+    pad.block_width = PAD_COLUMNS * pad.key_width + (PAD_COLUMNS - 1) * GAP;
+    pad.digits_x = width / 2 - (2 * pad.block_width + PAD_ROOM) / 2;
+    pad.letters_x = pad.digits_x + pad.block_width + PAD_ROOM;
+    return pad;
+}
+
 static void build_pad(lv_obj_t * keyboard, bool letters)
 {
+    pad_t pad = pad_of(keyboard);
+    int32_t pitch = pad.key_width + GAP;
     const char * digits = "123456789";
     for(int32_t i = 0; digits[i]; i++) {
-        create_character(keyboard, HEX_SIDE + i % 3 * (HEX_KEY_WIDTH + GAP), i / 3, HEX_KEY_WIDTH, digits[i]);
+        create_character(keyboard, pad.digits_x + i % PAD_COLUMNS * pitch, i / PAD_COLUMNS, pad.key_width, digits[i]);
     }
-    create_character(keyboard, HEX_SIDE + HEX_KEY_WIDTH + GAP, 3, HEX_KEY_WIDTH, '0');
-    create_delete(keyboard, HEX_SIDE + 2 * (HEX_KEY_WIDTH + GAP), 3, HEX_KEY_WIDTH);
+    create_character(keyboard, pad.digits_x + pitch, 3, pad.key_width, '0');
+    create_delete(keyboard, pad.digits_x + 2 * pitch, 3, pad.key_width);
 
     const char * hex = letters ? "ABCDEF" : "";
     for(int32_t i = 0; hex[i]; i++) {
-        create_character(keyboard, HEX_LETTERS_X + i % 3 * (HEX_KEY_WIDTH + GAP), i / 3, HEX_KEY_WIDTH, hex[i]);
+        create_character(keyboard, pad.letters_x + i % PAD_COLUMNS * pitch, i / PAD_COLUMNS, pad.key_width, hex[i]);
     }
-    create_save(keyboard, HEX_LETTERS_X, 3, HEX_BLOCK_WIDTH);
+    create_save(keyboard, pad.letters_x, 3, pad.block_width);
 }
 
 static void show_hint(lv_obj_t * keyboard)
@@ -114,31 +133,38 @@ static void show_hint(lv_obj_t * keyboard)
         return;
     }
 
+    pad_t pad = pad_of(keyboard);
     lv_obj_t * line = lv_label_create(keyboard);
-    lv_obj_set_pos(line, HEX_LETTERS_X + HINT_INSET, TOP + HINT_INSET);
-    lv_obj_set_width(line, HEX_BLOCK_WIDTH - 2 * HINT_INSET);
+    lv_obj_set_pos(line, pad.letters_x + HINT_INSET, TOP + HINT_TOP);
+    lv_obj_set_width(line, pad.block_width - 2 * HINT_INSET);
     lv_label_set_translation_tag(line, widget->hint);
     lv_obj_set_style_text_font(line, font_text, 0);
+    lv_obj_set_style_text_line_space(line, TEXT_LINE_SPACE, 0);
     lv_obj_bind_style_prop(line, LV_STYLE_TEXT_COLOR, 0, color_label_2);
     widget->hint_line = line;
 }
 
 static void build_rows(lv_obj_t * keyboard, const char * const * rows)
 {
+    lv_obj_update_layout(keyboard);
+    int32_t keyboard_width = lv_obj_get_width(keyboard);
+    int32_t key_width = (keyboard_width - 2 * ROW_SIDE - (ROW_KEYS - 1) * GAP) / ROW_KEYS;
+    int32_t save_width = 2 * key_width + GAP;
     for(int32_t row = 0; row < ROWS; row++) {
         int32_t count = (int32_t)lv_strlen(rows[row]);
-        int32_t width = count * (KEY_WIDTH + GAP) - GAP;
+        int32_t width = count * (key_width + GAP) - GAP;
         if(row == ROWS - 1) {
-            width += GAP + KEY_WIDTH + GAP + SAVE_WIDTH;
+            width += GAP + key_width + GAP + save_width;
         }
-        int32_t x = (WIDTH - width) / 2;
+        /* As align="center" places a child: a row between two pixels lies on the right one. */
+        int32_t x = keyboard_width / 2 - width / 2;
         for(int32_t i = 0; i < count; i++) {
-            create_character(keyboard, x, row, KEY_WIDTH, rows[row][i]);
-            x += KEY_WIDTH + GAP;
+            create_character(keyboard, x, row, key_width, rows[row][i]);
+            x += key_width + GAP;
         }
         if(row == ROWS - 1) {
-            create_delete(keyboard, x, row, KEY_WIDTH);
-            create_save(keyboard, x + KEY_WIDTH + GAP, row, SAVE_WIDTH);
+            create_delete(keyboard, x, row, key_width);
+            create_save(keyboard, x + key_width + GAP, row, save_width);
         }
     }
 }

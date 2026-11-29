@@ -8,22 +8,15 @@ extern "C" {
 #include "radar_gen.h"
 #include "radar_bands.h"
 #include "radar_sections.h"
+#include "display/offset.h"
 #include "widgets/traffic_types.h"
 
 #define RADAR_MAX_TARGETS 32
-#define RADAR_TAIL_HISTORY_S 60
 #define RADAR_LABEL_CAPACITY 8
 
-/* A place relative to the own ship: to the right of its track and ahead of it. */
-typedef struct {
-    float right_nm;
-    float ahead_nm;
-} radar_place_t;
-
-/* Bearing and track are relative to the own track, the radar is track up. */
 typedef struct {
     const void * symbol; /* Image of the kind, nose up */
-    traffic_level_t level;
+    conflict_level_t level;
     bool muted;
     bool track_valid;
     int16_t bearing_deg;
@@ -34,15 +27,16 @@ typedef struct {
     float distance_nm;
     bool predicted;
     uint16_t speed_kt;
-    float turn_dps; /* To the right is positive */
+    float turn_dps;
     uint8_t tail_count;
-    radar_place_t tail[RADAR_TAIL_HISTORY_S]; /* Where it was, the newest second first */
+    display_offset_t tail[DISPLAY_TAIL_SAMPLES];
 } radar_target_t;
 
 /**
- * Replace the targets inside the outer ring. The radar keeps a copy, up to RADAR_MAX_TARGETS.
+ * Replace the targets inside the outer ring, one at a time. The radar keeps a copy, up to RADAR_MAX_TARGETS.
  */
-void radar_set_targets(lv_obj_t * radar, const radar_target_t * targets, uint32_t count);
+void radar_set_target_count(lv_obj_t * radar, uint32_t count);
+void radar_set_target(lv_obj_t * radar, uint32_t index, const radar_target_t * target);
 
 #define RADAR_SECTION_LEVELS 3
 
@@ -52,7 +46,7 @@ void radar_set_targets(lv_obj_t * radar, const radar_target_t * targets, uint32_
  * @param bearings_deg  relative to the own track, clockwise. Up to RADAR_MAX_TARGETS.
  * @param levels        one for each bearing
  */
-void radar_set_beyond(lv_obj_t * radar, const int16_t * bearings_deg, const traffic_level_t * levels, uint32_t count);
+void radar_set_beyond(lv_obj_t * radar, const int16_t * bearings_deg, const conflict_level_t * levels, uint32_t count);
 
 typedef enum {
     RADAR_TAPE_SPEED,

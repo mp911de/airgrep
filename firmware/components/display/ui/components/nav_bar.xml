@@ -15,7 +15,7 @@
 		scrollable="false"
 		style_flex_cross_place="center"
 		style_flex_track_place="center"
-		style_pad_bottom="2"
+		style_pad_bottom="{0 - hairline}"
 		style_bg_color="{color_surface}"
 		style_bg_opa="100%"
 		style_border_color="{color_separator}"
@@ -33,7 +33,7 @@
 		<lv_label name="bar_title" translation_tag="{title}" flex_grow="1" style_text_font="font_title" />
 		<!-- What a page puts at the trailing edge: an entry field, and the unit of a number behind it. -->
 		<lv_obj name="trailing" width="content" height="content" flex_flow="row" clickable="false" scrollable="false"
-			style_flex_cross_place="center" style_pad_column="8" style_pad_right="14">
+			style_flex_cross_place="center" style_pad_column="{p8}" style_pad_right="{p14}">
 			<remove_theme selector="main" />
 		</lv_obj>
 	</view>

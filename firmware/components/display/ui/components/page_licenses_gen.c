@@ -1,6 +1,8 @@
 #include "page_licenses_gen.h"
 #include "../airgrep_ui.h"
 
+static void page_licenses_sheet_style_bg_color_binding_cb(lv_observer_t * observer, lv_subject_t * subject);
+
 lv_obj_t * page_licenses_create(lv_obj_t * parent)
 {
     LV_TRACE_OBJ_CREATE("begin");
@@ -23,6 +25,11 @@ lv_obj_t * page_licenses_create(lv_obj_t * parent)
         lv_obj_set_scroll_dir(sheet, LV_DIR_VER);
         lv_obj_set_scroll_elastic(sheet, false);
         lv_obj_set_scrollbar_mode(sheet, LV_SCROLLBAR_MODE_ACTIVE);
+        lv_obj_set_style_width(sheet, P4, LV_PART_SCROLLBAR);
+        lv_obj_set_style_radius(sheet, P2, LV_PART_SCROLLBAR);
+        lv_obj_set_style_pad_right(sheet, P2, LV_PART_SCROLLBAR);
+        lv_obj_set_style_bg_opa(sheet, (255 * 100 / 100), LV_PART_SCROLLBAR);
+        lv_subject_add_observer_obj(color_grid, page_licenses_sheet_style_bg_color_binding_cb, sheet, NULL);
         lv_obj_remove_theme(sheet, LV_PART_MAIN);
         section_header_create(sheet, "section_components");
 
@@ -38,3 +45,9 @@ lv_obj_t * page_licenses_create(lv_obj_t * parent)
     return the_root;
 }
 
+static void page_licenses_sheet_style_bg_color_binding_cb(lv_observer_t * observer, lv_subject_t * subject)
+{
+    LV_UNUSED(subject);
+    lv_obj_t * obj = lv_observer_get_target_obj(observer);
+    lv_obj_set_style_bg_color(obj, lv_subject_get_color(color_grid), LV_PART_SCROLLBAR);
+}

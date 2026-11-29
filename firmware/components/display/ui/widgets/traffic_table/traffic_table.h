@@ -18,7 +18,7 @@ typedef struct {
     uint32_t target_id;
     const char * title;
     traffic_source_t source;
-    traffic_level_t level;
+    conflict_level_t level;
     bool muted;
     bool own_ship_offered;
     bool relative_position_available;

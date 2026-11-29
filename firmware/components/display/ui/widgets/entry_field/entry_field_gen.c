@@ -55,11 +55,11 @@ static void entry_field_constructor(const lv_obj_class_t * class_p, lv_obj_t * o
     #if AIRGREP_UI_CHECK_COMPILE_TARGET(AIRGREP_UI_TARGET_ALL)
     if (airgrep_ui_check_target(AIRGREP_UI_TARGET_ALL)) {
         lv_obj_set_width(obj, LV_SIZE_CONTENT);
-        lv_obj_set_height(obj, 48);
+        lv_obj_set_height(obj, P48);
         lv_obj_set_flex_flow(obj, LV_FLEX_FLOW_ROW);
         lv_obj_set_clickable(obj, false);
         lv_obj_set_scrollable(obj, false);
-        lv_obj_set_style_pad_column(obj, 8, 0);
+        lv_obj_set_style_pad_column(obj, P8, 0);
 
         lv_obj_remove_theme(obj, LV_PART_MAIN);
 

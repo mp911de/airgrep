@@ -43,7 +43,7 @@ lv_obj_t * page_wifi_create(lv_obj_t * parent)
         lv_obj_set_flex_grow(sheet, 1);
         lv_obj_set_flex_flow(sheet, LV_FLEX_FLOW_ROW);
         lv_obj_set_scrollable(sheet, false);
-        lv_obj_set_style_pad_column(sheet, 16, 0);
+        lv_obj_set_style_pad_column(sheet, P16, 0);
         lv_obj_remove_theme(sheet, LV_PART_MAIN);
         lv_obj_t * left = lv_obj_create(sheet);
         lv_obj_set_name(left, "left");
@@ -124,29 +124,29 @@ lv_obj_t * page_wifi_create(lv_obj_t * parent)
 
         lv_obj_t * join = lv_obj_create(sheet);
         lv_obj_set_name(join, "join");
-        lv_obj_set_width(join, 264);
+        lv_obj_set_width(join, P264);
         lv_obj_set_height(join, lv_pct(100));
         lv_obj_set_flex_flow(join, LV_FLEX_FLOW_COLUMN);
         lv_obj_set_scrollable(join, false);
         lv_obj_set_style_flex_cross_place(join, LV_FLEX_ALIGN_CENTER, 0);
         lv_obj_set_style_flex_track_place(join, LV_FLEX_ALIGN_CENTER, 0);
-        lv_obj_set_style_pad_top(join, 24, 0);
-        lv_obj_set_style_pad_row(join, 10, 0);
+        lv_obj_set_style_pad_top(join, P24, 0);
+        lv_obj_set_style_pad_row(join, P10, 0);
         lv_obj_remove_theme(join, LV_PART_MAIN);
         lv_obj_t * qr_box = lv_obj_create(join);
         lv_obj_set_name(qr_box, "qr_box");
-        lv_obj_set_width(qr_box, 232);
-        lv_obj_set_height(qr_box, 232);
+        lv_obj_set_width(qr_box, P232);
+        lv_obj_set_height(qr_box, P232);
         lv_subject_add_observer_obj(subject_wifi, page_wifi_qr_box_hidden_binding_cb, qr_box, NULL);
         lv_obj_set_scrollable(qr_box, false);
-        lv_obj_set_style_pad_all(qr_box, 12, 0);
+        lv_obj_set_style_pad_all(qr_box, P12, 0);
         lv_obj_set_style_radius(qr_box, RADIUS, 0);
         lv_obj_set_style_bg_color(qr_box, lv_color_hex(0xffffff), 0);
         lv_obj_set_style_bg_opa(qr_box, (255 * 100 / 100), 0);
         lv_obj_remove_theme(qr_box, LV_PART_MAIN);
         lv_obj_t * wifi_qr = lv_qrcode_create(qr_box);
         lv_obj_set_name(wifi_qr, "wifi_qr");
-        lv_qrcode_set_size(wifi_qr, 165);
+        lv_qrcode_set_size(wifi_qr, QR_SIZE);
         lv_obj_set_align(wifi_qr, LV_ALIGN_CENTER);
         lv_qrcode_set_dark_color(wifi_qr, lv_color_hex(0x000000));
         lv_qrcode_set_light_color(wifi_qr, lv_color_hex(0xffffff));
@@ -161,8 +161,8 @@ lv_obj_t * page_wifi_create(lv_obj_t * parent)
 
         lv_obj_t * qr_off = lv_obj_create(join);
         lv_obj_set_name(qr_off, "qr_off");
-        lv_obj_set_width(qr_off, 232);
-        lv_obj_set_height(qr_off, 232);
+        lv_obj_set_width(qr_off, P232);
+        lv_obj_set_height(qr_off, P232);
         lv_subject_add_observer_obj(subject_wifi, page_wifi_qr_off_hidden_binding_cb, qr_off, NULL);
         lv_obj_set_scrollable(qr_off, false);
         lv_obj_remove_theme(qr_off, LV_PART_MAIN);
@@ -174,16 +174,16 @@ lv_obj_t * page_wifi_create(lv_obj_t * parent)
 
         lv_obj_t * strike = lv_obj_create(qr_off);
         lv_obj_set_name(strike, "strike");
-        lv_obj_set_width(strike, 210);
-        lv_obj_set_height(strike, 10);
+        lv_obj_set_width(strike, P210);
+        lv_obj_set_height(strike, P10);
         lv_obj_set_align(strike, LV_ALIGN_CENTER);
-        lv_obj_set_style_radius(strike, 5, 0);
+        lv_obj_set_style_radius(strike, P5, 0);
         lv_subject_add_observer_obj(color_grid, page_wifi_strike_style_bg_color_binding_cb, strike, NULL);
         lv_obj_set_style_bg_opa(strike, (255 * 100 / 100), 0);
-        lv_obj_set_style_outline_width(strike, 6, 0);
+        lv_obj_set_style_outline_width(strike, P6, 0);
         lv_subject_add_observer_obj(color_bg_grouped, page_wifi_strike_style_outline_color_binding_cb, strike, NULL);
-        lv_obj_set_style_transform_pivot_x(strike, 105, 0);
-        lv_obj_set_style_transform_pivot_y(strike, 5, 0);
+        lv_obj_set_style_transform_pivot_x(strike, lv_pct(50), 0);
+        lv_obj_set_style_transform_pivot_y(strike, lv_pct(50), 0);
         lv_obj_set_style_transform_rotation(strike, -450, 0);
         lv_obj_remove_theme(strike, LV_PART_MAIN);
 

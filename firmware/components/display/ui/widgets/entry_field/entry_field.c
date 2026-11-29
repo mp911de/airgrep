@@ -1,8 +1,8 @@
 #include "entry_field_private_gen.h"
 #include "airgrep_ui.h"
 
-#define PLACE_WIDTH 32
-#define UNDERLINE 3
+#define PLACE_WIDTH P32
+#define UNDERLINE P3
 
 #define STATE_NEXT LV_STATE_USER_1
 #define STATE_STORED LV_STATE_USER_2

@@ -24,7 +24,7 @@ lv_obj_t * segmented_symbols_create(lv_obj_t * parent)
         lv_obj_set_height(lv_obj_0, LV_SIZE_CONTENT);
         lv_obj_set_flex_flow(lv_obj_0, LV_FLEX_FLOW_ROW);
         lv_obj_set_scrollable(lv_obj_0, false);
-        lv_obj_set_style_pad_all(lv_obj_0, 3, 0);
+        lv_obj_set_style_pad_all(lv_obj_0, P3, 0);
         lv_obj_set_style_radius(lv_obj_0, RADIUS, 0);
         lv_subject_add_observer_obj(color_control, segmented_symbols_lv_obj_0_style_bg_color_binding_cb, lv_obj_0, NULL);
         lv_obj_set_style_bg_opa(lv_obj_0, (255 * 100 / 100), 0);
@@ -34,34 +34,38 @@ lv_obj_t * segmented_symbols_create(lv_obj_t * parent)
         lv_obj_t * planes = lv_obj_create(lv_obj_0);
         lv_obj_set_name(planes, "planes");
         lv_obj_set_width(planes, LV_SIZE_CONTENT);
-        lv_obj_set_height(planes, 44);
+        lv_obj_set_height(planes, P44);
+        lv_obj_set_flex_flow(planes, LV_FLEX_FLOW_ROW);
         lv_obj_set_clickable(planes, true);
         lv_obj_set_scrollable(planes, false);
-        lv_obj_set_style_pad_hor(planes, 20, 0);
-        lv_obj_set_style_radius(planes, 9, 0);
+        lv_obj_set_style_flex_cross_place(planes, LV_FLEX_ALIGN_CENTER, 0);
+        lv_obj_set_style_flex_track_place(planes, LV_FLEX_ALIGN_CENTER, 0);
+        lv_obj_set_style_pad_hor(planes, P20, 0);
+        lv_obj_set_style_radius(planes, P9, 0);
         lv_subject_add_observer_obj(color_surface, segmented_symbols_planes_style_bg_color_binding_cb, planes, NULL);
-        lv_subject_add_observer_obj(subject_simple_symbols, segmented_symbols_planes_style_bg_opa_binding_cb, planes, NULL);
+        lv_subject_add_observer_obj(subject_symbol_style, segmented_symbols_planes_style_bg_opa_binding_cb, planes, NULL);
         lv_obj_remove_theme(planes, LV_PART_MAIN);
         lv_obj_t * lv_label_0 = lv_label_create(planes);
         lv_label_set_translation_tag(lv_label_0, "planes");
-        lv_obj_set_align(lv_label_0, LV_ALIGN_CENTER);
 
         lv_obj_add_event_cb(planes, segmented_symbols_set_subject_cb, LV_EVENT_CLICKED, NULL);
 
         lv_obj_t * simple = lv_obj_create(lv_obj_0);
         lv_obj_set_name(simple, "simple");
         lv_obj_set_width(simple, LV_SIZE_CONTENT);
-        lv_obj_set_height(simple, 44);
+        lv_obj_set_height(simple, P44);
+        lv_obj_set_flex_flow(simple, LV_FLEX_FLOW_ROW);
         lv_obj_set_clickable(simple, true);
         lv_obj_set_scrollable(simple, false);
-        lv_obj_set_style_pad_hor(simple, 20, 0);
-        lv_obj_set_style_radius(simple, 9, 0);
+        lv_obj_set_style_flex_cross_place(simple, LV_FLEX_ALIGN_CENTER, 0);
+        lv_obj_set_style_flex_track_place(simple, LV_FLEX_ALIGN_CENTER, 0);
+        lv_obj_set_style_pad_hor(simple, P20, 0);
+        lv_obj_set_style_radius(simple, P9, 0);
         lv_subject_add_observer_obj(color_surface, segmented_symbols_simple_style_bg_color_binding_cb, simple, NULL);
-        lv_subject_add_observer_obj(subject_simple_symbols, segmented_symbols_simple_style_bg_opa_binding_cb, simple, NULL);
+        lv_subject_add_observer_obj(subject_symbol_style, segmented_symbols_simple_style_bg_opa_binding_cb, simple, NULL);
         lv_obj_remove_theme(simple, LV_PART_MAIN);
         lv_obj_t * lv_label_1 = lv_label_create(simple);
         lv_label_set_translation_tag(lv_label_1, "simple");
-        lv_obj_set_align(lv_label_1, LV_ALIGN_CENTER);
 
         lv_obj_add_event_cb(simple, segmented_symbols_set_subject_cb_2, LV_EVENT_CLICKED, NULL);
 
@@ -92,13 +96,13 @@ static void segmented_symbols_planes_style_bg_opa_binding_cb(lv_observer_t * obs
 {
     LV_UNUSED(subject);
     lv_obj_t * obj = lv_observer_get_target_obj(observer);
-    lv_obj_set_style_bg_opa(obj, lv_subject_get_int(subject_simple_symbols) == 0 ? 255 : 0, 0);
+    lv_obj_set_style_bg_opa(obj, lv_subject_get_int(subject_symbol_style) == 0 ? 255 : 0, 0);
 }
 
 static void segmented_symbols_set_subject_cb(lv_event_t * e)
 {
     LV_UNUSED(e);
-    lv_subject_set_int(subject_simple_symbols, 0);
+    lv_subject_set_int(subject_symbol_style, 0);
 }
 
 static void segmented_symbols_simple_style_bg_color_binding_cb(lv_observer_t * observer, lv_subject_t * subject)
@@ -112,12 +116,12 @@ static void segmented_symbols_simple_style_bg_opa_binding_cb(lv_observer_t * obs
 {
     LV_UNUSED(subject);
     lv_obj_t * obj = lv_observer_get_target_obj(observer);
-    lv_obj_set_style_bg_opa(obj, lv_subject_get_int(subject_simple_symbols) == 1 ? 255 : 0, 0);
+    lv_obj_set_style_bg_opa(obj, lv_subject_get_int(subject_symbol_style) == 1 ? 255 : 0, 0);
 }
 
 static void segmented_symbols_set_subject_cb_2(lv_event_t * e)
 {
     LV_UNUSED(e);
-    lv_subject_set_int(subject_simple_symbols, 1);
+    lv_subject_set_int(subject_symbol_style, 1);
 }
 

@@ -1,0 +1,95 @@
+<component>
+	<view extends="lv_obj" width="content" height="{touch}" flex_flow="row" scrollable="false" style_flex_cross_place="center" style_flex_track_place="center" style_pad_column="{p8}">
+		<remove_theme selector="main" />
+		<lv_obj
+			name="brightness_down"
+			width="{p44}"
+			height="{p44}"
+			ext_click_area="{p10}"
+			clickable="true"
+			scrollable="false"
+			style_radius="{p22}"
+			style_bg_opa="100%"
+			style_bg_color="{color_control}"
+		>
+			<remove_theme selector="main" />
+			<style name="style_pressed" selector="pressed" />
+			<lv_image
+				src="icon_stepper_minus"
+				align="center"
+				style_image_recolor="{subject_brightness_step EQ 1 ? color_grid : color_label}"
+				style_image_recolor_opa="100%"
+			/>
+			<set_subject_event subject="subject_brightness_step" value="{subject_brightness_step - 1}" trigger="clicked" />
+		</lv_obj>
+		<lv_obj name="level" width="content" height="content" flex_flow="row" scrollable="false" style_flex_cross_place="center" style_pad_column="{p3}">
+			<remove_theme selector="main" />
+			<lv_obj width="{p9}" height="{p24}" style_radius="{p5}" style_bg_opa="100%" style_bg_color="{subject_brightness_step LT 1 ? color_control : color_label}">
+				<remove_theme selector="main" />
+			</lv_obj>
+			<lv_obj width="{p9}" height="{p24}" style_radius="{p5}" style_bg_opa="100%" style_bg_color="{subject_brightness_step LT 2 ? color_control : color_label}">
+				<remove_theme selector="main" />
+			</lv_obj>
+			<lv_obj width="{p9}" height="{p24}" style_radius="{p5}" style_bg_opa="100%" style_bg_color="{subject_brightness_step LT 3 ? color_control : color_label}">
+				<remove_theme selector="main" />
+			</lv_obj>
+			<lv_obj width="{p9}" height="{p24}" style_radius="{p5}" style_bg_opa="100%" style_bg_color="{subject_brightness_step LT 4 ? color_control : color_label}">
+				<remove_theme selector="main" />
+			</lv_obj>
+			<lv_obj name="fifth" width="{p9}" height="{p24 + p9 + p9}" scrollable="false">
+				<remove_theme selector="main" />
+				<lv_obj align="center" width="{p9}" height="{p24}" style_radius="{p5}" style_bg_opa="100%" style_bg_color="{subject_brightness_step LT 5 ? color_control : color_label}">
+					<remove_theme selector="main" />
+				</lv_obj>
+				<lv_obj
+					name="neutral"
+					align="bottom_mid"
+					width="{p5}"
+					height="{p5}"
+					hidden="{subject_brightness_automatic EQ 0}"
+					style_radius="{p3}"
+					style_bg_opa="100%"
+					style_bg_color="{color_label_2}"
+				>
+					<remove_theme selector="main" />
+				</lv_obj>
+			</lv_obj>
+			<lv_obj width="{p9}" height="{p24}" style_radius="{p5}" style_bg_opa="100%" style_bg_color="{subject_brightness_step LT 6 ? color_control : color_label}">
+				<remove_theme selector="main" />
+			</lv_obj>
+			<lv_obj width="{p9}" height="{p24}" style_radius="{p5}" style_bg_opa="100%" style_bg_color="{subject_brightness_step LT 7 ? color_control : color_label}">
+				<remove_theme selector="main" />
+			</lv_obj>
+			<lv_obj width="{p9}" height="{p24}" style_radius="{p5}" style_bg_opa="100%" style_bg_color="{subject_brightness_step LT 8 ? color_control : color_label}">
+				<remove_theme selector="main" />
+			</lv_obj>
+			<lv_obj width="{p9}" height="{p24}" style_radius="{p5}" style_bg_opa="100%" style_bg_color="{subject_brightness_step LT 9 ? color_control : color_label}">
+				<remove_theme selector="main" />
+			</lv_obj>
+			<lv_obj width="{p9}" height="{p24}" style_radius="{p5}" style_bg_opa="100%" style_bg_color="{subject_brightness_step LT 10 ? color_control : color_label}">
+				<remove_theme selector="main" />
+			</lv_obj>
+		</lv_obj>
+		<lv_obj
+			name="brightness_up"
+			width="{p44}"
+			height="{p44}"
+			ext_click_area="{p10}"
+			clickable="true"
+			scrollable="false"
+			style_radius="{p22}"
+			style_bg_opa="100%"
+			style_bg_color="{color_control}"
+		>
+			<remove_theme selector="main" />
+			<style name="style_pressed" selector="pressed" />
+			<lv_image
+				src="icon_stepper_plus"
+				align="center"
+				style_image_recolor="{subject_brightness_step EQ 10 ? color_grid : color_label}"
+				style_image_recolor_opa="100%"
+			/>
+			<set_subject_event subject="subject_brightness_step" value="{subject_brightness_step + 1}" trigger="clicked" />
+		</lv_obj>
+	</view>
+</component>

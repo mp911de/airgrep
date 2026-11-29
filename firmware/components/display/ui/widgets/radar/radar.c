@@ -2,10 +2,12 @@
 #include <math.h>
 #include <stddef.h>
 #include <string.h>
-#include "navigation/units.h"
+#include "earth/units.h"
 #include "radar_grid.h"
 #include "radar_labels.h"
 #include "radar_outline.h"
+#include "radar_recovery.h"
+#include "radar_sizes.h"
 #include "radar_track.h"
 #ifdef ESP_PLATFORM
 #include "sdkconfig.h"
@@ -21,31 +23,7 @@
 
 enum { OWN_TRACK_DEG = 0, RING_LABEL_DEG = 180 };
 
-#define RING_WIDTH 2
-#define OUTER_RING_MARGIN_PX 24
-#define TICK_LENGTH 12
-#define INNER_DASH_PX 8
-#define DASH_LABEL_GAP_PX 5
-#define SECTION_WIDTH 6
-#define SECTION_TICK_LENGTH 14
-#define SECTION_TICK_WIDTH 2
-#define SECTION_LABEL_GAP_PX 1
 #define NO_FIX_OPACITY LV_OPA_30
-#define LABEL_OPTICAL_Y_PX (-2)
-#define LABEL_FLIP_X_PX 100
-#define TREND_SLOT_WIDTH 18
-#define TREND_GAP 6
-#define TREND_OPTICAL_Y_PX (-1)
-#define DOT_SIZE (2 * RADAR_DOT_RADIUS_PX)
-#define WEDGE_INNER_RADIUS_PX 32
-#define LIMIT_WIDTH 2
-/* The edge of the way out is dashed, so it reads as an opening. */
-#define RECOVERY_DASH 8
-#define RECOVERY_GAP 6
-#define TAPE_MARK_HEIGHT_PX 4
-#define TAPE_MARK_MARGIN_PX 2
-
-#include "radar_recovery_sectors.h"
 
 typedef struct {
     lv_point_t at;
@@ -87,6 +65,7 @@ static void draw_text(lv_layer_t * layer, const char * text, const lv_font_t * f
 static void place(const radar_t * radar, uint32_t count, const radar_field_t * field, placed_t * placed);
 static uint32_t dots_of(const radar_t * radar, const radar_target_t * target, int32_t outer, radar_point_t * dots);
 static radar_box_t box_of(const lv_area_t * area);
+static int32_t label_drop(void);
 static void place_bottom_ring_label(const char * text, lv_point_t center, int32_t radius, lv_area_t * area);
 static lv_color_t level_color(const radar_target_t * target);
 static int32_t heading(const radar_target_t * target);
@@ -111,29 +90,21 @@ void radar_destructor_hook(lv_obj_t * obj)
 {
     radar_t * radar = (radar_t *)obj;
     radar_grid_release(&radar->sparse_grid);
-    recovery_sectors_release(&radar->recovery_sectors);
+    radar_recovery_release(&radar->recovery_sectors);
 }
 
 static int32_t radar_outer_radius(lv_obj_t * obj)
 {
-    return lv_obj_get_width(obj) / 2 - OUTER_RING_MARGIN_PX;
+    return lv_obj_get_height(obj) / 2 - RADAR_OUTER_RING_MARGIN_PX;
 }
 
 bool radar_warm_recovery_next(lv_obj_t * radar)
 {
     radar_t * widget = (radar_t *)radar;
-    struct recovery_sectors * cache = widget->recovery_sectors;
-    if(!cache) {
+    if(!widget->recovery_sectors) {
         lv_obj_update_layout(radar);
     }
-    int32_t radius = radar_outer_radius(radar);
-    if(!cache || cache->radius != radius) {
-        return recovery_sectors_get(&widget->recovery_sectors, radius) != NULL;
-    }
-    if(cache->next_angle == RECOVERY_ANGLES || !recovery_prepare_spoke(cache, cache->next_angle)) {
-        return false;
-    }
-    return ++cache->next_angle < RECOVERY_ANGLES;
+    return radar_recovery_warm_next(&widget->recovery_sectors, radar_outer_radius(radar));
 }
 
 void radar_event_hook(lv_event_t * e)
@@ -227,30 +198,32 @@ static bool target_equal(const radar_target_t * a, const radar_target_t * b, uin
     return true;
 }
 
-void radar_set_targets(lv_obj_t * radar, const radar_target_t * targets, uint32_t count)
+void radar_set_target_count(lv_obj_t * radar, uint32_t count)
 {
     radar_t * widget = (radar_t *)radar;
     count = LV_MIN(count, RADAR_MAX_TARGETS);
-    bool changed = count != widget->target_count;
-    for(uint32_t i = 0; i < count; i++) {
-        const radar_target_t * target = &targets[i];
-        uint8_t samples = LV_MIN(target->tail_count, RADAR_TAIL_HISTORY_S);
-        if(i < widget->target_count && target_equal(&widget->targets[i], target, samples)) {
-            continue;
-        }
-        size_t used = offsetof(radar_target_t, tail) + samples * sizeof(*target->tail);
-        lv_memcpy(&widget->targets[i], target, used);
-        widget->targets[i].tail_count = samples;
-        traffic_format_altitude(widget->labels[i], sizeof(widget->labels[i]), target->relative_altitude_ft, target->relative_altitude_unknown);
-        changed = true;
-    }
-    widget->target_count = count;
-    if(changed) {
+    if(count != widget->target_count) {
+        widget->target_count = count;
         lv_obj_invalidate(radar);
     }
 }
 
-void radar_set_beyond(lv_obj_t * radar, const int16_t * bearings_deg, const traffic_level_t * levels, uint32_t count)
+void radar_set_target(lv_obj_t * radar, uint32_t index, const radar_target_t * target)
+{
+    radar_t * widget = (radar_t *)radar;
+    uint8_t samples = LV_MIN(target->tail_count, DISPLAY_TAIL_SAMPLES);
+    if(index >= RADAR_MAX_TARGETS || target_equal(&widget->targets[index], target, samples)) {
+        return;
+    }
+    size_t used = offsetof(radar_target_t, tail) + samples * sizeof(*target->tail);
+    lv_memcpy(&widget->targets[index], target, used);
+    widget->targets[index].tail_count = samples;
+    traffic_format_altitude(widget->labels[index], sizeof(widget->labels[index]), target->relative_altitude_ft,
+                            target->relative_altitude_unknown);
+    lv_obj_invalidate(radar);
+}
+
+void radar_set_beyond(lv_obj_t * radar, const int16_t * bearings_deg, const conflict_level_t * levels, uint32_t count)
 {
     radar_t * widget = (radar_t *)radar;
     count = LV_MIN(count, RADAR_MAX_TARGETS);
@@ -259,22 +232,17 @@ void radar_set_beyond(lv_obj_t * radar, const int16_t * bearings_deg, const traf
         int16_t turned[RADAR_MAX_TARGETS];
         uint32_t members = 0;
         for(uint32_t i = 0; i < count; i++) {
-            uint32_t of = levels[i] == TRAFFIC_LEVEL_ALERT ? 2 : levels[i] == TRAFFIC_LEVEL_ADVISORY ? 1 : 0;
+            uint32_t of = levels[i] == CONFLICT_LEVEL_ALERT ? 2 : levels[i] == CONFLICT_LEVEL_ADVISORY ? 1 : 0;
             if(of == group) {
                 turned[members++] = (int16_t)radar_bearing_deg(bearings_deg[i]);
             }
         }
-        if(changed) {
-            widget->section_counts[group] = radar_sections(turned, members, widget->sections[group]);
-        }
-        else {
-            radar_section_t next[RADAR_MAX_SECTIONS];
-            uint32_t used = radar_sections(turned, members, next);
-            if(used != widget->section_counts[group] || lv_memcmp(next, widget->sections[group], used * sizeof(*next))) {
-                lv_memcpy(widget->sections[group], next, used * sizeof(*next));
-                widget->section_counts[group] = used;
-                changed = true;
-            }
+        radar_section_t next[RADAR_MAX_SECTIONS];
+        uint32_t used = radar_sections(turned, members, next);
+        if(used != widget->section_counts[group] || lv_memcmp(next, widget->sections[group], used * sizeof(*next))) {
+            lv_memcpy(widget->sections[group], next, used * sizeof(*next));
+            widget->section_counts[group] = used;
+            changed = true;
         }
     }
     if(changed) {
@@ -309,7 +277,7 @@ static void draw(lv_event_t * e)
     radar_field_t field = {.center = {center.x, center.y},
                            .inner = inner,
                            .outer = outer,
-                           .prefer_left_after_x_px = LABEL_FLIP_X_PX,
+                           .prefer_left_after_x_px = RADAR_LABEL_FLIP_X_PX,
                            .bounds = box_of(&area),
                            .ring_labels = {box_of(&inner_label), box_of(&outer_label)}};
     place(radar, count, &field, placed);
@@ -333,7 +301,7 @@ static void draw(lv_event_t * e)
     }
 
     draw_grid(radar, layer, center, outer, lv_area_get_width(&inner_label), grid, opa);
-    draw_spoke(layer, center, OWN_TRACK_DEG, outer, outer + TICK_LENGTH, RING_WIDTH, grid, opa);
+    draw_spoke(layer, center, OWN_TRACK_DEG, outer, outer + RADAR_TICK_LENGTH_PX, RADAR_RING_WIDTH_PX, grid, opa);
     if(indicator) {
         draw_way_out(radar, layer, &radar->track_bands, center, outer);
     }
@@ -355,8 +323,8 @@ static void draw(lv_event_t * e)
         const void * symbol = symbol_of(radar, target);
         lv_color_t color = level_color(target);
         const lv_area_t * label = &placed[i].label;
-        lv_point_t trend = {label->x2 + 1 + TREND_GAP + TRAFFIC_TREND_SIZE / 2,
-                            label->y1 + lv_area_get_height(label) / 2 - LABEL_OPTICAL_Y_PX + TREND_OPTICAL_Y_PX};
+        lv_point_t trend = {label->x2 + 1 + RADAR_TREND_GAP_PX + TRAFFIC_TREND_SIZE / 2,
+                            label->y1 + lv_area_get_height(label) / 2 - label_drop() + RADAR_TREND_OPTICAL_Y_PX};
         radar_outline_symbol(layer, symbol, placed[i].at, bg, RADAR_SYMBOL_SCALE, heading(target));
         radar_outline_text(layer, radar->labels[i], font_label, bg, label);
         traffic_draw_trend(layer, trend, target->vertical_trend, bg, true);
@@ -374,7 +342,7 @@ static void grid_shapes(lv_layer_t * layer, lv_point_t center, int32_t outer, in
                         lv_opa_t opa)
 {
     draw_dashed_ring(layer, center, outer / 2, label_width, color, opa);
-    draw_ring(layer, center, outer, RING_WIDTH, 0, 360, color, opa, NULL);
+    draw_ring(layer, center, outer, RADAR_RING_WIDTH_PX, 0, 360, color, opa, NULL);
 }
 
 static lv_draw_buf_t *capture_grid(lv_layer_t *layer, const lv_area_t *area, lv_point_t center, int32_t outer,
@@ -403,10 +371,14 @@ static lv_draw_buf_t *capture_grid(lv_layer_t *layer, const lv_area_t *area, lv_
 static void draw_grid(radar_t * radar, lv_layer_t * layer, lv_point_t center, int32_t outer, int32_t label_width,
                       lv_color_t color, lv_opa_t opa)
 {
-    int32_t extent = outer + RING_WIDTH;
+    int32_t extent = outer + RADAR_RING_WIDTH_PX;
     lv_area_t area = {center.x - extent, center.y - extent, center.x + extent, center.y + extent};
-    if(outer <= RING_WIDTH ||
-       !radar_grid_draw(&radar->sparse_grid, layer, &area, center, outer, label_width, color, opa, capture_grid)) {
+    if(outer <= RADAR_RING_WIDTH_PX) {
+        radar_grid_release(&radar->sparse_grid);
+        grid_shapes(layer, center, outer, label_width, color, opa);
+    }
+    else if(!radar_grid_draw(&radar->sparse_grid, layer, &area, center, outer, label_width, color, opa,
+                             capture_grid)) {
         grid_shapes(layer, center, outer, label_width, color, opa);
     }
 }
@@ -436,17 +408,17 @@ static void draw_dashed_ring(lv_layer_t * layer, lv_point_t center, int32_t radi
                              lv_color_t color, lv_opa_t opa)
 {
     float r = (float)radius;
-    float open = (float)label_width / 2.0f + DASH_LABEL_GAP_PX;
+    float open = (float)label_width / 2.0f + RADAR_DASH_LABEL_GAP_PX;
     float length = 2 * (float)M_PI * r - 2 * open;
-    int32_t parts = 2 * (int32_t)lroundf((length / INNER_DASH_PX + 1) / 2) - 1;
+    int32_t parts = 2 * (int32_t)lroundf((length / RADAR_INNER_DASH_PX + 1) / 2) - 1;
     float part = length / (float)parts / r;
-    float start = RING_LABEL_DEG * radians_per_degree + open / r;
+    float start = RING_LABEL_DEG * earth_radians_per_degree + open / r;
 
     lv_draw_line_dsc_t dash;
     lv_draw_line_dsc_init(&dash);
     dash.color = color;
     dash.opa = opa;
-    dash.width = RING_WIDTH;
+    dash.width = RADAR_RING_WIDTH_PX;
     for(int32_t i = 0; i < parts; i += 2) {
         float from = start + (float)i * part;
         float to = from + part;
@@ -461,8 +433,8 @@ static void draw_dashed_ring(lv_layer_t * layer, lv_point_t center, int32_t radi
 static void draw_spoke(lv_layer_t * layer, lv_point_t center, float deg, int32_t from, int32_t to, int32_t width,
                        lv_color_t color, lv_opa_t opa)
 {
-    float x = sinf(deg * radians_per_degree);
-    float y = -cosf(deg * radians_per_degree);
+    float x = sinf(deg * earth_radians_per_degree);
+    float y = -cosf(deg * earth_radians_per_degree);
     lv_draw_line_dsc_t line;
     lv_draw_line_dsc_init(&line);
     line.color = color;
@@ -480,7 +452,8 @@ static void draw_section(lv_layer_t * layer, lv_point_t center, int32_t outer, c
 {
     int32_t from = section->start_deg;
     int32_t to = from + section->sweep_deg;
-    int32_t hidden = (int32_t)ceilf(((float)label_width / 2.0f + SECTION_LABEL_GAP_PX) / (float)outer / radians_per_degree);
+    int32_t hidden = (int32_t)ceilf(((float)label_width / 2.0f + RADAR_SECTION_LABEL_GAP_PX) / (float)outer /
+                                    earth_radians_per_degree);
 
     /* A section that begins left of the track meets the label on its second turn. */
     static const int32_t labels[] = {RING_LABEL_DEG, RING_LABEL_DEG + 360};
@@ -489,10 +462,10 @@ static void draw_section(lv_layer_t * layer, lv_point_t center, int32_t outer, c
         if(labels[i] + hidden <= start || labels[i] - hidden >= to) {
             continue;
         }
-        draw_ring(layer, center, outer, SECTION_WIDTH, start, labels[i] - hidden, color, LV_OPA_COVER, NULL);
+        draw_ring(layer, center, outer, RADAR_SECTION_WIDTH_PX, start, labels[i] - hidden, color, LV_OPA_COVER, NULL);
         start = labels[i] + hidden;
     }
-    draw_ring(layer, center, outer, SECTION_WIDTH, start, to, color, LV_OPA_COVER, NULL);
+    draw_ring(layer, center, outer, RADAR_SECTION_WIDTH_PX, start, to, color, LV_OPA_COVER, NULL);
 
     if(section->sweep_deg >= 360) {
         return;
@@ -502,8 +475,8 @@ static void draw_section(lv_layer_t * layer, lv_point_t center, int32_t outer, c
         if(LV_ABS(ends[i] % 360 - RING_LABEL_DEG) < hidden) {
             continue;
         }
-        draw_spoke(layer, center, (float)ends[i], outer - SECTION_TICK_LENGTH / 2, outer + SECTION_TICK_LENGTH / 2,
-                   SECTION_TICK_WIDTH, color, LV_OPA_COVER);
+        draw_spoke(layer, center, (float)ends[i], outer - RADAR_SECTION_TICK_LENGTH_PX / 2,
+                   outer + RADAR_SECTION_TICK_LENGTH_PX / 2, RADAR_SECTION_TICK_WIDTH_PX, color, LV_OPA_COVER);
     }
 }
 
@@ -543,13 +516,13 @@ static void place(const radar_t * radar, uint32_t count, const radar_field_t * f
     for(uint32_t i = 0; i < count; i++) {
         const radar_target_t * target = &radar->targets[i];
         float distance = target->distance_nm * (float)field->outer / (float)radar->range_nm;
-        float bearing = (float)target->bearing_deg * radians_per_degree;
+        float bearing = (float)target->bearing_deg * earth_radians_per_degree;
         symbols[i].x = field->center.x + (int32_t)lroundf(sinf(bearing) * distance);
         symbols[i].y = field->center.y - (int32_t)lroundf(cosf(bearing) * distance);
 
         lv_point_t size;
         lv_text_get_size(&size, radar->labels[i], font_label, 0, 0, LV_COORD_MAX, LV_TEXT_FLAG_NONE);
-        sizes[i].x = size.x + (target->vertical_trend ? TREND_GAP + TREND_SLOT_WIDTH : 0);
+        sizes[i].x = size.x + (target->vertical_trend ? RADAR_TREND_GAP_PX + RADAR_TREND_SLOT_WIDTH_PX : 0);
         sizes[i].y = size.y;
 
         placed[i].dot_count = dots_of(radar, target, field->outer, placed[i].dots);
@@ -562,14 +535,22 @@ static void place(const radar_t * radar, uint32_t count, const radar_field_t * f
     radar_labels(&with_dots, symbols, sizes, count, labels);
 
     for(uint32_t i = 0; i < count; i++) {
-        int32_t trend_width = radar->targets[i].vertical_trend ? TREND_GAP + TREND_SLOT_WIDTH : 0;
+        int32_t trend_width = radar->targets[i].vertical_trend ? RADAR_TREND_GAP_PX + RADAR_TREND_SLOT_WIDTH_PX : 0;
         placed[i].at.x = symbols[i].x;
         placed[i].at.y = symbols[i].y;
         placed[i].label.x1 = labels[i].x1;
         placed[i].label.x2 = labels[i].x2 - trend_width;
-        placed[i].label.y1 = labels[i].y1 + LABEL_OPTICAL_Y_PX;
-        placed[i].label.y2 = labels[i].y2 + LABEL_OPTICAL_Y_PX;
+        placed[i].label.y1 = labels[i].y1 + label_drop();
+        placed[i].label.y2 = labels[i].y2 + label_drop();
     }
+}
+
+/* How far the digits lie below the box that places them. The box is as high as their line and centred on the symbol,
+ * the digits stand on their baseline. */
+static int32_t label_drop(void)
+{
+    int32_t line = lv_font_get_line_height(font_label);
+    return RADAR_LABEL_BASELINE_PX - (line - font_label->base_line) + line / 2;
 }
 
 static radar_box_t box_of(const lv_area_t * area)
@@ -657,18 +638,32 @@ static void draw_stroke_mask(lv_layer_t * layer, lv_point_t at, const radar_tail
     }
 }
 
-/* The coverage of LVGL's six-pixel rounded rectangle. Tinting at draw time serves every level and theme. */
-static const LV_ATTRIBUTE_MEM_ALIGN uint8_t dot_alpha[6][LV_DRAW_BUF_STRIDE(6, LV_COLOR_FORMAT_A8)] = {
+/* The coverage of LVGL's fully round rectangle as wide as a dot. Tinting at draw time serves every level and theme. */
+static const LV_ATTRIBUTE_MEM_ALIGN uint8_t
+    dot_alpha[RADAR_DOT_SIZE_PX][LV_DRAW_BUF_STRIDE(RADAR_DOT_SIZE_PX, LV_COLOR_FORMAT_A8)] = {
+#if RADAR_DOT_SIZE_PX == 6
     {0, 128, 240, 240, 128, 0},
     {128, 255, 255, 255, 255, 128},
     {240, 255, 255, 255, 255, 240},
     {240, 255, 255, 255, 255, 240},
     {128, 255, 255, 255, 255, 128},
     {0, 128, 240, 240, 128, 0}
+#elif RADAR_DOT_SIZE_PX == 9
+    {0, 0, 160, 255, 255, 255, 160, 0, 0},
+    {0, 240, 255, 255, 255, 255, 255, 240, 0},
+    {160, 255, 255, 255, 255, 255, 255, 255, 160},
+    {255, 255, 255, 255, 255, 255, 255, 255, 255},
+    {255, 255, 255, 255, 255, 255, 255, 255, 255},
+    {255, 255, 255, 255, 255, 255, 255, 255, 255},
+    {160, 255, 255, 255, 255, 255, 255, 255, 160},
+    {0, 240, 255, 255, 255, 255, 255, 240, 0},
+    {0, 0, 160, 255, 255, 255, 160, 0, 0}
+#else
+#error "radar.c has no dot mask as wide as a dot of this display"
+#endif
 };
-_Static_assert(DOT_SIZE == 6, "prediction dot mask has diameter six");
 static const lv_image_dsc_t dot_stamp = {
-    .header = {.magic = LV_IMAGE_HEADER_MAGIC, .cf = LV_COLOR_FORMAT_A8, .w = DOT_SIZE, .h = DOT_SIZE,
+    .header = {.magic = LV_IMAGE_HEADER_MAGIC, .cf = LV_COLOR_FORMAT_A8, .w = RADAR_DOT_SIZE_PX, .h = RADAR_DOT_SIZE_PX,
                .stride = sizeof(dot_alpha[0])},
     .data_size = sizeof(dot_alpha), .data = &dot_alpha[0][0],
 };
@@ -677,16 +672,16 @@ static void draw_track(lv_layer_t * layer, const radar_t * radar, const placed_t
                        const radar_target_t * target, int32_t outer)
 {
     float pixels_per_nm = (float)outer / (float)radar->range_nm;
-    float bearing = (float)target->bearing_deg * radians_per_degree;
+    float bearing = (float)target->bearing_deg * earth_radians_per_degree;
     float right_nm = sinf(bearing) * target->distance_nm;
     float ahead_nm = cosf(bearing) * target->distance_nm;
 
-    radar_point_t path[RADAR_TAIL_HISTORY_S + 1] = {{0, 0}};
+    radar_point_t path[DISPLAY_TAIL_SAMPLES + 1] = {{0, 0}};
     for(uint32_t i = 0; i < target->tail_count; i++) {
         path[i + 1].x = (target->tail[i].right_nm - right_nm) * pixels_per_nm;
         path[i + 1].y = -(target->tail[i].ahead_nm - ahead_nm) * pixels_per_nm;
     }
-    radar_tail_part_t parts[RADAR_TAIL_HISTORY_S + RADAR_TAIL_STEPS];
+    radar_tail_part_t parts[DISPLAY_TAIL_SAMPLES + RADAR_TAIL_STEPS];
     uint32_t part_count = radar_track_tail(path, target->tail_count + 1, parts);
 
     draw_stroke_mask(layer, placed->at, parts, part_count, TRAFFIC_COLOR_OTHER);
@@ -701,10 +696,10 @@ static void draw_track(lv_layer_t * layer, const radar_t * radar, const placed_t
     dot.recolor_opa = LV_OPA_COVER;
     for(uint32_t i = 0; i < placed->dot_count; i++) {
         lv_area_t area;
-        area.x1 = placed->at.x + (int32_t)lroundf(placed->dots[i].x - DOT_SIZE / 2.0f);
-        area.y1 = placed->at.y + (int32_t)lroundf(placed->dots[i].y - DOT_SIZE / 2.0f);
-        area.x2 = area.x1 + DOT_SIZE - 1;
-        area.y2 = area.y1 + DOT_SIZE - 1;
+        area.x1 = placed->at.x + (int32_t)lroundf(placed->dots[i].x - RADAR_DOT_SIZE_PX / 2.0f);
+        area.y1 = placed->at.y + (int32_t)lroundf(placed->dots[i].y - RADAR_DOT_SIZE_PX / 2.0f);
+        area.x2 = area.x1 + RADAR_DOT_SIZE_PX - 1;
+        area.y2 = area.y1 + RADAR_DOT_SIZE_PX - 1;
         lv_draw_image(layer, &dot, &area);
     }
 }
@@ -730,11 +725,11 @@ static void draw_dashed_circle(lv_layer_t * layer, lv_point_t center, int32_t ra
 {
     float r = (float)radius;
     float length = 2 * (float)M_PI * r;
-    int32_t dashes = (int32_t)ceilf(length / (RECOVERY_DASH + RECOVERY_GAP));
+    int32_t dashes = (int32_t)ceilf(length / (RADAR_RECOVERY_DASH_PX + RADAR_RECOVERY_GAP_PX));
     for(int32_t dash = 0; dash < dashes; dash++) {
-        float along = (float)dash * (RECOVERY_DASH + RECOVERY_GAP);
+        float along = (float)dash * (RADAR_RECOVERY_DASH_PX + RADAR_RECOVERY_GAP_PX);
         float from = along / r;
-        float to = LV_MIN(along + RECOVERY_DASH, length) / r;
+        float to = LV_MIN(along + RADAR_RECOVERY_DASH_PX, length) / r;
         radar_point_t begin = {sinf(from) * r, -cosf(from) * r};
         radar_point_t end = {sinf(to) * r, -cosf(to) * r};
         draw_dash(layer, center, begin, end);
@@ -752,12 +747,12 @@ static void draw_bands(lv_layer_t * layer, const radar_track_bands_t * bands, lv
         if(wedge->level == RADAR_BAND_RECOVERY) {
             continue;
         }
-        draw_ring(layer, center, (WEDGE_INNER_RADIUS_PX + outer) / 2, outer - WEDGE_INNER_RADIUS_PX, wedge->start_deg,
-                  wedge->start_deg + wedge->sweep_deg, band_color(wedge->level),
+        draw_ring(layer, center, (RADAR_WEDGE_INNER_RADIUS_PX + outer) / 2, outer - RADAR_WEDGE_INNER_RADIUS_PX,
+                  wedge->start_deg, wedge->start_deg + wedge->sweep_deg, band_color(wedge->level),
                   (lv_opa_t)(LV_OPA_COVER * fill[wedge->level] / 100), RADAR_WEDGE_TAG);
     }
     for(uint32_t i = 0; i < bands->limit_count; i++) {
-        draw_spoke(layer, center, bands->limits[i].deg, WEDGE_INNER_RADIUS_PX, outer, LIMIT_WIDTH,
+        draw_spoke(layer, center, bands->limits[i].deg, RADAR_WEDGE_INNER_RADIUS_PX, outer, RADAR_LIMIT_WIDTH_PX,
                    lv_color_mix(band_color(bands->limits[i].level), bg, LV_OPA_50), LV_OPA_COVER);
     }
 }
@@ -766,7 +761,7 @@ static void draw_bands(lv_layer_t * layer, const radar_track_bands_t * bands, lv
 static void draw_way_out(radar_t * radar, lv_layer_t * layer, const radar_track_bands_t * bands,
                          lv_point_t center, int32_t outer)
 {
-    if(recovery_sectors_draw(&radar->recovery_sectors, layer, bands, center, outer, lv_subject_get_color(color_green))) {
+    if(radar_recovery_draw(&radar->recovery_sectors, layer, bands, center, outer, lv_subject_get_color(color_green))) {
         return;
     }
     for(uint32_t i = 0; i < bands->wedge_count; i++) {
@@ -776,15 +771,16 @@ static void draw_way_out(radar_t * radar, lv_layer_t * layer, const radar_track_
         }
         if(wedge->sweep_deg >= 360) {
             draw_dashed_circle(layer, center, outer);
-            draw_dashed_circle(layer, center, WEDGE_INNER_RADIUS_PX);
+            draw_dashed_circle(layer, center, RADAR_WEDGE_INNER_RADIUS_PX);
             continue;
         }
-        float length = radar_bands_edge_length(wedge, WEDGE_INNER_RADIUS_PX, outer);
-        int32_t dashes = (int32_t)ceilf(length / (RECOVERY_DASH + RECOVERY_GAP));
+        float length = radar_bands_edge_length(wedge, RADAR_WEDGE_INNER_RADIUS_PX, outer);
+        int32_t dashes = (int32_t)ceilf(length / (RADAR_RECOVERY_DASH_PX + RADAR_RECOVERY_GAP_PX));
         for(int32_t dash = 0; dash < dashes; dash++) {
-            float along = (float)dash * (RECOVERY_DASH + RECOVERY_GAP);
-            draw_dash(layer, center, radar_bands_edge(wedge, WEDGE_INNER_RADIUS_PX, outer, along),
-                      radar_bands_edge(wedge, WEDGE_INNER_RADIUS_PX, outer, LV_MIN(along + RECOVERY_DASH, length)));
+            float along = (float)dash * (RADAR_RECOVERY_DASH_PX + RADAR_RECOVERY_GAP_PX);
+            draw_dash(layer, center, radar_bands_edge(wedge, RADAR_WEDGE_INNER_RADIUS_PX, outer, along),
+                      radar_bands_edge(wedge, RADAR_WEDGE_INNER_RADIUS_PX, outer,
+                                       LV_MIN(along + RADAR_RECOVERY_DASH_PX, length)));
         }
     }
 }
@@ -803,10 +799,11 @@ static void draw_tape(lv_layer_t * layer, const radar_tape_band_t * bands, uint3
                  band_color(stretches[i].level));
     }
 
-    int32_t mark = center.y - TAPE_MARK_HEIGHT_PX / 2;
-    draw_box(layer, x - TAPE_MARK_MARGIN_PX, mark - TAPE_MARK_MARGIN_PX, x + ALERT_STRIP_WIDTH - 1 + TAPE_MARK_MARGIN_PX,
-             mark + TAPE_MARK_HEIGHT_PX - 1 + TAPE_MARK_MARGIN_PX, bg);
-    draw_box(layer, x, mark, x + ALERT_STRIP_WIDTH - 1, mark + TAPE_MARK_HEIGHT_PX - 1, lv_subject_get_color(color_label));
+    int32_t mark = center.y - RADAR_TAPE_MARK_HEIGHT_PX / 2;
+    draw_box(layer, x - RADAR_TAPE_MARK_MARGIN_PX, mark - RADAR_TAPE_MARK_MARGIN_PX,
+             x + ALERT_STRIP_WIDTH - 1 + RADAR_TAPE_MARK_MARGIN_PX, mark + RADAR_TAPE_MARK_HEIGHT_PX - 1 + RADAR_TAPE_MARK_MARGIN_PX, bg);
+    draw_box(layer, x, mark, x + ALERT_STRIP_WIDTH - 1, mark + RADAR_TAPE_MARK_HEIGHT_PX - 1,
+             lv_subject_get_color(color_label));
 }
 
 static void draw_box(lv_layer_t * layer, int32_t x1, int32_t y1, int32_t x2, int32_t y2, lv_color_t color)
@@ -859,11 +856,11 @@ static lv_color_t level_color(const radar_target_t * target)
         return TRAFFIC_COLOR_OTHER;
     }
     switch(target->level) {
-        case TRAFFIC_LEVEL_ALERT:
+        case CONFLICT_LEVEL_ALERT:
             return lv_subject_get_color(color_red);
-        case TRAFFIC_LEVEL_ADVISORY:
+        case CONFLICT_LEVEL_ADVISORY:
             return lv_subject_get_color(color_yellow);
-        case TRAFFIC_LEVEL_PROXIMATE:
+        case CONFLICT_LEVEL_PROXIMATE:
             return lv_subject_get_color(color_label);
         default:
             return TRAFFIC_COLOR_OTHER;

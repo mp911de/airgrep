@@ -45,14 +45,21 @@ static void page_system_lv_label_13_style_text_color_binding_cb(lv_observer_t * 
 static void page_system_lv_label_14_text_binding_cb(lv_observer_t * observer, lv_subject_t * subject);
 static void page_system_lv_label_15_text_binding_cb(lv_observer_t * observer, lv_subject_t * subject);
 static void page_system_lv_label_16_text_binding_cb(lv_observer_t * observer, lv_subject_t * subject);
+static void page_system_brightness_automatic_row_hidden_binding_cb(lv_observer_t * observer, lv_subject_t * subject);
+static void page_system_brightness_automatic_checked_binding_cb(lv_observer_t * observer, lv_subject_t * subject);
+static void page_system_brightness_automatic_style_bg_color_binding_cb(lv_observer_t * observer, lv_subject_t * subject);
+static void page_system_brightness_automatic_style_bg_color_binding_cb_2(lv_observer_t * observer, lv_subject_t * subject);
+static void page_system_set_subject_cb_2(lv_event_t * e);
+static void page_system_brightness_row_hidden_binding_cb(lv_observer_t * observer, lv_subject_t * subject);
 static void page_system_track_history_checked_binding_cb(lv_observer_t * observer, lv_subject_t * subject);
 static void page_system_track_history_style_bg_color_binding_cb(lv_observer_t * observer, lv_subject_t * subject);
 static void page_system_track_history_style_bg_color_binding_cb_2(lv_observer_t * observer, lv_subject_t * subject);
-static void page_system_set_subject_cb_2(lv_event_t * e);
+static void page_system_set_subject_cb_3(lv_event_t * e);
 static void page_system_conflict_indicator_checked_binding_cb(lv_observer_t * observer, lv_subject_t * subject);
 static void page_system_conflict_indicator_style_bg_color_binding_cb(lv_observer_t * observer, lv_subject_t * subject);
 static void page_system_conflict_indicator_style_bg_color_binding_cb_2(lv_observer_t * observer, lv_subject_t * subject);
-static void page_system_set_subject_cb_3(lv_event_t * e);
+static void page_system_set_subject_cb_4(lv_event_t * e);
+static void page_system_sheet_style_bg_color_binding_cb(lv_observer_t * observer, lv_subject_t * subject);
 
 lv_obj_t * page_system_create(lv_obj_t * parent)
 {
@@ -76,7 +83,12 @@ lv_obj_t * page_system_create(lv_obj_t * parent)
         lv_obj_set_scroll_dir(sheet, LV_DIR_VER);
         lv_obj_set_scroll_elastic(sheet, false);
         lv_obj_set_scrollbar_mode(sheet, LV_SCROLLBAR_MODE_ACTIVE);
-        lv_obj_set_style_pad_column(sheet, 16, 0);
+        lv_obj_set_style_width(sheet, P4, LV_PART_SCROLLBAR);
+        lv_obj_set_style_radius(sheet, P2, LV_PART_SCROLLBAR);
+        lv_obj_set_style_pad_right(sheet, P2, LV_PART_SCROLLBAR);
+        lv_obj_set_style_bg_opa(sheet, (255 * 100 / 100), LV_PART_SCROLLBAR);
+        lv_subject_add_observer_obj(color_grid, page_system_sheet_style_bg_color_binding_cb, sheet, NULL);
+        lv_obj_set_style_pad_column(sheet, P16, 0);
         lv_obj_remove_theme(sheet, LV_PART_MAIN);
         lv_obj_t * left = lv_obj_create(sheet);
         lv_obj_set_name(left, "left");
@@ -95,20 +107,19 @@ lv_obj_t * page_system_create(lv_obj_t * parent)
         if (list_row_0_value) {
         lv_obj_t * time_zone_automatic = lv_switch_create(list_row_0_value);
         lv_obj_set_name(time_zone_automatic, "time_zone_automatic");
-        lv_obj_set_width(time_zone_automatic, 76);
-        lv_obj_set_height(time_zone_automatic, 44);
-        lv_obj_set_style_translate_y(time_zone_automatic, 2, 0);
+        lv_obj_set_width(time_zone_automatic, P76);
+        lv_obj_set_height(time_zone_automatic, P44);
         lv_subject_add_observer_obj(subject_time_zone_automatic, page_system_time_zone_automatic_checked_binding_cb, time_zone_automatic, NULL);
         lv_subject_add_observer_obj(color_control, page_system_time_zone_automatic_style_bg_color_binding_cb, time_zone_automatic, NULL);
         lv_obj_set_style_bg_opa(time_zone_automatic, (255 * 100 / 100), 0);
-        lv_obj_set_style_radius(time_zone_automatic, 22, 0);
+        lv_obj_set_style_radius(time_zone_automatic, P22, 0);
         lv_subject_add_observer_obj(color_green, page_system_time_zone_automatic_style_bg_color_binding_cb_2, time_zone_automatic, NULL);
         lv_obj_set_style_bg_opa(time_zone_automatic, (255 * 100 / 100), LV_PART_INDICATOR | LV_STATE_CHECKED);
-        lv_obj_set_style_radius(time_zone_automatic, 22, LV_PART_INDICATOR);
+        lv_obj_set_style_radius(time_zone_automatic, P22, LV_PART_INDICATOR);
         lv_obj_set_style_bg_color(time_zone_automatic, lv_color_hex(0xffffff), LV_PART_KNOB);
         lv_obj_set_style_bg_opa(time_zone_automatic, (255 * 100 / 100), LV_PART_KNOB);
-        lv_obj_set_style_radius(time_zone_automatic, 22, LV_PART_KNOB);
-        lv_obj_set_style_pad_all(time_zone_automatic, -3, LV_PART_KNOB);
+        lv_obj_set_style_radius(time_zone_automatic, P22, LV_PART_KNOB);
+        lv_obj_set_style_pad_all(time_zone_automatic, 0 - P3, LV_PART_KNOB);
         lv_obj_remove_theme(time_zone_automatic, LV_PART_MAIN);
         lv_obj_remove_theme(time_zone_automatic, LV_PART_INDICATOR);
         lv_obj_remove_theme(time_zone_automatic, LV_PART_KNOB);
@@ -195,28 +206,24 @@ lv_obj_t * page_system_create(lv_obj_t * parent)
         lv_obj_t * lv_image_0 = lv_image_create(list_row_2_value);
         lv_image_set_src(lv_image_0, icon_signal_0);
         lv_subject_add_observer_obj(subject_signal, page_system_lv_image_0_hidden_binding_cb, lv_image_0, NULL);
-        lv_obj_set_style_translate_y(lv_image_0, 2, 0);
         lv_subject_add_observer_obj(color_label, page_system_lv_image_0_style_image_recolor_binding_cb, lv_image_0, NULL);
         lv_obj_set_style_image_recolor_opa(lv_image_0, (255 * 100 / 100), 0);
 
         lv_obj_t * lv_image_1 = lv_image_create(list_row_2_value);
         lv_image_set_src(lv_image_1, icon_signal_1);
         lv_subject_add_observer_obj(subject_signal, page_system_lv_image_1_hidden_binding_cb, lv_image_1, NULL);
-        lv_obj_set_style_translate_y(lv_image_1, 2, 0);
         lv_subject_add_observer_obj(color_label, page_system_lv_image_1_style_image_recolor_binding_cb, lv_image_1, NULL);
         lv_obj_set_style_image_recolor_opa(lv_image_1, (255 * 100 / 100), 0);
 
         lv_obj_t * lv_image_2 = lv_image_create(list_row_2_value);
         lv_image_set_src(lv_image_2, icon_signal_2);
         lv_subject_add_observer_obj(subject_signal, page_system_lv_image_2_hidden_binding_cb, lv_image_2, NULL);
-        lv_obj_set_style_translate_y(lv_image_2, 2, 0);
         lv_subject_add_observer_obj(color_label, page_system_lv_image_2_style_image_recolor_binding_cb, lv_image_2, NULL);
         lv_obj_set_style_image_recolor_opa(lv_image_2, (255 * 100 / 100), 0);
 
         lv_obj_t * lv_image_3 = lv_image_create(list_row_2_value);
         lv_image_set_src(lv_image_3, icon_signal_3);
         lv_subject_add_observer_obj(subject_signal, page_system_lv_image_3_hidden_binding_cb, lv_image_3, NULL);
-        lv_obj_set_style_translate_y(lv_image_3, 2, 0);
         lv_subject_add_observer_obj(color_label, page_system_lv_image_3_style_image_recolor_binding_cb, lv_image_3, NULL);
         lv_obj_set_style_image_recolor_opa(lv_image_3, (255 * 100 / 100), 0);
 
@@ -271,7 +278,7 @@ lv_obj_t * page_system_create(lv_obj_t * parent)
         if (list_row_4_value) {
         lv_obj_t * lv_label_12 = lv_label_create(list_row_4_value);
         lv_subject_add_observer_obj(subject_device_id, page_system_lv_label_12_text_binding_cb, lv_label_12, NULL);
-        lv_obj_set_style_text_font(lv_label_12, font_text, 0);
+        lv_obj_set_style_text_font(lv_label_12, font_label, 0);
         lv_subject_add_observer_obj(color_label_2, page_system_lv_label_12_style_text_color_binding_cb, lv_label_12, NULL);
         } else {
         LV_LOG_WARN("`value` slot of `list_row_4` doesn't exist");
@@ -371,29 +378,66 @@ lv_obj_t * page_system_create(lv_obj_t * parent)
         LV_LOG_WARN("`value` slot of `list_row_6` doesn't exist");
         }
 
+        lv_obj_t * brightness_automatic_row = list_row_create(list_group_5_rows, "brightness_automatic", true);
+        lv_obj_set_name(brightness_automatic_row, "brightness_automatic_row");
+        lv_subject_add_observer_obj(subject_brightness_rows, page_system_brightness_automatic_row_hidden_binding_cb, brightness_automatic_row, NULL);
+        lv_obj_t * brightness_automatic_row_value = list_row_get_value(brightness_automatic_row);
+        if (brightness_automatic_row_value) {
+        lv_obj_t * brightness_automatic = lv_switch_create(brightness_automatic_row_value);
+        lv_obj_set_name(brightness_automatic, "brightness_automatic");
+        lv_obj_set_width(brightness_automatic, P76);
+        lv_obj_set_height(brightness_automatic, P44);
+        lv_subject_add_observer_obj(subject_brightness_automatic, page_system_brightness_automatic_checked_binding_cb, brightness_automatic, NULL);
+        lv_subject_add_observer_obj(color_control, page_system_brightness_automatic_style_bg_color_binding_cb, brightness_automatic, NULL);
+        lv_obj_set_style_bg_opa(brightness_automatic, (255 * 100 / 100), 0);
+        lv_obj_set_style_radius(brightness_automatic, P22, 0);
+        lv_subject_add_observer_obj(color_green, page_system_brightness_automatic_style_bg_color_binding_cb_2, brightness_automatic, NULL);
+        lv_obj_set_style_bg_opa(brightness_automatic, (255 * 100 / 100), LV_PART_INDICATOR | LV_STATE_CHECKED);
+        lv_obj_set_style_radius(brightness_automatic, P22, LV_PART_INDICATOR);
+        lv_obj_set_style_bg_color(brightness_automatic, lv_color_hex(0xffffff), LV_PART_KNOB);
+        lv_obj_set_style_bg_opa(brightness_automatic, (255 * 100 / 100), LV_PART_KNOB);
+        lv_obj_set_style_radius(brightness_automatic, P22, LV_PART_KNOB);
+        lv_obj_set_style_pad_all(brightness_automatic, 0 - P3, LV_PART_KNOB);
+        lv_obj_remove_theme(brightness_automatic, LV_PART_MAIN);
+        lv_obj_remove_theme(brightness_automatic, LV_PART_INDICATOR);
+        lv_obj_remove_theme(brightness_automatic, LV_PART_KNOB);
+        lv_obj_add_event_cb(brightness_automatic, page_system_set_subject_cb_2, LV_EVENT_CLICKED, NULL);
+        } else {
+        LV_LOG_WARN("`value` slot of `brightness_automatic_row` doesn't exist");
+        }
+
+        lv_obj_t * brightness_row = list_row_create(list_group_5_rows, "brightness", true);
+        lv_obj_set_name(brightness_row, "brightness_row");
+        lv_subject_add_observer_obj(subject_brightness_rows, page_system_brightness_row_hidden_binding_cb, brightness_row, NULL);
+        lv_obj_t * brightness_row_value = list_row_get_value(brightness_row);
+        if (brightness_row_value) {
+        stepper_brightness_create(brightness_row_value);
+        } else {
+        LV_LOG_WARN("`value` slot of `brightness_row` doesn't exist");
+        }
+
         lv_obj_t * list_row_7 = list_row_create(list_group_5_rows, "track_history", true);
         lv_obj_t * list_row_7_value = list_row_get_value(list_row_7);
         if (list_row_7_value) {
         lv_obj_t * track_history = lv_switch_create(list_row_7_value);
         lv_obj_set_name(track_history, "track_history");
-        lv_obj_set_width(track_history, 76);
-        lv_obj_set_height(track_history, 44);
-        lv_obj_set_style_translate_y(track_history, 1, 0);
+        lv_obj_set_width(track_history, P76);
+        lv_obj_set_height(track_history, P44);
         lv_subject_add_observer_obj(subject_track_history, page_system_track_history_checked_binding_cb, track_history, NULL);
         lv_subject_add_observer_obj(color_control, page_system_track_history_style_bg_color_binding_cb, track_history, NULL);
         lv_obj_set_style_bg_opa(track_history, (255 * 100 / 100), 0);
-        lv_obj_set_style_radius(track_history, 22, 0);
+        lv_obj_set_style_radius(track_history, P22, 0);
         lv_subject_add_observer_obj(color_green, page_system_track_history_style_bg_color_binding_cb_2, track_history, NULL);
         lv_obj_set_style_bg_opa(track_history, (255 * 100 / 100), LV_PART_INDICATOR | LV_STATE_CHECKED);
-        lv_obj_set_style_radius(track_history, 22, LV_PART_INDICATOR);
+        lv_obj_set_style_radius(track_history, P22, LV_PART_INDICATOR);
         lv_obj_set_style_bg_color(track_history, lv_color_hex(0xffffff), LV_PART_KNOB);
         lv_obj_set_style_bg_opa(track_history, (255 * 100 / 100), LV_PART_KNOB);
-        lv_obj_set_style_radius(track_history, 22, LV_PART_KNOB);
-        lv_obj_set_style_pad_all(track_history, -3, LV_PART_KNOB);
+        lv_obj_set_style_radius(track_history, P22, LV_PART_KNOB);
+        lv_obj_set_style_pad_all(track_history, 0 - P3, LV_PART_KNOB);
         lv_obj_remove_theme(track_history, LV_PART_MAIN);
         lv_obj_remove_theme(track_history, LV_PART_INDICATOR);
         lv_obj_remove_theme(track_history, LV_PART_KNOB);
-        lv_obj_add_event_cb(track_history, page_system_set_subject_cb_2, LV_EVENT_CLICKED, NULL);
+        lv_obj_add_event_cb(track_history, page_system_set_subject_cb_3, LV_EVENT_CLICKED, NULL);
         } else {
         LV_LOG_WARN("`value` slot of `list_row_7` doesn't exist");
         }
@@ -411,24 +455,23 @@ lv_obj_t * page_system_create(lv_obj_t * parent)
         if (list_row_9_value) {
         lv_obj_t * conflict_indicator = lv_switch_create(list_row_9_value);
         lv_obj_set_name(conflict_indicator, "conflict_indicator");
-        lv_obj_set_width(conflict_indicator, 76);
-        lv_obj_set_height(conflict_indicator, 44);
-        lv_obj_set_style_translate_y(conflict_indicator, 1, 0);
+        lv_obj_set_width(conflict_indicator, P76);
+        lv_obj_set_height(conflict_indicator, P44);
         lv_subject_add_observer_obj(subject_conflict_indicator, page_system_conflict_indicator_checked_binding_cb, conflict_indicator, NULL);
         lv_subject_add_observer_obj(color_control, page_system_conflict_indicator_style_bg_color_binding_cb, conflict_indicator, NULL);
         lv_obj_set_style_bg_opa(conflict_indicator, (255 * 100 / 100), 0);
-        lv_obj_set_style_radius(conflict_indicator, 22, 0);
+        lv_obj_set_style_radius(conflict_indicator, P22, 0);
         lv_subject_add_observer_obj(color_green, page_system_conflict_indicator_style_bg_color_binding_cb_2, conflict_indicator, NULL);
         lv_obj_set_style_bg_opa(conflict_indicator, (255 * 100 / 100), LV_PART_INDICATOR | LV_STATE_CHECKED);
-        lv_obj_set_style_radius(conflict_indicator, 22, LV_PART_INDICATOR);
+        lv_obj_set_style_radius(conflict_indicator, P22, LV_PART_INDICATOR);
         lv_obj_set_style_bg_color(conflict_indicator, lv_color_hex(0xffffff), LV_PART_KNOB);
         lv_obj_set_style_bg_opa(conflict_indicator, (255 * 100 / 100), LV_PART_KNOB);
-        lv_obj_set_style_radius(conflict_indicator, 22, LV_PART_KNOB);
-        lv_obj_set_style_pad_all(conflict_indicator, -3, LV_PART_KNOB);
+        lv_obj_set_style_radius(conflict_indicator, P22, LV_PART_KNOB);
+        lv_obj_set_style_pad_all(conflict_indicator, 0 - P3, LV_PART_KNOB);
         lv_obj_remove_theme(conflict_indicator, LV_PART_MAIN);
         lv_obj_remove_theme(conflict_indicator, LV_PART_INDICATOR);
         lv_obj_remove_theme(conflict_indicator, LV_PART_KNOB);
-        lv_obj_add_event_cb(conflict_indicator, page_system_set_subject_cb_3, LV_EVENT_CLICKED, NULL);
+        lv_obj_add_event_cb(conflict_indicator, page_system_set_subject_cb_4, LV_EVENT_CLICKED, NULL);
         } else {
         LV_LOG_WARN("`value` slot of `list_row_9` doesn't exist");
         }
@@ -754,6 +797,47 @@ static void page_system_lv_label_16_text_binding_cb(lv_observer_t * observer, lv
     lv_label_set_text(obj, lv_subject_get_string(subject_icao));
 }
 
+static void page_system_brightness_automatic_row_hidden_binding_cb(lv_observer_t * observer, lv_subject_t * subject)
+{
+    LV_UNUSED(subject);
+    lv_obj_t * obj = lv_observer_get_target_obj(observer);
+    lv_obj_set_hidden(obj, lv_subject_get_int(subject_brightness_rows) != 2);
+}
+
+static void page_system_brightness_automatic_checked_binding_cb(lv_observer_t * observer, lv_subject_t * subject)
+{
+    LV_UNUSED(subject);
+    lv_obj_t * obj = lv_observer_get_target_obj(observer);
+    lv_obj_set_checked(obj, lv_subject_get_int(subject_brightness_automatic) == 1);
+}
+
+static void page_system_brightness_automatic_style_bg_color_binding_cb(lv_observer_t * observer, lv_subject_t * subject)
+{
+    LV_UNUSED(subject);
+    lv_obj_t * obj = lv_observer_get_target_obj(observer);
+    lv_obj_set_style_bg_color(obj, lv_subject_get_color(color_control), 0);
+}
+
+static void page_system_brightness_automatic_style_bg_color_binding_cb_2(lv_observer_t * observer, lv_subject_t * subject)
+{
+    LV_UNUSED(subject);
+    lv_obj_t * obj = lv_observer_get_target_obj(observer);
+    lv_obj_set_style_bg_color(obj, lv_subject_get_color(color_green), LV_PART_INDICATOR | LV_STATE_CHECKED);
+}
+
+static void page_system_set_subject_cb_2(lv_event_t * e)
+{
+    LV_UNUSED(e);
+    lv_subject_set_int(subject_brightness_automatic, !lv_subject_get_int(subject_brightness_automatic));
+}
+
+static void page_system_brightness_row_hidden_binding_cb(lv_observer_t * observer, lv_subject_t * subject)
+{
+    LV_UNUSED(subject);
+    lv_obj_t * obj = lv_observer_get_target_obj(observer);
+    lv_obj_set_hidden(obj, lv_subject_get_int(subject_brightness_rows) == 0);
+}
+
 static void page_system_track_history_checked_binding_cb(lv_observer_t * observer, lv_subject_t * subject)
 {
     LV_UNUSED(subject);
@@ -775,7 +859,7 @@ static void page_system_track_history_style_bg_color_binding_cb_2(lv_observer_t 
     lv_obj_set_style_bg_color(obj, lv_subject_get_color(color_green), LV_PART_INDICATOR | LV_STATE_CHECKED);
 }
 
-static void page_system_set_subject_cb_2(lv_event_t * e)
+static void page_system_set_subject_cb_3(lv_event_t * e)
 {
     LV_UNUSED(e);
     lv_subject_set_int(subject_track_history, !lv_subject_get_int(subject_track_history));
@@ -802,9 +886,15 @@ static void page_system_conflict_indicator_style_bg_color_binding_cb_2(lv_observ
     lv_obj_set_style_bg_color(obj, lv_subject_get_color(color_green), LV_PART_INDICATOR | LV_STATE_CHECKED);
 }
 
-static void page_system_set_subject_cb_3(lv_event_t * e)
+static void page_system_set_subject_cb_4(lv_event_t * e)
 {
     LV_UNUSED(e);
     lv_subject_set_int(subject_conflict_indicator, !lv_subject_get_int(subject_conflict_indicator));
 }
 
+static void page_system_sheet_style_bg_color_binding_cb(lv_observer_t * observer, lv_subject_t * subject)
+{
+    LV_UNUSED(subject);
+    lv_obj_t * obj = lv_observer_get_target_obj(observer);
+    lv_obj_set_style_bg_color(obj, lv_subject_get_color(color_grid), LV_PART_SCROLLBAR);
+}

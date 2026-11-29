@@ -9,15 +9,20 @@
 			scroll_dir="ver"
 			scroll_elastic="false"
 			scrollbar_mode="active"
+			style_width-scrollbar="{p4}"
+			style_radius-scrollbar="{p2}"
+			style_pad_right-scrollbar="{p2}"
+			style_bg_opa-scrollbar="100%"
+			style_bg_color-scrollbar="{color_grid}"
 			style_bg_color="{color_surface}"
 			style_bg_opa="100%"
-			style_pad_left="24"
-			style_pad_right="32"
-			style_pad_top="21"
-			style_pad_bottom="20"
+			style_pad_left="{p24}"
+			style_pad_right="{p24}"
+			style_pad_top="{p20 + text_line_top}"
+			style_pad_bottom="{p20}"
 		>
 			<remove_theme selector="main" />
-			<lv_label name="license_text" width="100%" style_text_line_space="3" />
+			<lv_label name="license_text" width="100%" style_text_line_space="{text_line_space}" />
 		</lv_obj>
 	</view>
 </component>

@@ -11,7 +11,7 @@
     #include "lvgl_private/lvgl_private.h"
 #endif
 
-enum { DIRECTIONS = 36, STEP_TENTHS = 100, GROUPS = 18 };
+enum { DIRECTIONS = 36, STEP_TENTHS = 100, PLAIN_AND_OUTLINE = 2, GROUPS = PLAIN_AND_OUTLINE * RADAR_SYMBOL_COUNT };
 
 typedef struct {
     lv_image_dsc_t image;
@@ -26,9 +26,7 @@ typedef struct {
 
 static symbol_group_t * groups;
 static lv_display_t * owner;
-static uint32_t mask_count;
-static uint32_t pixel_bytes;
-static uint32_t cache_hits, cache_misses;
+
 static void * allocate(size_t size)
 {
     const size_t alignment = LV_MAX(LV_DRAW_BUF_ALIGN, sizeof(void *));
@@ -39,54 +37,21 @@ static void * allocate(size_t size)
 #endif
 }
 
-void radar_symbol_atlas_usage(uint32_t * masks, uint32_t * bytes)
+static void display_deleted(lv_event_t * e)
 {
-    *masks = mask_count;
-    *bytes = pixel_bytes;
-}
-
-void radar_symbol_atlas_lookups(uint32_t * hits, uint32_t * misses)
-{
-    *hits = cache_hits;
-    *misses = cache_misses;
-}
-
-static void drop_mask(atlas_mask_t * entry)
-{
-    lv_image_cache_drop(&entry->image);
-    free((void *)entry->image.data);
-    entry->image.data = NULL;
-    pixel_bytes -= entry->image.data_size;
-    mask_count--;
-}
-
-/* Between completed refreshes, no queued image task still holds these descriptors. */
-void radar_symbol_atlas_release(void)
-{
-    if(!groups) {
-        return;
-    }
-    for(size_t g = 0; g < GROUPS; g++) {
+    LV_UNUSED(e);
+    for(size_t g = 0; groups && g < GROUPS; g++) {
         for(size_t d = 0; d < DIRECTIONS; d++) {
             atlas_mask_t * entry = &groups[g].direction[d];
             if(entry->image.data) {
-                drop_mask(entry);
+                lv_image_cache_drop(&entry->image);
+                free((void *)entry->image.data);
             }
         }
     }
     free(groups);
     groups = NULL;
-    cache_hits = 0;
-    cache_misses = 0;
-}
-
-static void display_event(lv_event_t * e)
-{
-    lv_event_code_t code = lv_event_get_code(e);
-    if(code == LV_EVENT_DELETE) {
-        radar_symbol_atlas_release();
-        owner = NULL;
-    }
+    owner = NULL;
 }
 
 static bool attach(lv_display_t * display)
@@ -95,7 +60,7 @@ static bool attach(lv_display_t * display)
         return false;
     }
     if(!owner) {
-        if(!lv_display_add_event_cb(display, display_event, LV_EVENT_DELETE, NULL)) {
+        if(!lv_display_add_event_cb(display, display_deleted, LV_EVENT_DELETE, NULL)) {
             return false;
         }
         owner = display;
@@ -166,8 +131,6 @@ static bool rasterize(atlas_mask_t * entry, const lv_draw_image_dsc_t * transfor
     entry->image = (lv_image_dsc_t){.header = {.magic = LV_IMAGE_HEADER_MAGIC, .cf = LV_COLOR_FORMAT_A8,
                                                .w = width, .h = height, .stride = stride},
                                    .data_size = size, .data = pixels};
-    mask_count++;
-    pixel_bytes += size;
     return true;
 }
 
@@ -181,14 +144,8 @@ static atlas_mask_t * get_mask(const lv_draw_image_dsc_t * transform)
         group->source = transform->src;
         group->scale = transform->scale_x;
         atlas_mask_t * entry = &group->direction[transform->rotation / STEP_TENTHS];
-        if(!entry->image.data) {
-            cache_misses++;
-            if(!rasterize(entry, transform)) {
-                return NULL;
-            }
-        }
-        else {
-            cache_hits++;
+        if(!entry->image.data && !rasterize(entry, transform)) {
+            return NULL;
         }
         return entry;
     }
@@ -222,11 +179,9 @@ bool radar_symbol_atlas_draw(lv_layer_t * layer, lv_draw_image_dsc_t * image, co
     return true;
 }
 
-enum { DETAILED_SYMBOLS = 6 };
-
 static const void * detailed_symbol(unsigned index)
 {
-    const void * symbols[DETAILED_SYMBOLS] = {
+    const void * symbols[RADAR_KIND_SYMBOL_COUNT] = {
         symbol_light, symbol_airliner, symbol_glider, symbol_helicopter, symbol_balloon, symbol_unknown
     };
     return symbols[index];
@@ -260,7 +215,7 @@ static bool warm_symbol(const lv_image_dsc_t * symbol, int32_t scale, unsigned d
 
 bool radar_symbol_atlas_warm_next(lv_display_t * display, bool simple, unsigned bucket)
 {
-    unsigned last = simple ? DIRECTIONS + 1 : DETAILED_SYMBOLS * DIRECTIONS;
+    unsigned last = simple ? DIRECTIONS + 1 : RADAR_KIND_SYMBOL_COUNT * DIRECTIONS;
     if(bucket > last || !attach(display)) {
         return false;
     }

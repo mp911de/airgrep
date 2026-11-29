@@ -53,11 +53,11 @@ lv_obj_t * page_create(lv_obj_t * parent, int32_t page)
         lv_obj_add_event_cb(lv_obj_0, page_get_instance_cb, page_get_instance_event, inst);
         lv_obj_set_x(lv_obj_0, 0);
         lv_obj_set_y(lv_obj_0, TOUCH);
-        lv_obj_set_width(lv_obj_0, 800);
-        lv_obj_set_height(lv_obj_0, 416);
+        lv_obj_set_width(lv_obj_0, lv_pct(100));
+        lv_obj_set_height(lv_obj_0, STAGE_HEIGHT - TOUCH);
         lv_obj_set_flex_flow(lv_obj_0, LV_FLEX_FLOW_COLUMN);
         lv_obj_set_scrollable(lv_obj_0, false);
-        lv_obj_set_style_translate_x(lv_obj_0, 800, 0);
+        lv_obj_set_style_translate_x(lv_obj_0, STAGE_WIDTH, 0);
         lv_subject_add_observer_obj(color_bg_grouped, page_lv_obj_0_style_bg_color_binding_cb, lv_obj_0, NULL);
         lv_obj_set_style_bg_opa(lv_obj_0, (255 * 100 / 100), 0);
 
@@ -120,7 +120,7 @@ static lv_anim_timeline_t * timeline_timeline_push_create(lv_obj_t * obj)
     lv_anim_init(&a);
     lv_anim_set_custom_exec_cb(&a, int_anim_exec_cb);
     lv_anim_set_var(&a, obj);
-    lv_anim_set_values(&a, 800, 0);
+    lv_anim_set_values(&a, STAGE_WIDTH, 0);
     lv_anim_set_duration(&a, 300);
     lv_anim_set_user_data(&a, (void *)((uintptr_t)selector_and_prop));
     lv_anim_set_path_cb(&a, lv_anim_path_custom_bezier3);

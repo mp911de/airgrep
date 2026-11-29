@@ -6,19 +6,11 @@ extern "C" {
 #endif
 
 #include <stdint.h>
+#include "radar_sizes.h"
 
-#define RADAR_MAX_TAIL_LENGTH_PX 72
-#define RADAR_STROKE_WIDTH_PX 3
 #define RADAR_TAIL_STEPS 5
 #define RADAR_DOT_COUNT 5
 #define RADAR_DOT_STEP_S 6
-/* The dots begin at the nose of the symbol, this far from its middle: from the nose to the first dot is as far as from dot to
- * dot. */
-#define RADAR_TRACK_NOSE 16
-#define RADAR_DOT_STEP_ALL 12
-#define RADAR_DOT_STEP_SOME 6
-#define RADAR_DOT_STEP_ENDS 3
-#define RADAR_TRACK_CLEAR 20
 
 /* Pixels from the symbol of the target, x to the right and y down. */
 typedef struct {

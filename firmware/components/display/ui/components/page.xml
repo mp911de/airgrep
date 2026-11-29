@@ -6,7 +6,7 @@
 
 	<animations>
 		<timeline name="timeline_push">
-			<animation prop="translate_x" target="self" start="800" end="0" duration="300" easing="bezier(0.2 0.8 0.2 1)" />
+			<animation prop="translate_x" target="self" start="{stage_width}" end="0" duration="300" easing="bezier(0.2 0.8 0.2 1)" />
 		</timeline>
 	</animations>
 
@@ -14,11 +14,11 @@
 		extends="lv_obj"
 		x="0"
 		y="{touch}"
-		width="800"
-		height="416"
+		width="100%"
+		height="{stage_height - touch}"
 		flex_flow="column"
 		scrollable="false"
-		style_translate_x="800"
+		style_translate_x="{stage_width}"
 		style_bg_color="{color_bg_grouped}"
 		style_bg_opa="100%"
 	>

@@ -6,10 +6,7 @@ extern "C" {
 #endif
 
 #include <stdint.h>
-
-#define RADAR_LABEL_GAP_PX 20
-#define RADAR_SYMBOL_RADIUS_PX 16
-#define RADAR_DOT_RADIUS_PX 3
+#include "radar_sizes.h"
 
 typedef struct {
     int32_t x;

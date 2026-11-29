@@ -1,6 +1,6 @@
 #include "radar_outline.h"
-#include "radar.h"
 #include "radar_grow.h"
+#include "radar_sizes.h"
 
 #ifdef LV_LVGL_H_INCLUDE_SIMPLE
     #include "lvgl_private.h"
@@ -11,10 +11,7 @@
 enum {
     RING_GLYPH_COUNT = sizeof("0123456789NM ") - 1,
     ALTITUDE_GLYPH_COUNT = sizeof(U"0123456789+−–") / sizeof(U"0"[0]) - 1,
-    TARGET_SYMBOL_COUNT = 7,
-    OWN_SYMBOL_COUNT = 2,
     GLYPH_MASK_CAPACITY = RING_GLYPH_COUNT + ALTITUDE_GLYPH_COUNT,
-    SYMBOL_MASK_CAPACITY = TARGET_SYMBOL_COUNT + OWN_SYMBOL_COUNT,
 };
 
 static struct {
@@ -27,7 +24,7 @@ static struct {
     const lv_image_dsc_t * image;
     int32_t source_radius_px;
     lv_draw_buf_t * mask;
-} symbol_cache[SYMBOL_MASK_CAPACITY];
+} symbol_cache[RADAR_SYMBOL_COUNT];
 
 static lv_display_t * owner;
 
@@ -42,7 +39,7 @@ static void release_caches(lv_event_t * e)
             lv_draw_buf_destroy(glyph_cache[i].mask);
         }
     }
-    for(size_t i = 0; i < SYMBOL_MASK_CAPACITY; i++) {
+    for(size_t i = 0; i < RADAR_SYMBOL_COUNT; i++) {
         if(symbol_cache[i].mask) {
             lv_image_cache_drop(symbol_cache[i].mask);
             lv_draw_buf_destroy(symbol_cache[i].mask);
@@ -155,13 +152,13 @@ const lv_draw_buf_t * radar_symbol_outline_mask(const lv_image_dsc_t * plain, in
 {
     int32_t source_radius_px = (RADAR_OUTLINE_WIDTH_PX * LV_SCALE_NONE + scale / 2) / scale;
     size_t slot = 0;
-    while(slot < SYMBOL_MASK_CAPACITY && symbol_cache[slot].mask) {
+    while(slot < RADAR_SYMBOL_COUNT && symbol_cache[slot].mask) {
         if(symbol_cache[slot].image == plain && symbol_cache[slot].source_radius_px == source_radius_px) {
             break;
         }
         slot++;
     }
-    if(slot == SYMBOL_MASK_CAPACITY) {
+    if(slot == RADAR_SYMBOL_COUNT) {
         return NULL;
     }
     lv_draw_buf_t * grown = symbol_cache[slot].mask;

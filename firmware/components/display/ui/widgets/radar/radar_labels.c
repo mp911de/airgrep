@@ -1,5 +1,6 @@
 #include "radar_labels.h"
-#include "radar_math.h"
+#include "radar.h"
+#include "radar_track.h"
 
 #include <stdbool.h>
 #include <stddef.h>
@@ -9,9 +10,6 @@
 #endif
 
 #define SIDES 8
-#define DIAGONAL_LABEL_GAP_PX 14
-#define LABEL_CLEARANCE_PX 3
-#define RING_CLEARANCE_PX 6
 /* A label over another label, a symbol, a dot or the edge cannot be read. One over a ring can, so two rings weigh less
  * than one of those. */
 #define COVERS 8
@@ -29,12 +27,12 @@ static bool inside(const radar_box_t * box, const radar_box_t * bounds)
 
 static bool crosses(const radar_box_t * box, radar_spot_t center, int32_t radius)
 {
-    int32_t near_x = radar_clamp_i32(center.x, box->x1, box->x2) - center.x;
-    int32_t near_y = radar_clamp_i32(center.y, box->y1, box->y2) - center.y;
-    int32_t far_x = radar_max_i32(abs(box->x1 - center.x), abs(box->x2 - center.x));
-    int32_t far_y = radar_max_i32(abs(box->y1 - center.y), abs(box->y2 - center.y));
-    int32_t reach = radius + RING_CLEARANCE_PX;
-    int32_t hole = radar_max_i32(radius - RING_CLEARANCE_PX, 0);
+    int32_t near_x = LV_CLAMP(box->x1, center.x, box->x2) - center.x;
+    int32_t near_y = LV_CLAMP(box->y1, center.y, box->y2) - center.y;
+    int32_t far_x = LV_MAX(abs(box->x1 - center.x), abs(box->x2 - center.x));
+    int32_t far_y = LV_MAX(abs(box->y1 - center.y), abs(box->y2 - center.y));
+    int32_t reach = radius + RADAR_RING_CLEARANCE_PX;
+    int32_t hole = LV_MAX(radius - RADAR_RING_CLEARANCE_PX, 0);
     return near_x * near_x + near_y * near_y <= reach * reach && far_x * far_x + far_y * far_y >= hole * hole;
 }
 
@@ -59,7 +57,7 @@ static int32_t edge(int32_t symbol, int32_t size, int8_t direction, int32_t gap)
 
 static radar_box_t beside(radar_spot_t symbol, radar_spot_t size, side_t side)
 {
-    int32_t gap = side.horizontal_direction && side.vertical_direction ? DIAGONAL_LABEL_GAP_PX : RADAR_LABEL_GAP_PX;
+    int32_t gap = side.horizontal_direction && side.vertical_direction ? RADAR_DIAGONAL_LABEL_GAP_PX : RADAR_LABEL_GAP_PX;
     radar_box_t box;
     box.x1 = edge(symbol.x, size.x, side.horizontal_direction, gap);
     box.y1 = edge(symbol.y, size.y, side.vertical_direction, gap);
@@ -69,10 +67,11 @@ static radar_box_t beside(radar_spot_t symbol, radar_spot_t size, side_t side)
 }
 
 #ifdef CONFIG_IDF_TARGET_ESP32S3
-/* Each block has eight left edges, then eight right, top and bottom edges.
- * The radar has 32 symbols, 32 placed labels, at most 160 dots, the own ship and two ring labels. */
+/* Each block has eight left edges, then eight right, top and bottom edges. */
 enum { LANES = 8, RIGHT_EDGES = LANES, TOP_EDGES = 2 * LANES, BOTTOM_EDGES = 3 * LANES,
-       BLOCK_WORDS = 4 * LANES, BLOCKS = 29 };
+       BLOCK_WORDS = 4 * LANES, OWN_SHIP_AND_RING_LABELS = 3,
+       BOXES = 2 * RADAR_MAX_TARGETS + RADAR_MAX_TARGETS * RADAR_DOT_COUNT + OWN_SHIP_AND_RING_LABELS,
+       BLOCKS = (BOXES + LANES - 1) / LANES };
 
 static void store_box(int16_t * blocks, size_t index, radar_box_t box)
 {
@@ -178,11 +177,7 @@ void radar_labels(const radar_field_t * field, const radar_spot_t * symbols, con
         return;
     }
 #ifdef CONFIG_IDF_TARGET_ESP32S3
-    int16_t storage[BLOCKS * BLOCK_WORDS + LANES - 1];
-    uintptr_t address = (uintptr_t)storage;
-    /* The vector load rounds down. Keep alignment relative to the actual stack address. */
-    __asm__ volatile("" : "+r"(address));
-    int16_t * blocks = (int16_t *)((address + 15u) & ~(uintptr_t)15u);
+    _Alignas(16) int16_t blocks[BLOCKS * BLOCK_WORDS];
     uint32_t used = pack(blocks, field, symbols, sizes, count);
 #endif
     for(uint32_t i = 0; i < count; i++) {
@@ -196,8 +191,8 @@ void radar_labels(const radar_field_t * field, const radar_spot_t * symbols, con
         for(uint32_t tried = 0; tried < SIDES && least > 0; tried++) {
             side_t side = {(int8_t)(ORDER[tried].horizontal_direction * mirror), ORDER[tried].vertical_direction};
             radar_box_t label = beside(symbols[i], sizes[i], side);
-            radar_box_t padded = {label.x1 - LABEL_CLEARANCE_PX, label.y1 - LABEL_CLEARANCE_PX,
-                                  label.x2 + LABEL_CLEARANCE_PX, label.y2 + LABEL_CLEARANCE_PX};
+            radar_box_t padded = {label.x1 - RADAR_LABEL_CLEARANCE_PX, label.y1 - RADAR_LABEL_CLEARANCE_PX,
+                                  label.x2 + RADAR_LABEL_CLEARANCE_PX, label.y2 + RADAR_LABEL_CLEARANCE_PX};
 #ifdef CONFIG_IDF_TARGET_ESP32S3
             unsigned hits = used ? packed_intersections(blocks, used, &padded)
                                  : intersections(field, symbols, count, labels, i, &padded);

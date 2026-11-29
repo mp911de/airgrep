@@ -1,6 +1,7 @@
 #include "traffic_table_private_gen.h"
 #include "airgrep_ui.h"
 #include "widgets/traffic_trend.h"
+#include <math.h>
 
 #define ALT_X (TRAFFIC_PADDING + TRAFFIC_TITLE_WIDTH + TRAFFIC_COLUMN_GAP)
 #define TREND_X (ALT_X + TRAFFIC_ALT_WIDTH + TRAFFIC_COLUMN_GAP)
@@ -9,24 +10,24 @@
 #define BEARING_CENTER_X (BEARING_X + TRAFFIC_BEARING_WIDTH / 2)
 #define NM_X (BEARING_X + TRAFFIC_BEARING_WIDTH + TRAFFIC_COLUMN_GAP)
 
-#define TITLE_Y 3
-#define PILL_Y 35
-#define CONFLICT_TIME_GAP_PX 8
-#define TEXT_OPTICAL_Y_PX 1
-#define BAND (TOUCH / 2)
-#define BAND_LETTER_SPACE 1
+#define CONFLICT_TIME_GAP_PX P8
+#define BELL_GAP_PX P8
+#define BAND P32
 
-#define ACTION_ICON_SIZE 26
+#define ACTION_ICON_SIZE P26
+#define DART_SIZE P30
+#define PILL_OPACITY_ON_RED (255 * 24 / 100)
+#define PILL_OPACITY_ON_YELLOW (255 * 14 / 100)
 #define INITIAL_ACTION_OPACITY LV_OPA_10
 /* The traffic symbol has air around its shape, the bell has none: drawn this large the plane matches the bell. */
-#define OWN_ICON_SIZE 36
+#define OWN_ICON_SIZE P36
 #define ROW_CLOSE_DELAY_MS 10000
-#define BELL_TOUCH_EXTENSION_PX 20
+#define BELL_TOUCH_EXTENSION_PX P20
 
 enum { ROW_OWN, ROW_CONTENT, ROW_MUTE };
 enum { CONTENT_TITLE, CONTENT_PILL, CONTENT_BELL, CONTENT_CONFLICT_TIME, CONTENT_ALT, CONTENT_NM };
 enum { ACTION_ICON, ACTION_LABEL };
-enum { ROW_TITLE, ROW_SOURCE, ROW_ATTENTION, ROW_ALTITUDE, ROW_DISTANCE, ROW_CONFLICT, ROW_TREND, ROW_BEARING, ROW_SUBJECT_COUNT };
+enum { ROW_TITLE, ROW_SOURCE, ROW_ATTENTION, ROW_DISTANCE, ROW_CONFLICT, ROW_TREND, ROW_BEARING, ROW_SUBJECT_COUNT };
 enum { ATTENTION_MUTED = -1, UNKNOWN_VALUE = INT32_MIN };
 
 typedef struct {
@@ -34,11 +35,12 @@ typedef struct {
     lv_subject_t * subjects[ROW_SUBJECT_COUNT];
     char * title_buffers;
     size_t title_capacity;
+    lv_draw_buf_t * dart_mask;
+    int32_t dart_mask_bearing;
 } traffic_row_state_t;
 
 static void draw_band(lv_event_t * e);
 static void invalidate_band(lv_obj_t * table);
-static int32_t nearest_row_stop_y(lv_obj_t * table, int32_t y);
 static lv_obj_t * create_row(lv_obj_t * table);
 static lv_obj_t * create_action(lv_obj_t * row);
 static void update_row(lv_obj_t * row, const traffic_row_t * data);
@@ -59,6 +61,7 @@ static void report(lv_obj_t * row, traffic_action_t action);
 void traffic_table_constructor_hook(lv_obj_t * obj)
 {
     ((traffic_table_t *)obj)->close_timer = lv_timer_create(close_idle, 1000, obj);
+    lv_obj_set_scroll_snap_y(obj, LV_SCROLL_SNAP_START);
     for(lv_indev_t * indev = lv_indev_get_next(NULL); indev; indev = lv_indev_get_next(indev)) {
         lv_indev_add_event_cb(indev, pressed_anywhere, LV_EVENT_PRESSED, obj);
     }
@@ -84,14 +87,6 @@ void traffic_table_event_hook(lv_event_t * e)
     if(lv_event_get_code(e) == LV_EVENT_SCROLL_BEGIN) {
         close_rows(table, NULL, LV_ANIM_ON);
     }
-    /* The table never rests on half a row. LVGL's own snapping lets a drag pull the last row to the top. */
-    if(lv_event_get_code(e) == LV_EVENT_SCROLL_END) {
-        int32_t y = lv_obj_get_scroll_y(table);
-        int32_t stop = nearest_row_stop_y(table, y);
-        if(y != stop) {
-            lv_obj_scroll_to_y(table, stop, LV_ANIM_ON);
-        }
-    }
 }
 
 void traffic_table_begin_rows(lv_obj_t * table, uint32_t count, uint32_t inside)
@@ -115,6 +110,16 @@ void traffic_table_begin_rows(lv_obj_t * table, uint32_t count, uint32_t inside)
         if(!create_row(table)) {
             count = lv_obj_get_child_count(table);
             break;
+        }
+    }
+
+    /* The last row ends the table and has no line below it. */
+    if(count != previous_count) {
+        if(previous_count && previous_count < count) {
+            lv_obj_set_style_border_width(lv_obj_get_child(table, (int32_t)previous_count - 1), HAIRLINE, 0);
+        }
+        if(count) {
+            lv_obj_set_style_border_width(lv_obj_get_child(table, (int32_t)count - 1), 0, 0);
         }
     }
 
@@ -212,20 +217,10 @@ static void draw_band(lv_event_t * e)
     text.text = widget->band;
     text.font = font_small;
     text.color = lv_subject_get_color(color_label_2);
-    text.letter_space = BAND_LETTER_SPACE;
+    text.letter_space = HEADER_LETTER_SPACE;
     area.x1 += TRAFFIC_PADDING;
-    area.y1 += (BAND - HAIRLINE - lv_font_get_line_height(font_small)) / 2;
+    area.y1 += (BAND - lv_font_get_line_height(font_small)) / 2;
     lv_draw_label(lv_event_get_layer(e), &text, &area);
-}
-
-static int32_t nearest_row_stop_y(lv_obj_t * table, int32_t y)
-{
-    const traffic_table_t * widget = (const traffic_table_t *)table;
-    bool below_band = widget->first_outside_row < lv_obj_get_child_count(table) &&
-                      y > (int32_t)widget->first_outside_row * TOUCH + BAND / 2;
-    int32_t shift = below_band ? BAND : 0;
-    int32_t stop = (y - shift + TOUCH / 2) / TOUCH * TOUCH + shift;
-    return LV_MIN(stop, y + lv_obj_get_scroll_bottom(table));
 }
 
 /* A row is a strip of three parts, the content in the middle. It rests on the content and scrolls
@@ -237,6 +232,10 @@ static void delete_row_subjects(lv_event_t * e)
         lv_subject_delete(state->subjects[i]);
     }
     lv_free(state->title_buffers);
+    if(state->dart_mask) {
+        lv_image_cache_drop(state->dart_mask);
+        lv_draw_buf_destroy(state->dart_mask);
+    }
     lv_free(state);
 }
 
@@ -278,6 +277,7 @@ static lv_obj_t * create_row(lv_obj_t * table)
     lv_obj_set_hidden(own, true);
     lv_image_set_src(lv_obj_get_child(own, ACTION_ICON), symbol_light);
     lv_obj_set_size(lv_obj_get_child(own, ACTION_ICON), OWN_ICON_SIZE, OWN_ICON_SIZE);
+    lv_image_set_inner_align(lv_obj_get_child(own, ACTION_ICON), LV_IMAGE_ALIGN_CONTAIN);
     lv_obj_set_style_margin_hor(lv_obj_get_child(own, ACTION_ICON), (ACTION_ICON_SIZE - OWN_ICON_SIZE) / 2, 0);
     lv_obj_add_event_cb(own, action_clicked, LV_EVENT_CLICKED, (void *)(intptr_t)ROW_OWN);
     lv_obj_bind_style_prop(own, LV_STYLE_BG_COLOR, 0, color_green);
@@ -287,22 +287,23 @@ static lv_obj_t * create_row(lv_obj_t * table)
 
     lv_obj_t * content = lv_obj_create(row);
     lv_obj_remove_style_all(content);
-    lv_obj_set_size(content, TRAFFIC_WIDTH, TOUCH - HAIRLINE);
+    /* The line below a row lies on the last pixels of its content and takes no room. */
+    lv_obj_set_size(content, TRAFFIC_WIDTH, TOUCH);
     lv_obj_set_scrollable(content, false);
     lv_obj_add_event_cb(content, draw_trend_and_bearing, LV_EVENT_DRAW_MAIN_END, state);
 
     lv_obj_t * title = lv_label_create(content);
-    lv_obj_set_pos(title, TRAFFIC_PADDING, TITLE_Y);
+    lv_obj_set_pos(title, TRAFFIC_PADDING, TRAFFIC_TITLE_Y);
     lv_obj_set_width(title, TRAFFIC_TITLE_WIDTH);
     lv_label_set_long_mode(title, LV_LABEL_LONG_MODE_DOTS);
     lv_obj_set_style_text_font(title, font_title, 0);
     lv_label_set_text_static(title, "");
 
     lv_obj_t * pill = lv_label_create(content);
-    lv_obj_set_pos(pill, TRAFFIC_PADDING, PILL_Y);
+    lv_obj_set_pos(pill, TRAFFIC_PADDING, TRAFFIC_PILL_Y);
     lv_obj_set_style_text_font(pill, font_small, 0);
-    lv_obj_set_style_pad_hor(pill, 8, 0);
-    lv_obj_set_style_pad_ver(pill, 1, 0);
+    lv_obj_set_style_pad_hor(pill, P8, 0);
+    lv_obj_set_style_pad_ver(pill, TRAFFIC_PILL_PAD_VER, 0);
     lv_obj_set_style_radius(pill, LV_RADIUS_CIRCLE, 0);
 
     lv_obj_t * bell = lv_image_create(content);
@@ -319,13 +320,13 @@ static lv_obj_t * create_row(lv_obj_t * table)
 
     lv_obj_t * alt = lv_label_create(content);
     lv_obj_set_width(alt, TRAFFIC_ALT_WIDTH);
-    lv_obj_align(alt, LV_ALIGN_LEFT_MID, ALT_X, TEXT_OPTICAL_Y_PX);
+    lv_obj_align(alt, LV_ALIGN_LEFT_MID, ALT_X, 0);
     lv_obj_set_style_text_font(alt, font_data, 0);
     lv_obj_set_style_text_align(alt, LV_TEXT_ALIGN_RIGHT, 0);
 
     lv_obj_t * nm = lv_label_create(content);
     lv_obj_set_width(nm, TRAFFIC_DISTANCE_WIDTH);
-    lv_obj_align(nm, LV_ALIGN_LEFT_MID, NM_X + 1, TEXT_OPTICAL_Y_PX);
+    lv_obj_align(nm, LV_ALIGN_LEFT_MID, NM_X, 0);
     lv_obj_set_style_text_font(nm, font_data, 0);
     lv_obj_set_style_text_align(nm, LV_TEXT_ALIGN_RIGHT, 0);
 
@@ -350,24 +351,17 @@ static lv_obj_t * create_action(lv_obj_t * row)
     lv_obj_add_style(action, &style_pressed, LV_STATE_PRESSED);
     lv_obj_set_flex_flow(action, LV_FLEX_FLOW_ROW);
     lv_obj_set_flex_align(action, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER);
-    lv_obj_set_style_pad_column(action, 8, 0);
+    /* Flex puts what it centres between two pixels on the left one, LV_ALIGN_CENTER and the design on the right one.
+     * 1 px of padding at the start makes flex do the same. */
+    lv_obj_set_style_pad_left(action, 1, 0);
+    lv_obj_set_style_pad_column(action, P8, 0);
     lv_obj_set_style_bg_opa(action, LV_OPA_COVER, 0);
     lv_obj_set_style_text_font(action, font_label, 0);
 
     lv_obj_t * icon = lv_image_create(action);
-    lv_obj_set_size(icon, ACTION_ICON_SIZE, ACTION_ICON_SIZE);
-    lv_image_set_inner_align(icon, LV_IMAGE_ALIGN_CONTAIN);
     lv_obj_set_style_image_recolor_opa(icon, LV_OPA_COVER, 0);
     lv_label_create(action);
     return action;
-}
-
-static void altitude_changed(lv_observer_t * observer, lv_subject_t * subject)
-{
-    const int32_t feet = lv_subject_get_int(subject);
-    char text[12];
-    traffic_format_altitude(text, sizeof(text), feet, feet == UNKNOWN_VALUE);
-    lv_label_set_text(lv_observer_get_target_obj(observer), text);
 }
 
 static void distance_changed(lv_observer_t * observer, lv_subject_t * subject)
@@ -403,15 +397,16 @@ static void arrows_changed(lv_observer_t * observer, lv_subject_t * subject)
     lv_obj_invalidate_area(content, &area);
 }
 
-static void style_changed(lv_observer_t * observer, lv_subject_t * subject)
+static void colors_changed(lv_observer_t * observer, lv_subject_t * subject)
 {
+    LV_UNUSED(subject);
     lv_obj_t * row = lv_observer_get_target_obj(observer);
     const traffic_row_state_t * state = lv_obj_get_user_data(row);
     const int32_t attention = lv_subject_get_int(state->subjects[ROW_ATTENTION]);
     const int32_t source = lv_subject_get_int(state->subjects[ROW_SOURCE]);
     const bool muted = attention == ATTENTION_MUTED;
-    const bool filled = attention >= TRAFFIC_LEVEL_ADVISORY;
-    const bool alert = attention == TRAFFIC_LEVEL_ALERT;
+    const bool filled = attention >= CONFLICT_LEVEL_ADVISORY;
+    const bool alert = attention == CONFLICT_LEVEL_ALERT;
     lv_color_t text = !filled ? lv_subject_get_color(muted ? color_label_2 : color_label)
                       : alert ? TRAFFIC_COLOR_ON_RED : TRAFFIC_COLOR_ON_YELLOW;
     lv_obj_t * content = lv_obj_get_child(row, ROW_CONTENT);
@@ -423,26 +418,33 @@ static void style_changed(lv_observer_t * observer, lv_subject_t * subject)
     lv_obj_set_style_bg_color(pill, filled ? text : lv_subject_get_color(source == TRAFFIC_FLARM ? color_pill_flarm : color_pill), 0);
     lv_obj_set_style_text_color(pill, filled || muted ? text
                                 : lv_subject_get_color(source == TRAFFIC_FLARM ? color_pill_flarm_label : color_pill_label), 0);
-    lv_obj_set_style_bg_opa(pill, !filled ? LV_OPA_COVER : alert ? LV_OPA_20 : LV_OPA_10, 0);
+    lv_obj_set_style_bg_opa(pill, !filled ? LV_OPA_COVER : alert ? PILL_OPACITY_ON_RED : PILL_OPACITY_ON_YELLOW, 0);
+}
 
-    lv_obj_t * bell = lv_obj_get_child(content, CONTENT_BELL);
-    if(subject == state->subjects[ROW_SOURCE]) {
-        static const char * const source_labels[] = {
-            [TRAFFIC_ADSB] = "ADS-B", [TRAFFIC_ADSR] = "ADS-R", [TRAFFIC_TISB] = "TIS-B",
-            [TRAFFIC_FLARM] = "FLARM", [TRAFFIC_UNKNOWN_SOURCE] = "?"
-        };
-        const size_t source_count = sizeof(source_labels) / sizeof(source_labels[0]);
-        const size_t source_index = (size_t)source < source_count ? (size_t)source : TRAFFIC_UNKNOWN_SOURCE;
-        lv_label_set_text_static(pill, source_labels[source_index]);
-        lv_obj_align_to(bell, pill, LV_ALIGN_OUT_RIGHT_MID, 6, 0);
-        lv_obj_align_to(lv_obj_get_child(content, CONTENT_CONFLICT_TIME), pill, LV_ALIGN_OUT_RIGHT_MID, CONFLICT_TIME_GAP_PX, 0);
-    }
-    if(subject == state->subjects[ROW_ATTENTION]) {
-        lv_obj_set_hidden(bell, !muted);
-        lv_obj_t * mute = lv_obj_get_child(row, ROW_MUTE);
-        lv_image_set_src(lv_obj_get_child(mute, ACTION_ICON), muted ? icon_bell : icon_bell_slash);
-        lv_label_set_translation_tag(lv_obj_get_child(mute, ACTION_LABEL), muted ? "unmute" : "mute");
-    }
+static void source_changed(lv_observer_t * observer, lv_subject_t * subject)
+{
+    static const char * const source_labels[] = {
+        [TRAFFIC_ADSB] = "ADS-B", [TRAFFIC_ADSR] = "ADS-R", [TRAFFIC_TISB] = "TIS-B",
+        [TRAFFIC_FLARM] = "FLARM", [TRAFFIC_UNKNOWN_SOURCE] = "?"
+    };
+    lv_obj_t * content = lv_obj_get_child(lv_observer_get_target_obj(observer), ROW_CONTENT);
+    lv_obj_t * pill = lv_obj_get_child(content, CONTENT_PILL);
+    const size_t source = (size_t)lv_subject_get_int(subject);
+    const size_t source_count = sizeof(source_labels) / sizeof(source_labels[0]);
+    lv_label_set_text_static(pill, source_labels[source < source_count ? source : TRAFFIC_UNKNOWN_SOURCE]);
+    lv_obj_align_to(lv_obj_get_child(content, CONTENT_BELL), pill, LV_ALIGN_OUT_RIGHT_MID, BELL_GAP_PX - BELL_SLASH_GROWN, 0);
+    lv_obj_align_to(lv_obj_get_child(content, CONTENT_CONFLICT_TIME), pill, LV_ALIGN_OUT_RIGHT_MID, CONFLICT_TIME_GAP_PX, 0);
+}
+
+static void attention_changed(lv_observer_t * observer, lv_subject_t * subject)
+{
+    lv_obj_t * row = lv_observer_get_target_obj(observer);
+    const bool muted = lv_subject_get_int(subject) == ATTENTION_MUTED;
+    lv_obj_set_hidden(lv_obj_get_child(lv_obj_get_child(row, ROW_CONTENT), CONTENT_BELL), !muted);
+    lv_obj_t * mute = lv_obj_get_child(row, ROW_MUTE);
+    lv_image_set_src(lv_obj_get_child(mute, ACTION_ICON), muted ? icon_bell : icon_bell_slash);
+    lv_obj_set_style_margin_hor(lv_obj_get_child(mute, ACTION_ICON), muted ? 0 : -BELL_SLASH_GROWN, 0);
+    lv_label_set_translation_tag(lv_obj_get_child(mute, ACTION_LABEL), muted ? "unmute" : "mute");
 }
 
 static void bind_row(lv_obj_t * row)
@@ -450,12 +452,17 @@ static void bind_row(lv_obj_t * row)
     const traffic_row_state_t * state = lv_obj_get_user_data(row);
     lv_obj_t * content = lv_obj_get_child(row, ROW_CONTENT);
     lv_label_bind_text(lv_obj_get_child(content, CONTENT_TITLE), state->subjects[ROW_TITLE], NULL);
-    lv_subject_add_observer_obj(state->subjects[ROW_ALTITUDE], altitude_changed, lv_obj_get_child(content, CONTENT_ALT), NULL);
     lv_subject_add_observer_obj(state->subjects[ROW_DISTANCE], distance_changed, lv_obj_get_child(content, CONTENT_NM), NULL);
     lv_subject_add_observer_obj(state->subjects[ROW_CONFLICT], conflict_changed, lv_obj_get_child(content, CONTENT_CONFLICT_TIME), NULL);
-    lv_subject_add_observer_obj(state->subjects[ROW_SOURCE], style_changed, row, NULL);
-    lv_subject_add_observer_obj(state->subjects[ROW_ATTENTION], style_changed, row, NULL);
-    lv_subject_add_observer_obj(subject_theme_dark, style_changed, row, NULL);
+    lv_subject_add_observer_obj(state->subjects[ROW_SOURCE], source_changed, row, NULL);
+    lv_subject_add_observer_obj(state->subjects[ROW_ATTENTION], attention_changed, row, NULL);
+    lv_subject_t * const shown_colors[] = {
+        state->subjects[ROW_SOURCE], state->subjects[ROW_ATTENTION], color_label, color_label_2, color_red, color_yellow,
+        color_pill, color_pill_label, color_pill_flarm, color_pill_flarm_label
+    };
+    for(size_t i = 0; i < sizeof(shown_colors) / sizeof(shown_colors[0]); i++) {
+        lv_subject_add_observer_obj(shown_colors[i], colors_changed, row, NULL);
+    }
     lv_subject_add_observer_obj(state->subjects[ROW_TREND], arrows_changed, content, NULL);
     lv_subject_add_observer_obj(state->subjects[ROW_BEARING], arrows_changed, content, NULL);
 }
@@ -484,13 +491,14 @@ static void update_row(lv_obj_t * row, const traffic_row_t * data)
     state->target_id = data->target_id;
     lv_subject_set_int(state->subjects[ROW_SOURCE], data->source);
     lv_subject_set_int(state->subjects[ROW_ATTENTION], data->muted ? ATTENTION_MUTED : (int32_t)data->level);
-    lv_subject_set_int(state->subjects[ROW_CONFLICT], data->muted || data->level < TRAFFIC_LEVEL_ADVISORY ? TRAFFIC_NO_CONFLICT : data->conflict_in_s);
-    /* Preserve the sign of an altitude displayed as minus zero hundreds. */
-    int32_t altitude = data->relative_altitude_ft / 100 * 100;
-    if(data->relative_altitude_ft < 0 && altitude == 0) {
-        altitude = -1;
+    lv_subject_set_int(state->subjects[ROW_CONFLICT], data->muted || data->level < CONFLICT_LEVEL_ADVISORY ? TRAFFIC_NO_CONFLICT : data->conflict_in_s);
+    lv_obj_t * altitude = lv_obj_get_child(lv_obj_get_child(row, ROW_CONTENT), CONTENT_ALT);
+    char altitude_text[12];
+    traffic_format_altitude(altitude_text, sizeof(altitude_text), data->relative_altitude_ft,
+                            data->relative_altitude_unknown);
+    if(lv_strcmp(lv_label_get_text(altitude), altitude_text) != 0) {
+        lv_label_set_text(altitude, altitude_text);
     }
-    lv_subject_set_int(state->subjects[ROW_ALTITUDE], data->relative_altitude_unknown ? UNKNOWN_VALUE : altitude);
     lv_subject_set_int(state->subjects[ROW_DISTANCE], data->relative_position_available ? (int32_t)(data->distance_nm * 10 + 0.5f) : UNKNOWN_VALUE);
     lv_subject_set_int(state->subjects[ROW_TREND], data->vertical_trend);
     lv_subject_set_int(state->subjects[ROW_BEARING], data->relative_position_available ? data->relative_bearing_deg : UNKNOWN_VALUE);
@@ -504,41 +512,73 @@ static void update_row(lv_obj_t * row, const traffic_row_t * data)
     }
 }
 
+static float distance_to_edge(float x, float y, float ax, float ay, float bx, float by)
+{
+    float along = LV_CLAMP(0.0f, ((x - ax) * (bx - ax) + (y - ay) * (by - ay)) / ((bx - ax) * (bx - ax) + (by - ay) * (by - ay)), 1.0f);
+    return hypotf(x - ax - along * (bx - ax), y - ay - along * (by - ay));
+}
+
+/* How much of a pixel the dart of the sketch covers, M0,-12 L8,10 L0,5 L-8,10 Z in points. The pixel lies right and
+ * down of the middle of the dart, in the frame of the dart. One shape on the edges of the sketch: two triangles leave
+ * a seam between them and have their corners on whole pixels. */
+static float dart_coverage(float right, float down)
+{
+    const float pixels_per_point = DART_SIZE / 30.0f;
+    right = fabsf(right) / pixels_per_point;
+    down /= pixels_per_point;
+    /* Positive inside: below the edge from the tip to the wing, and above the edge from the wing to the notch. */
+    float wing = (8 * (down + 12) - 22 * right) / hypotf(8, 22);
+    float notch = (5 * (right - 8) - 8 * (down - 10)) / hypotf(5, 8);
+    float edge = fminf(distance_to_edge(right, down, 0, -12, 8, 10), distance_to_edge(right, down, 8, 10, 0, 5));
+    return LV_CLAMP(0.0f, 0.5f + (wing >= 0 && notch >= 0 ? edge : -edge) * pixels_per_point, 1.0f);
+}
+
 static void draw_trend_and_bearing(lv_event_t * e)
 {
     lv_obj_t * content = lv_event_get_current_target_obj(e);
-    const traffic_row_state_t * state = lv_event_get_user_data(e);
+    traffic_row_state_t * state = lv_event_get_user_data(e);
     lv_layer_t * layer = lv_event_get_layer(e);
 
     lv_area_t area;
     lv_obj_get_coords(content, &area);
-    int32_t middle = area.y1 + lv_area_get_height(&area) / 2;
+    lv_color_t color = lv_obj_get_style_text_color(content, LV_PART_MAIN);
 
-    lv_draw_triangle_dsc_t shape;
-    lv_draw_triangle_dsc_init(&shape);
-    shape.color = lv_obj_get_style_text_color(content, LV_PART_MAIN);
-
-    lv_point_t trend = {area.x1 + TREND_CENTER_X, middle + 1};
-    traffic_draw_trend(layer, trend, (traffic_vertical_trend_t)lv_subject_get_int(state->subjects[ROW_TREND]), shape.color, false);
+    lv_point_t trend = {area.x1 + TREND_CENTER_X, area.y1 + TOUCH / 2};
+    traffic_draw_trend(layer, trend, (traffic_vertical_trend_t)lv_subject_get_int(state->subjects[ROW_TREND]), color, false);
 
     const int32_t bearing = lv_subject_get_int(state->subjects[ROW_BEARING]);
-    if(bearing != UNKNOWN_VALUE) {
-        /* A dart of two triangles that share the tip and the notch: tip, right, notch, left. */
-        static const lv_point_t dart[] = {{0, -12}, {8, 10}, {0, 5}, {-8, 10}};
-        int32_t sin = lv_trigo_sin((int16_t)bearing);
-        int32_t cos = lv_trigo_cos((int16_t)bearing);
-        lv_point_precise_t p[4];
-        for(uint32_t i = 0; i < 4; i++) {
-            p[i].x = area.x1 + BEARING_CENTER_X + ((dart[i].x * cos - dart[i].y * sin) >> LV_TRIGO_SHIFT);
-            p[i].y = middle + ((dart[i].x * sin + dart[i].y * cos) >> LV_TRIGO_SHIFT);
-        }
-        shape.p[0] = p[0];
-        shape.p[1] = p[1];
-        shape.p[2] = p[2];
-        lv_draw_triangle(layer, &shape);
-        shape.p[1] = p[3];
-        lv_draw_triangle(layer, &shape);
+    if(bearing == UNKNOWN_VALUE) {
+        return;
     }
+    if(!state->dart_mask) {
+        state->dart_mask = lv_draw_buf_create(DART_SIZE, DART_SIZE, LV_COLOR_FORMAT_A8, LV_STRIDE_AUTO);
+        state->dart_mask_bearing = UNKNOWN_VALUE;
+        if(!state->dart_mask) {
+            return;
+        }
+    }
+    if(state->dart_mask_bearing != bearing) {
+        const float sine = sinf((float)bearing * (float)M_PI / 180), cosine = cosf((float)bearing * (float)M_PI / 180);
+        for(int32_t y = 0; y < DART_SIZE; y++) {
+            uint8_t * row = state->dart_mask->data + (size_t)y * state->dart_mask->header.stride;
+            for(int32_t x = 0; x < DART_SIZE; x++) {
+                float right = (float)x + 0.5f - DART_SIZE / 2.0f, down = (float)y + 0.5f - DART_SIZE / 2.0f;
+                row[x] = (uint8_t)lroundf(255 * dart_coverage(right * cosine + down * sine, down * cosine - right * sine));
+            }
+        }
+        lv_image_cache_drop(state->dart_mask);
+        lv_draw_buf_flush_cache(state->dart_mask, NULL);
+        state->dart_mask_bearing = bearing;
+    }
+    lv_draw_image_dsc_t image;
+    lv_draw_image_dsc_init(&image);
+    image.src = state->dart_mask;
+    image.recolor = color;
+    image.recolor_opa = LV_OPA_COVER;
+    lv_area_t place = {area.x1 + BEARING_CENTER_X - DART_SIZE / 2, area.y1 + (TOUCH - DART_SIZE + 1) / 2, 0, 0};
+    place.x2 = place.x1 + DART_SIZE - 1;
+    place.y2 = place.y1 + DART_SIZE - 1;
+    lv_draw_image(layer, &image, &place);
 }
 
 static int32_t closed_row_scroll_x(lv_obj_t * row)

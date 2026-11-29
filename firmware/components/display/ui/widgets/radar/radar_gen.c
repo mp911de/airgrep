@@ -54,8 +54,8 @@ static void radar_constructor(const lv_obj_class_t * class_p, lv_obj_t * obj)
     lv_obj_t * the_root = NULL;
     #if AIRGREP_UI_CHECK_COMPILE_TARGET(AIRGREP_UI_TARGET_ALL)
     if (airgrep_ui_check_target(AIRGREP_UI_TARGET_ALL)) {
-        lv_obj_set_width(obj, 400);
-        lv_obj_set_height(obj, 416);
+        lv_obj_set_width(obj, STAGE_WIDTH - TRAFFIC_WIDTH);
+        lv_obj_set_height(obj, STAGE_HEIGHT - TOUCH);
         lv_obj_set_scrollable(obj, false);
 
         lv_obj_remove_theme(obj, LV_PART_MAIN);

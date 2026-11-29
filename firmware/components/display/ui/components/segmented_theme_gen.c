@@ -24,7 +24,7 @@ lv_obj_t * segmented_theme_create(lv_obj_t * parent)
         lv_obj_set_height(lv_obj_0, LV_SIZE_CONTENT);
         lv_obj_set_flex_flow(lv_obj_0, LV_FLEX_FLOW_ROW);
         lv_obj_set_scrollable(lv_obj_0, false);
-        lv_obj_set_style_pad_all(lv_obj_0, 3, 0);
+        lv_obj_set_style_pad_all(lv_obj_0, P3, 0);
         lv_obj_set_style_radius(lv_obj_0, RADIUS, 0);
         lv_subject_add_observer_obj(color_control, segmented_theme_lv_obj_0_style_bg_color_binding_cb, lv_obj_0, NULL);
         lv_obj_set_style_bg_opa(lv_obj_0, (255 * 100 / 100), 0);
@@ -34,34 +34,38 @@ lv_obj_t * segmented_theme_create(lv_obj_t * parent)
         lv_obj_t * light = lv_obj_create(lv_obj_0);
         lv_obj_set_name(light, "light");
         lv_obj_set_width(light, LV_SIZE_CONTENT);
-        lv_obj_set_height(light, 44);
+        lv_obj_set_height(light, P44);
+        lv_obj_set_flex_flow(light, LV_FLEX_FLOW_ROW);
         lv_obj_set_clickable(light, true);
         lv_obj_set_scrollable(light, false);
-        lv_obj_set_style_pad_hor(light, 20, 0);
-        lv_obj_set_style_radius(light, 9, 0);
+        lv_obj_set_style_flex_cross_place(light, LV_FLEX_ALIGN_CENTER, 0);
+        lv_obj_set_style_flex_track_place(light, LV_FLEX_ALIGN_CENTER, 0);
+        lv_obj_set_style_pad_hor(light, P20, 0);
+        lv_obj_set_style_radius(light, P9, 0);
         lv_subject_add_observer_obj(color_surface, segmented_theme_light_style_bg_color_binding_cb, light, NULL);
         lv_subject_add_observer_obj(subject_theme_dark, segmented_theme_light_style_bg_opa_binding_cb, light, NULL);
         lv_obj_remove_theme(light, LV_PART_MAIN);
         lv_obj_t * lv_label_0 = lv_label_create(light);
         lv_label_set_translation_tag(lv_label_0, "light");
-        lv_obj_set_align(lv_label_0, LV_ALIGN_CENTER);
 
         lv_obj_add_event_cb(light, segmented_theme_set_subject_cb, LV_EVENT_CLICKED, NULL);
 
         lv_obj_t * dark = lv_obj_create(lv_obj_0);
         lv_obj_set_name(dark, "dark");
         lv_obj_set_width(dark, LV_SIZE_CONTENT);
-        lv_obj_set_height(dark, 44);
+        lv_obj_set_height(dark, P44);
+        lv_obj_set_flex_flow(dark, LV_FLEX_FLOW_ROW);
         lv_obj_set_clickable(dark, true);
         lv_obj_set_scrollable(dark, false);
-        lv_obj_set_style_pad_hor(dark, 20, 0);
-        lv_obj_set_style_radius(dark, 9, 0);
+        lv_obj_set_style_flex_cross_place(dark, LV_FLEX_ALIGN_CENTER, 0);
+        lv_obj_set_style_flex_track_place(dark, LV_FLEX_ALIGN_CENTER, 0);
+        lv_obj_set_style_pad_hor(dark, P20, 0);
+        lv_obj_set_style_radius(dark, P9, 0);
         lv_subject_add_observer_obj(color_surface, segmented_theme_dark_style_bg_color_binding_cb, dark, NULL);
         lv_subject_add_observer_obj(subject_theme_dark, segmented_theme_dark_style_bg_opa_binding_cb, dark, NULL);
         lv_obj_remove_theme(dark, LV_PART_MAIN);
         lv_obj_t * lv_label_1 = lv_label_create(dark);
         lv_label_set_translation_tag(lv_label_1, "dark");
-        lv_obj_set_align(lv_label_1, LV_ALIGN_CENTER);
 
         lv_obj_add_event_cb(dark, segmented_theme_set_subject_cb_2, LV_EVENT_CLICKED, NULL);
 

@@ -1,11 +1,11 @@
 #include "radar_bands.h"
 #include <math.h>
-#include "navigation/units.h"
+#include "earth/units.h"
 
 
 static radar_point_t polar(float deg, float radius)
 {
-    radar_point_t point = {sinf(deg * radians_per_degree) * radius, -cosf(deg * radians_per_degree) * radius};
+    radar_point_t point = {sinf(deg * earth_radians_per_degree) * radius, -cosf(deg * earth_radians_per_degree) * radius};
     return point;
 }
 
@@ -87,13 +87,13 @@ uint32_t radar_bands_tape(const radar_tape_band_t * bands, uint32_t count, int32
 
 float radar_bands_edge_length(const radar_wedge_t * wedge, int32_t inner, int32_t outer)
 {
-    return (float)(2 * (outer - inner)) + (float)wedge->sweep_deg * radians_per_degree * (float)(outer + inner);
+    return (float)(2 * (outer - inner)) + (float)wedge->sweep_deg * earth_radians_per_degree * (float)(outer + inner);
 }
 
 radar_point_t radar_bands_edge(const radar_wedge_t * wedge, int32_t inner, int32_t outer, float along)
 {
     float side = (float)(outer - inner);
-    float sweep = (float)wedge->sweep_deg * radians_per_degree;
+    float sweep = (float)wedge->sweep_deg * earth_radians_per_degree;
     float start = (float)wedge->start_deg;
     float end = (float)(wedge->start_deg + wedge->sweep_deg);
     if(along < side) {
@@ -101,12 +101,12 @@ radar_point_t radar_bands_edge(const radar_wedge_t * wedge, int32_t inner, int32
     }
     along -= side;
     if(along < sweep * (float)outer) {
-        return polar(start + along / (float)outer / radians_per_degree, (float)outer);
+        return polar(start + along / (float)outer / earth_radians_per_degree, (float)outer);
     }
     along -= sweep * (float)outer;
     if(along < side) {
         return polar(end, (float)outer - along);
     }
     along -= side;
-    return polar(end - along / (float)inner / radians_per_degree, (float)inner);
+    return polar(end - along / (float)inner / earth_radians_per_degree, (float)inner);
 }

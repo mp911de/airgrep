@@ -6,7 +6,7 @@
 		<prop name="simple" type="bool" default="false" help="Use simple target symbols" />
 		<prop name="indicator" type="bool" default="false" help="Show the conflict indicator" />
 	</api>
-	<view extends="lv_obj" width="400" height="416" scrollable="false">
+	<view extends="lv_obj" width="{stage_width - traffic_width}" height="{stage_height - touch}" scrollable="false">
 		<remove_theme selector="main" />
 	</view>
 </widget>

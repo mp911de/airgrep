@@ -6,7 +6,7 @@
 		height="content"
 		flex_flow="row"
 		scrollable="false"
-		style_pad_all="3"
+		style_pad_all="{p3}"
 		style_radius="{radius}"
 		style_bg_color="{color_control}"
 		style_bg_opa="100%"
@@ -16,31 +16,37 @@
 		<lv_obj
 			name="light"
 			width="content"
-			height="44"
+			height="{p44}"
+			flex_flow="row"
 			clickable="true"
 			scrollable="false"
-			style_pad_hor="20"
-			style_radius="9"
+			style_flex_cross_place="center"
+			style_flex_track_place="center"
+			style_pad_hor="{p20}"
+			style_radius="{p9}"
 			style_bg_color="{color_surface}"
 			style_bg_opa="{subject_theme_dark EQ 0 ? 255 : 0}"
 		>
 			<remove_theme selector="main" />
-			<lv_label translation_tag="light" align="center" />
+			<lv_label translation_tag="light" />
 			<set_subject_event subject="subject_theme_dark" value="0" trigger="clicked" />
 		</lv_obj>
 		<lv_obj
 			name="dark"
 			width="content"
-			height="44"
+			height="{p44}"
+			flex_flow="row"
 			clickable="true"
 			scrollable="false"
-			style_pad_hor="20"
-			style_radius="9"
+			style_flex_cross_place="center"
+			style_flex_track_place="center"
+			style_pad_hor="{p20}"
+			style_radius="{p9}"
 			style_bg_color="{color_surface}"
 			style_bg_opa="{subject_theme_dark EQ 1 ? 255 : 0}"
 		>
 			<remove_theme selector="main" />
-			<lv_label translation_tag="dark" align="center" />
+			<lv_label translation_tag="dark" />
 			<set_subject_event subject="subject_theme_dark" value="1" trigger="clicked" />
 		</lv_obj>
 	</view>

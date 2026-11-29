@@ -3,7 +3,8 @@
 		<nav_bar title="system" page="1" />
 		<!-- Both columns scroll together as one sheet. -->
 		<lv_obj name="sheet" width="100%" flex_grow="1" flex_flow="row" scroll_dir="ver" scroll_elastic="false"
-			scrollbar_mode="active" style_pad_column="16">
+			scrollbar_mode="active" style_width-scrollbar="{p4}" style_radius-scrollbar="{p2}" style_pad_right-scrollbar="{p2}"
+			style_bg_opa-scrollbar="100%" style_bg_color-scrollbar="{color_grid}" style_pad_column="{p16}">
 			<remove_theme selector="main" />
 
 			<lv_obj name="left" flex_grow="1" height="content" flex_flow="column" scrollable="false">
@@ -13,24 +14,21 @@
 					<list_group-rows>
 						<list_row label="automatic">
 							<list_row-value>
-								<!-- A value is lifted 1 px for its text, and a separator takes 1 px of the row. The switch
-								     stays in the middle of the row: translate 2 with a separator, 1 without. -->
 								<lv_switch
 									name="time_zone_automatic"
-									width="76"
-									height="44"
-									style_translate_y="2"
+									width="{p76}"
+									height="{p44}"
 									checked="{subject_time_zone_automatic EQ 1}"
 									style_bg_color="{color_control}"
 									style_bg_opa="100%"
-									style_radius="22"
+									style_radius="{p22}"
 									style_bg_color-indicator-checked="{color_green}"
 									style_bg_opa-indicator-checked="100%"
-									style_radius-indicator="22"
+									style_radius-indicator="{p22}"
 									style_bg_color-knob="0xffffff"
 									style_bg_opa-knob="100%"
-									style_radius-knob="22"
-									style_pad_all-knob="-3"
+									style_radius-knob="{p22}"
+									style_pad_all-knob="{0 - p3}"
 								>
 									<remove_theme selector="main" />
 									<remove_theme selector="indicator" />
@@ -81,10 +79,10 @@
 						<list_row label="satellites">
 							<list_row-value>
 								<lv_label text="–" hidden="{subject_gps_symbol NE 5}" style_text_color="{color_label_2}" />
-								<lv_image src="icon_signal_0" hidden="{subject_signal NE 0}" style_translate_y="2" style_image_recolor="{color_label}" style_image_recolor_opa="100%" />
-								<lv_image src="icon_signal_1" hidden="{subject_signal NE 1}" style_translate_y="2" style_image_recolor="{color_label}" style_image_recolor_opa="100%" />
-								<lv_image src="icon_signal_2" hidden="{subject_signal NE 2}" style_translate_y="2" style_image_recolor="{color_label}" style_image_recolor_opa="100%" />
-								<lv_image src="icon_signal_3" hidden="{subject_signal NE 3}" style_translate_y="2" style_image_recolor="{color_label}" style_image_recolor_opa="100%" />
+								<lv_image src="icon_signal_0" hidden="{subject_signal NE 0}" style_image_recolor="{color_label}" style_image_recolor_opa="100%" />
+								<lv_image src="icon_signal_1" hidden="{subject_signal NE 1}" style_image_recolor="{color_label}" style_image_recolor_opa="100%" />
+								<lv_image src="icon_signal_2" hidden="{subject_signal NE 2}" style_image_recolor="{color_label}" style_image_recolor_opa="100%" />
+								<lv_image src="icon_signal_3" hidden="{subject_signal NE 3}" style_image_recolor="{color_label}" style_image_recolor_opa="100%" />
 								<lv_label text="{subject_satellites}" hidden="{subject_gps_symbol EQ 5}" />
 							</list_row-value>
 						</list_row>
@@ -105,7 +103,7 @@
 					<list_group-rows>
 						<list_row label="device_id">
 							<list_row-value>
-								<lv_label text="{subject_device_id}" style_text_font="font_text" style_text_color="{color_label_2}" />
+								<lv_label text="{subject_device_id}" style_text_font="font_label" style_text_color="{color_label_2}" />
 							</list_row-value>
 						</list_row>
 						<list_row label="version">
@@ -163,24 +161,55 @@
 								<segmented_theme />
 							</list_row-value>
 						</list_row>
+						<!-- Only a display whose backlight can be dimmed has these two rows, and only one with a light
+						     sensor the first. -->
+						<list_row name="brightness_automatic_row" label="brightness_automatic" hidden="{subject_brightness_rows NE 2}">
+							<list_row-value>
+								<lv_switch
+									name="brightness_automatic"
+									width="{p76}"
+									height="{p44}"
+									checked="{subject_brightness_automatic EQ 1}"
+									style_bg_color="{color_control}"
+									style_bg_opa="100%"
+									style_radius="{p22}"
+									style_bg_color-indicator-checked="{color_green}"
+									style_bg_opa-indicator-checked="100%"
+									style_radius-indicator="{p22}"
+									style_bg_color-knob="0xffffff"
+									style_bg_opa-knob="100%"
+									style_radius-knob="{p22}"
+									style_pad_all-knob="{0 - p3}"
+								>
+									<remove_theme selector="main" />
+									<remove_theme selector="indicator" />
+									<remove_theme selector="knob" />
+									<set_subject_event subject="subject_brightness_automatic" value="{!subject_brightness_automatic}" trigger="clicked" />
+								</lv_switch>
+							</list_row-value>
+						</list_row>
+						<list_row name="brightness_row" label="brightness" hidden="{subject_brightness_rows EQ 0}">
+							<list_row-value>
+								<stepper_brightness />
+							</list_row-value>
+						</list_row>
 						<list_row label="track_history">
 							<list_row-value>
 								<lv_switch
 									name="track_history"
-									width="76"
-									height="44"
-									style_translate_y="1"
+									width="{p76}"
+									height="{p44}"
 									checked="{subject_track_history EQ 1}"
 									style_bg_color="{color_control}"
 									style_bg_opa="100%"
-									style_radius="22"
+									style_radius="{p22}"
 									style_bg_color-indicator-checked="{color_green}"
 									style_bg_opa-indicator-checked="100%"
-									style_radius-indicator="22"
+									style_radius-indicator="{p22}"
 									style_bg_color-knob="0xffffff"
 									style_bg_opa-knob="100%"
-									style_radius-knob="22"
-									style_pad_all-knob="-3"
+									style_radius-knob="{p22}"
+									style_pad_all-knob="{0 - p3}"
 								>
 									<remove_theme selector="main" />
 									<remove_theme selector="indicator" />
@@ -198,20 +227,19 @@
 							<list_row-value>
 								<lv_switch
 									name="conflict_indicator"
-									width="76"
-									height="44"
-									style_translate_y="1"
+									width="{p76}"
+									height="{p44}"
 									checked="{subject_conflict_indicator EQ 1}"
 									style_bg_color="{color_control}"
 									style_bg_opa="100%"
-									style_radius="22"
+									style_radius="{p22}"
 									style_bg_color-indicator-checked="{color_green}"
 									style_bg_opa-indicator-checked="100%"
-									style_radius-indicator="22"
+									style_radius-indicator="{p22}"
 									style_bg_color-knob="0xffffff"
 									style_bg_opa-knob="100%"
-									style_radius-knob="22"
-									style_pad_all-knob="-3"
+									style_radius-knob="{p22}"
+									style_pad_all-knob="{0 - p3}"
 								>
 									<remove_theme selector="main" />
 									<remove_theme selector="indicator" />

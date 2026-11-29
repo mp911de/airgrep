@@ -1,17 +1,11 @@
 #include "radar_sections.h"
+#include <stdlib.h>
 
 #define MIN_SEPARATE_BEARING_GAP_DEG (RADAR_SECTOR_WIDTH_DEG + RADAR_MIN_SECTOR_GAP_DEG)
 
-static void sort(int16_t * values, uint32_t count)
+static int ascending(const void * a, const void * b)
 {
-    for(uint32_t i = 1; i < count; i++) {
-        int16_t value = values[i];
-        uint32_t at = i;
-        for(; at > 0 && values[at - 1] > value; at--) {
-            values[at] = values[at - 1];
-        }
-        values[at] = value;
-    }
+    return *(const int16_t *)a - *(const int16_t *)b;
 }
 
 static int16_t clockwise_gap_deg(const int16_t * bearings_deg, uint32_t count, uint32_t from)
@@ -25,9 +19,8 @@ uint32_t radar_sections(int16_t * bearings_deg, uint32_t count, radar_section_t 
     if(count == 0) {
         return 0;
     }
-    sort(bearings_deg, count);
+    qsort(bearings_deg, count, sizeof(*bearings_deg), ascending);
 
-    /* The walk begins behind the widest clockwise_gap_deg, so no section lies across its start. */
     uint32_t widest = 0;
     for(uint32_t i = 1; i < count; i++) {
         if(clockwise_gap_deg(bearings_deg, count, i) > clockwise_gap_deg(bearings_deg, count, widest)) {

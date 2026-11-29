@@ -2,20 +2,13 @@
 #define AIRGREP_TRAFFIC_TYPES_H
 
 #include "airgrep_ui_gen.h"
-
-typedef enum {
-    TRAFFIC_LEVEL_OTHER,
-    TRAFFIC_LEVEL_PROXIMATE,
-    TRAFFIC_LEVEL_ADVISORY,
-    TRAFFIC_LEVEL_ALERT,
-} traffic_level_t;
+#include "conflicts/conflicts.h"
 
 #define TRAFFIC_COLOR_OTHER lv_color_hex(0x8e8e93)
 #define TRAFFIC_COLOR_ON_RED lv_color_hex(0xffffff)
 #define TRAFFIC_COLOR_ON_YELLOW lv_color_hex(0x000000)
 
 typedef int8_t traffic_vertical_trend_t;
-enum { TRAFFIC_DESCENDING = -1, TRAFFIC_LEVEL_FLIGHT = 0, TRAFFIC_CLIMBING = 1 };
 
 #define TRAFFIC_MINUS "−"
 

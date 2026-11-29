@@ -4,7 +4,8 @@
 	<view extends="page" page="7">
 		<nav_bar title="time_zone" page="7" back="1" />
 		<lv_obj name="sheet" width="100%" flex_grow="1" flex_flow="column" scroll_dir="ver" scroll_elastic="false"
-			scrollbar_mode="active">
+			scrollbar_mode="active" style_width-scrollbar="{p4}" style_radius-scrollbar="{p2}" style_pad_right-scrollbar="{p2}"
+			style_bg_opa-scrollbar="100%" style_bg_color-scrollbar="{color_grid}">
 			<remove_theme selector="main" />
 			<section_header title="section_quick_access" />
 			<list_group name="quick_list" />
