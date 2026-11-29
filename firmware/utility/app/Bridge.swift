@@ -78,6 +78,35 @@ enum Bridge {
         Thread.sleep(forTimeInterval: held)
         try link.setModemLines(dtr: false, rts: false)
     }
+
+    private static let answers = Duration.seconds(3)
+    private static let upgradeReply = "Ready for the firmware upgrade."
+
+    /// Resets the device into the ROM. Firmware that answers shows its install screen and darkens the
+    /// display first, as tools/airgrep.py has it do.
+    static func enterBootloader(_ port: SerialPort) throws {
+        if (try? BridgeIdentity.read(port, within: answers)) != nil {
+            try prepareInstall(port)
+        }
+        try reset(port, intoBootloader: true)
+    }
+
+    private static func prepareInstall(_ port: SerialPort) throws {
+        port.discardInput()
+        try port.write(Array("\rprepare_firmware_upgrade\r".utf8))
+        let deadline = ContinuousClock.now + answers
+        var line: [UInt8] = []
+        while ContinuousClock.now < deadline {
+            for byte in try port.read(atMost: 256, within: .milliseconds(200)) {
+                if byte == 10 || byte == 13 {
+                    let text = String(decoding: line, as: UTF8.self)
+                    if text == upgradeReply || text.hasSuffix("Unrecognized command") { return }
+                    line.removeAll(keepingCapacity: true)
+                } else if line.count < 512 { line.append(byte) }
+            }
+        }
+        throw Failure("The firmware did not prepare the install.")
+    }
 }
 
 struct BridgeView: View {
@@ -186,7 +215,7 @@ struct BridgeView: View {
 
     private func enterBootloader() {
         use(.restarting, then: .bootloader) { port in
-            try Bridge.reset(port, intoBootloader: true)
+            try Bridge.enterBootloader(port)
             try FlashUtil(port, clock: ContinuousClock()).connect(p4: true)
             return nil
         }

@@ -15,7 +15,8 @@ inline constexpr char kSerial[] = "a1b2c3d4e5f6";
 // tracks, simple-symbols, conflict-indicator, range=NM, language=CODE.
 // zone=NAME is the stored time zone of the device, chosen by hand, and
 // no-own-ship a device that stores neither address nor callsign,
-// altitude-filter=FEET the altitude filter it stores.
+// altitude-filter=FEET the altitude filter it stores. no-utc is a GNSS that
+// does not know UTC yet.
 // brightness=STEP is the stored level by hand, auto-brightness=STEP automatic
 // and where it is moved to. backlight and light-sensor are words for panel_of.
 // Error for a word it does not know.

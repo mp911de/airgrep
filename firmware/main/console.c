@@ -58,6 +58,7 @@ static esp_err_t register_help(void) {
 	return console_register(&command);
 }
 
+#if CONFIG_TINYUSB_CDC_ENABLED
 // Replaces linenoiseProbe() of the IDF console through the linker. The probe
 // asks the terminal for a status report and waits up to 500 ms. idf.py monitor
 // answers too late, which leaves the console in dumb mode without history or
@@ -65,6 +66,7 @@ static esp_err_t register_help(void) {
 // Utility answers the queries of the editor, so the probe reports success at
 // once.
 int __wrap_linenoiseProbe(void) { return 0; }
+#endif
 
 esp_err_t console_create(void) {
 	esp_console_repl_config_t repl_config = ESP_CONSOLE_REPL_CONFIG_DEFAULT();

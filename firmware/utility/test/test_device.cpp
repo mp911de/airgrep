@@ -66,8 +66,7 @@ class FaultInjectingTransport : public device::Transport {
 };
 
 void frames() {
-	// The request vector of docs/usb-data-protocol.adoc.
-	const std::vector<uint8_t> hello = {0x01, 0x06, 0x00, 0x01, 0xf5, 0x50};
+	const std::vector<uint8_t> hello = {0x02, 0x06, 0x00, 0x01, 0x29, 0xcb};
 	CHECK(device::request(Command::hello) == hello);
 	usb::protocol::Decoder decoder(true);
 	const uint8_t component = 4;
@@ -132,7 +131,7 @@ void responses() {
 						   Command::write),
 				   "INVALID_RANGE"));
 	std::vector<uint8_t> newer = hello;
-	newer[0] = 2;
+	newer[0] = usb::protocol::kVersion + 1;
 	recompute_frame_crc(newer);
 	CHECK(mentions(refused(newer, Command::hello), "version mismatch"));
 	CHECK(mentions(refused(hello, Command::read), "Unexpected response"));
@@ -322,7 +321,7 @@ void stored_settings() {
 	Bytes longer = chosen;
 	longer.push_back(0);
 	Bytes newer = chosen, zoomed = chosen, spoken = chosen, styled = chosen;
-	newer[0] = 2;
+	newer[0] = usb::protocol::kVersion + 1;
 	zoomed[range_byte] = 5;
 	spoken[language_bytes] = 'D';
 	styled[symbol_byte] = 2;
@@ -491,24 +490,25 @@ void dumping() {
 	tracked.target.longitude = 8;
 	tracked.target.baro_alt_ft = 38000;
 	tracked.target.speed_kt = 450;
-	tracked.past[0] = {tracked.target.latitude,
-					   8,
-					   38000,
-					   450,
-					   traffic::Sample::fresh,
-					   traffic::AltitudeDatum::barometric};
+	tracked.past[0] = {
+		tracked.target.latitude,
+		8,
+		38000,
+		450,
+		traffic::Sample::fresh,
+		traffic::kFlagPosition | traffic::kFlagSpeed | traffic::kFlagBaroAlt};
 	tracked.past[1] = {50.16f,
 					   8,
 					   38000,
 					   450,
 					   traffic::Sample::held,
-					   traffic::AltitudeDatum::unknown};
+					   traffic::kFlagPosition | traffic::kFlagBaroAlt};
 	tracked.past[2] = {50.15f,
 					   8,
 					   0,
 					   450,
 					   traffic::Sample::fresh,
-					   traffic::AltitudeDatum::unavailable};
+					   traffic::kFlagPosition | traffic::kFlagSpeed};
 	picture.traffic_listing.nearest_targets.push_back(tracked);
 	picture.traffic_listing.total_targets = 1;
 
@@ -520,7 +520,7 @@ void dumping() {
 	CHECK(mentions(text, "  from own ship 10.01 NM at 000.0 true"));
 	CHECK(mentions(text, "  altitude baro 38000 ft gnss -  speed 450 kt"));
 	CHECK(mentions(text, "  -00 s  50.16667 8.00000  38000 ft  450 kt  fresh"));
-	CHECK(mentions(text, "  -01 s  50.16000 8.00000  38000 ft  450 kt  held"));
+	CHECK(mentions(text, "  -01 s  50.16000 8.00000  38000 ft  -  held"));
 	CHECK(mentions(text, "  -02 s  50.15000 8.00000  -  450 kt  fresh"));
 	CHECK(!mentions(text, "  -03 s"));
 	CHECK(mentions(text, "  listed[0].baro_alt_ft = 38000"));

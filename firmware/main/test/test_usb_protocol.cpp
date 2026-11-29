@@ -8,7 +8,7 @@
 
 using namespace usb::protocol;
 
-static const uint8_t hello_request[] = {1, 6, 0, 1, 0xf5, 0x50};
+static const uint8_t hello_request[] = {2, 6, 0, 1, 0x29, 0xcb};
 
 static void set_crc(uint8_t* frame, size_t size) {
 	const uint16_t crc = crc16(frame + 6, size - 6, crc16(frame, 4));
@@ -30,7 +30,7 @@ CASE(vectors, "USB CRC and status match the protocol's independent vectors") {
 	uint8_t output[kStatusSize];
 	TEST_ASSERT_EQUAL_UINT(kStatusSize,
 						   encode_status(Status::version_mismatch, output));
-	const uint8_t expected[] = {1, 7, 0, 0x80, 0xaa, 0xd1, 2};
+	const uint8_t expected[] = {2, 7, 0, 0x80, 0x78, 0x3f, 2};
 	TEST_ASSERT_EQUAL_HEX8_ARRAY(expected, output, sizeof expected);
 }
 
@@ -134,7 +134,7 @@ CASE(data_shapes,
 	};
 	uint8_t output[kHelloSize];
 	for (const auto& shape : shapes) {
-		uint8_t frame[24] = {1, shape.frame_length, 0, shape.command};
+		uint8_t frame[24] = {kVersion, shape.frame_length, 0, shape.command};
 		set_crc(frame, shape.frame_length);
 		Decoder decoder{true};
 		feed(decoder, frame, shape.frame_length);
@@ -310,7 +310,7 @@ CASE(hello_response, "USB HELLO encodes all fields at their declared offsets") {
 	TEST_ASSERT_EQUAL_MEMORY(sample.firmware_description, output + 119, 128);
 	TEST_ASSERT_EQUAL_MEMORY(sample.board, output + 247, 128);
 	TEST_ASSERT_EQUAL_MEMORY(sample.chip, output + 375, 128);
-	TEST_ASSERT_EQUAL_HEX16(0x0765, output[4] | (output[5] << 8));
+	TEST_ASSERT_EQUAL_HEX16(0xfabf, output[4] | (output[5] << 8));
 }
 
 #ifndef ESP_PLATFORM

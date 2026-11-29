@@ -85,6 +85,7 @@ constexpr airgrep_display_api api{
 	.pixels = panel_pixels,
 	.touch = touch,
 	.muted = remote::view::muted,
+	.clicked = remote::view::clicked,
 	.explained = explained,
 	.load_zones = remote::zones::load,
 	.wait_for_conflicts = remote::view::wait_for_conflicts};

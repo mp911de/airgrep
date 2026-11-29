@@ -1,6 +1,8 @@
+#include <chrono>
 #include <cstdio>
 #include <cstring>
 #include <string>
+#include <string_view>
 #include <thread>
 
 #include "800x480-touch/variant.hpp"
@@ -9,6 +11,7 @@
 #include "app/display.h"
 #include "check.hpp"
 #include "device/emulator.hpp"
+#include "device/fixtures.hpp"
 #include "display/settings.hpp"
 #include "display_loader.hpp"
 
@@ -30,7 +33,7 @@ void negotiates_the_display_abi() {
 	if (api) {
 		CHECK(api->width > 0 && api->height > 0);
 		CHECK(api->follow && api->step && api->pixels && api->touch &&
-			  api->muted && api->explained && api->load_zones &&
+			  api->muted && api->clicked && api->explained && api->load_zones &&
 			  api->wait_for_conflicts);
 	}
 }
@@ -141,6 +144,43 @@ void shows_no_bands_without_the_switch() {
 	airgrep_watch(connection, 0);
 	airgrep_disconnect(connection);
 }
+
+// Berlin is a whole number of hours from UTC, so its minute is that of UTC.
+void shows_the_time_before_the_gnss_knows_utc() {
+	const auto* display =
+		get_display(AIRGREP_DISPLAY_ABI, sizeof(airgrep_display_api));
+	CHECK(display != nullptr);
+	if (!display) {
+		return;
+	}
+	const auto minute = [] {
+		return static_cast<unsigned>(std::chrono::floor<std::chrono::minutes>(
+										 std::chrono::system_clock::now())
+										 .time_since_epoch()
+										 .count() %
+									 60);
+	};
+	display->load_zones(AIRGREP_TIME_ZONE_TABLE);
+	airgrep_connection* connection =
+		airgrep_connect_fixture("normal no-utc zone=Europe/Berlin");
+	airgrep_watch(connection, 20);
+	const auto before = minute();
+	unsigned hour = 0, shown = 0;
+	char zone[8]{};
+	airgrep_status status;
+	CHECK(eventually([&] {
+		display->follow(connection, device::fixtures::kSerial);
+		display->step(16);
+		airgrep_status_of(connection, &status);
+		const char* clock = std::strstr(display->explained(), "clock ");
+		return status.pictures_read > 0 && clock &&
+			   std::sscanf(clock, "clock %u:%u %7s", &hour, &shown, zone) == 3;
+	}));
+	CHECK(std::string_view(zone) == "CET" || std::string_view(zone) == "CEST");
+	CHECK(shown == before || shown == minute());
+	airgrep_watch(connection, 0);
+	airgrep_disconnect(connection);
+}
 }
 
 int main(int argc, char* const* argv) {
@@ -155,7 +195,9 @@ int main(int argc, char* const* argv) {
 		(void)std::fprintf(stderr, "%s\n", load_error.c_str());
 		return 1;
 	}
-	return abi_only ? check::run({TEST(negotiates_the_display_abi)})
-					: check::run({TEST(shows_the_device),
-								  TEST(shows_no_bands_without_the_switch)});
+	return abi_only
+			   ? check::run({TEST(negotiates_the_display_abi)})
+			   : check::run({TEST(shows_the_device),
+							 TEST(shows_no_bands_without_the_switch),
+							 TEST(shows_the_time_before_the_gnss_knows_utc)});
 }

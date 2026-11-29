@@ -5,6 +5,7 @@
 #include <thread>
 #include <vector>
 
+#include "airgrep_ui.h"
 #include "app/connection.hpp"
 #include "check.hpp"
 #include "device/fixtures.hpp"
@@ -300,6 +301,13 @@ struct Audit {
 
 void audit(const char* page, lv_obj_t* object, Audit& found) {
 	found.targets += shown(object) && answers(object);
+	if (shown(object) &&
+		answers(object) != lv_obj_get_user_flag(object, TOUCH_ZONE_FLAG)) {
+		std::printf("%s: %s %s\n", page, described(object).c_str(),
+					answers(object) ? "takes a tap and is no touch zone"
+									: "is a touch zone and takes no tap");
+		found.findings++;
+	}
 	if (lv_obj_t* target = robbed(object)) {
 		lv_area_t area;
 		lv_obj_get_coords(object, &area);
@@ -364,6 +372,7 @@ int arrived(const Page& page) {
 bool finds_a_planted_thief() {
 	lv_obj_t* target = lv_button_create(lv_layer_top());
 	lv_obj_add_event_cb(target, [](lv_event_t*) {}, LV_EVENT_CLICKED, nullptr);
+	lv_obj_set_user_flag(target, TOUCH_ZONE_FLAG, true);
 	lv_obj_create(target);
 	lv_obj_update_layout(target);
 	Audit found;
@@ -409,11 +418,63 @@ int main() {
 	};
 	const auto touch = [&](Finger::Move move, lv_obj_t* object) {
 		const Touch gesture = touch_of(move, object);
+		(void)display->clicked();
 		for (uint32_t at = 0; at < gestures::kGestureMs; at += kStepMs) {
 			gestures::touch(*display, gesture, at);
 			pass(kStepMs);
 		}
+		return display->clicked();
 	};
+	// Only a touch zone clicks: a tap on it, not a swipe of a traffic row or a
+	// tap on the radar, which takes none.
+	const auto clicks = [&](const char* page, const char* name,
+							Finger::Move move, lv_obj_t* object,
+							bool zone = true) {
+		const bool expected = zone && move == Finger::tap;
+		if (touch(move, object) != expected) {
+			std::printf("%s: %s %s\n", page, name,
+						expected ? "gives no click" : "clicks");
+			findings++;
+		}
+	};
+	clicks("home", "the radar", Finger::tap, object_of(Finger{{"radar"}}),
+		   false);
+	// A button at the end of its steps takes no tap and gives no click. The
+	// other button of the pair goes back as many steps.
+	const auto silent_at_end = [&](const char* page, const Finger& end,
+								   const Finger& back) {
+		int steps = 0;
+		for (; steps < 10 && lv_obj_is_clickable(object_of(end)); steps++) {
+			touch(Finger::tap, object_of(end));
+			settle();
+		}
+		clicks(page, end.names.back(), Finger::tap, object_of(end), false);
+		if (lv_obj_is_clickable(object_of(end))) {
+			std::printf("%s: %s takes a tap at its end\n", page,
+						end.names.back());
+			findings++;
+		}
+		for (; steps > 0; steps--) {
+			touch(Finger::tap, object_of(back));
+			settle();
+		}
+	};
+	silent_at_end("home", {{"zoom_out"}}, {{"zoom_in"}});
+	silent_at_end("home", {{"zoom_in"}}, {{"zoom_out"}});
+	touch(Finger::tap, object_of(Finger{{"header", "touch_left"}}));
+	settle();
+	for (int drags = 0; drags < 4; drags++) {
+		touch(Finger::drag_to_end, object_of(Finger{{"page_system", "sheet"}}));
+	}
+	settle();
+	silent_at_end("system", {{"page_system", "brightness_down"}},
+				  {{"page_system", "brightness_up"}});
+	silent_at_end("system", {{"page_system", "brightness_up"}},
+				  {{"page_system", "brightness_down"}});
+	clicks("system", "a scroll from the Licenses row", Finger::drag_to_end,
+		   object_of(Finger{{"page_system", "licenses"}}));
+	touch(Finger::tap, object_of(Finger{{"header", "touch_left"}}));
+	settle();
 	for (const Page& page : pages()) {
 		if (open_page()) {
 			touch(Finger::tap, object_of(Finger{{"header", "touch_left"}}));
@@ -428,13 +489,17 @@ int main() {
 				break;
 			}
 			if (finger.move != Finger::drag_to_end) {
-				touch(finger.move, object);
+				clicks(page.name, finger.names.back(), finger.move, object);
 			}
 			for (int drags = 0;
 				 finger.move == Finger::drag_to_end &&
 				 lv_obj_get_scroll_bottom(object) > 0 && drags < 4;
 				 drags++) {
-				touch(finger.move, object);
+				if (touch(finger.move, object)) {
+					std::printf("%s: a scroll of %s clicks\n", page.name,
+								finger.names.back());
+					findings++;
+				}
 			}
 		}
 		settle();

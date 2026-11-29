@@ -69,6 +69,11 @@ void Connection::enter_bootloader() {
 	update_and_wake([&] { restart_ = Restart::bootloader; });
 }
 
+bool Connection::entering_bootloader() const {
+	const std::scoped_lock lock(mutex_);
+	return restart_ == Restart::bootloader;
+}
+
 void Connection::reset_settings() {
 	update_and_wake([&] { restart_ = Restart::factory_reset; });
 }

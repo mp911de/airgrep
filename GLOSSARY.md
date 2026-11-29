@@ -60,6 +60,14 @@ The rules in the system component that set the charger's input limit, charge cur
 What charge control decided for the charger at its last run, kept in the charger State next to the registers the chip reports. A target the registers do not match yet is pending.
 _Avoid_: Target alone, that is an aircraft.
 
+**Battery status**:
+Whether the battery is absent, discharging, charging or full.
+_Avoid_: Battery alone, battery state
+
+**GNSS signal quality**:
+How well the GNSS receiver receives its strongest satellite: none, weak, fair or good.
+_Avoid_: Signal strength
+
 **Health check**:
 The evaluation of whether every component the current operating mode needs is usable. Its result is a mask of health bits, one per component, shown by `uptime` and on the USR LED.
 
@@ -76,6 +84,10 @@ _Avoid_: aircraft (FLARM obstacles and ground vehicles are targets too), track
 
 **Source**:
 How a Target reached the ADSBee: 1090 ADS-B, ADS-R, TIS-B or FLARM. The same address from two sources is two Targets.
+
+**Target kind**:
+What sort of aircraft a Target is: light, airliner, glider, helicopter or balloon. Unknown when the Target does not say.
+_Avoid_: Kind alone, category, type
 
 **Traffic**:
 Every Target seen within the last minute. Relative distance and bearing are computed from the own position when asked, never stored.

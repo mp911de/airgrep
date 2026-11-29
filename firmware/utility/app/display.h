@@ -11,7 +11,7 @@
 extern "C" {
 #endif
 
-#define AIRGREP_DISPLAY_ABI 1u
+#define AIRGREP_DISPLAY_ABI 2u
 
 typedef struct {
 	int32_t width, height;
@@ -24,6 +24,9 @@ typedef struct {
 	const uint8_t* (*pixels)(void);
 	void (*touch)(int32_t panel_x, int32_t panel_y, bool down);
 	bool (*muted)(void);
+	// Whether a touch landed on a touch zone since the last call. The touch
+	// lands in step.
+	bool (*clicked)(void);
 	// What the display made of the last picture. Valid until the next call.
 	const char* (*explained)(void);
 	// Reads the time zone table of the device, tzdata.bin, from this file.

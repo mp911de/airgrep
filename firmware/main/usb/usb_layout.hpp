@@ -14,7 +14,7 @@
 #include "usb/fusb303_i2c.hpp"
 #include "wifi/wifi_protocol.hpp"
 
-// Version 1 copies the S3 ABI, including padding.
+// The wire format copies the S3 ABI, including padding.
 // A host that reads a State compiles this header too. A size, an alignment or
 // one of the offsets below that differs between the two fails the build of
 // the one that differs. The offsets are samples, not every field.
@@ -46,7 +46,7 @@ static_assert(sizeof(traffic::Position) == 16 &&
 			  alignof(traffic::Position) == 4);
 static_assert(sizeof(traffic::Sample) == 1);
 static_assert(offsetof(traffic::Position, sample) == 14);
-static_assert(offsetof(traffic::Position, altitude_datum) == 15);
+static_assert(offsetof(traffic::Position, valid_fields) == 15);
 static_assert(kExposed<traffic::Tracked, 120 + 16 * traffic::kHistorySeconds>);
 static_assert(offsetof(traffic::Tracked, past) == 120);
 static_assert(kExposed<adsbee::StateData, 256>);

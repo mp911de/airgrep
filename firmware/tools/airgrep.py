@@ -19,7 +19,7 @@ import time
 from types import SimpleNamespace
 
 
-VERSION = 1
+VERSION = 2
 TIMEOUT = 3.0
 TIMEOUT_MS = int(TIMEOUT * 1000)
 APP_USB = (0xFA00, 0xFA01)
@@ -272,7 +272,7 @@ def load_usb(error="PyUSB is required. Install it in your Python environment wit
     return SimpleNamespace(core=usb.core, util=usb.util, backend=load_backend(usb.backend.libusb1))
 
 
-def load_serial(error="pyserial is required. Install it in your Python environment with python3 -m pip install pyserial"):
+def load_serial(error="pyserial is required. Activate ESP-IDF, source ~/.espressif/tools/activate_idf_v6.1.sh, or install it with python3 -m pip install pyserial"):
     try:
         import serial
         from serial.tools import list_ports
@@ -375,6 +375,9 @@ def console_ports(ports, interfaces, serial_number=None):
             if port_role(interfaces.get(port.device)) == "console"]
 
 
+BRIDGE_BAUD = 921600
+
+
 def uart_bridges(ports, serial_number=None):
     return [port for port in ports if (port.vid, port.pid) == (0x1A86, 0x55D3)
             and selects(serial_number, port.serial_number)]
@@ -386,7 +389,7 @@ def bridge_command(port, command, arguments, force=False):
     serial, _ = load_serial()
     link = serial.Serial(port=None, baudrate=115200, timeout=0.2, exclusive=True)
     link.port = port.device
-    link.dtr = link.rts = False
+    link.dtr = link.rts = True
     with link:
         link.reset_input_buffer()
         next_request = 0
@@ -407,11 +410,12 @@ def bridge_command(port, command, arguments, force=False):
         if command == "hello":
             return
         if command == "reboot":
-            link.rts = True
+            link.dtr = False
             time.sleep(0.1)
-            link.rts = False
+            link.dtr = True
             return
     if command == "dfu":
+        bridge_hand_over(link)
         esptool(port.device, "--after=no-reset", "read-mac", chip="esp32p4", rom=True)
         return
     image = Path(arguments[0])
@@ -426,15 +430,37 @@ def bridge_command(port, command, arguments, force=False):
     offset, size = partition(name)
     if tuple(map(int, location)) != (offset, size) or len(data) > size:
         raise ProtocolError(f"Image or installed {name} partition does not match the board layout")
+    bridge_hand_over(link)
+    before = "default-reset"
     if name == "tzdata" and not force:
         with tempfile.TemporaryDirectory() as folder:
             header = Path(folder) / "header.bin"
-            esptool(port.device, "--after=hard-reset", "read-flash", hex(offset), str(TZDATA_HEADER),
-                    str(header), chip="esp32p4")
+            esptool(port.device, "--after=no-reset", "read-flash", hex(offset), str(TZDATA_HEADER),
+                    str(header), chip="esp32p4", before=before)
+            before = "no-reset"
             if header.read_bytes() == data[:TZDATA_HEADER]:
+                # Any command leaves the ROM with the reset after it.
+                esptool(port.device, "--after=hard-reset", "read-mac", chip="esp32p4", before=before)
                 print("The device already holds this time zone table.")
                 return
-    esptool(port.device, "--after=hard-reset", "write-flash", hex(offset), str(image), chip="esp32p4")
+    esptool(port.device, "--after=hard-reset", "write-flash", hex(offset), str(image), chip="esp32p4",
+            baud=BRIDGE_BAUD, before=before)
+
+
+UPGRADE_REPLY = "Ready for the firmware upgrade."
+
+
+def bridge_hand_over(link):
+    """Has the firmware show its install screen and darken the display before esptool resets it into the ROM."""
+    with link:
+        link.reset_input_buffer()
+        link.write(b"\rprepare_firmware_upgrade\r")
+        deadline = time.monotonic() + TIMEOUT
+        while time.monotonic() < deadline:
+            reply = link.readline(512).strip().decode("ascii", errors="replace")
+            if reply == UPGRADE_REPLY or reply.endswith("Unrecognized command"):
+                return
+    raise ProtocolError("The firmware on the selected UART bridge did not prepare the install")
 
 
 def print_devices(records, ports, interfaces, serial_number=None):
@@ -676,9 +702,9 @@ def enter_rom(usb, selector, board, image, force):
     return target.mac, wait_rom_port(usb, target.mac)
 
 
-def esptool(port, *arguments, chip="esp32s3", rom=False):
+def esptool(port, *arguments, chip="esp32s3", rom=False, baud=None, before="default-reset"):
     subprocess.run([sys.executable, "-m", "esptool", "--chip", chip, "-p", port, *(["--no-stub"] if rom else []),
-                    "--before=default-reset", *arguments], check=True)
+                    *([f"--baud={baud}"] if baud else []), f"--before={before}", *arguments], check=True)
 
 
 def partition(name):
@@ -844,12 +870,14 @@ def main(argv=None):
         parser.print_usage()
     try:
         ports, interfaces = [], {}
+        serial_missing = None
         if not args.port:
             try:
                 _, list_ports = load_serial()
-            except ProtocolError:
+            except ProtocolError as missing:
                 if args.command in (None, "console"):
                     raise
+                serial_missing = missing
             else:
                 ports = list(list_ports.comports())
                 if args.command not in ("flash", "flash-tzdata"):
@@ -868,6 +896,9 @@ def main(argv=None):
                 bridge_command(bridge_ports[0], args.command, [args.file], args.force)
                 return 0
         if args.command == "flash":
+            if args.file.read_bytes()[12:14] == bytes((18, 0)):
+                raise ProtocolError(f"{args.file} is firmware for the ESP32-P4, which is flashed over a UART bridge: "
+                                    + (str(serial_missing) if serial_missing else "none is connected"))
             flash(args.file, selector, args.force)
             return 0
         if args.command == "flash-tzdata":

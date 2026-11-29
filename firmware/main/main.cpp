@@ -124,14 +124,23 @@ static void report(const Component& component, esp_err_t result,
 }
 
 static constexpr esp_err_t (*commands[])() = {
-	console_register_exp,           console_register_charger,
-	console_register_battery_level, console_register_baro,
-	console_register_fusb,          console_register_beep,
-	console_register_adsbee,        console_register_gnss,
-	console_register_clock,         console_register_settings,
-	console_register_wifi,          console_register_traffic,
-	console_register_hwtest,        console_register_conflicts,
-	console_register_hello,         display::register_panel_commands,
+	console_register_exp,
+	console_register_charger,
+	console_register_battery_level,
+	console_register_baro,
+	console_register_fusb,
+	console_register_beep,
+	console_register_adsbee,
+	console_register_gnss,
+	console_register_clock,
+	console_register_settings,
+	console_register_wifi,
+	console_register_traffic,
+	console_register_hwtest,
+	console_register_conflicts,
+	console_register_hello,
+	console_register_prepare_firmware_upgrade,
+	display::register_panel_commands,
 };
 
 static void print_system_rows(int label_width, bool raw) {

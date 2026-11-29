@@ -5,7 +5,7 @@ enum Artwork {
     /// An airgrep on a cable: the paper plane of the logo, and the plug of `cable.connector` in plug.svg.
     @MainActor static let device = template(NSSize(width: 100, height: 100), draw: drawDevice)
     @MainActor static let logo: NSImage = {
-        let image = Bundle.main.url(forResource: "logo-words", withExtension: "svg").flatMap(NSImage.init(contentsOf:))
+        let image = Bundle.main.url(forResource: "word-pill", withExtension: "svg").flatMap(NSImage.init(contentsOf:))
             ?? NSImage()
         image.isTemplate = true
         return image

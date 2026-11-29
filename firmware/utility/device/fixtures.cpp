@@ -113,11 +113,11 @@ traffic::Target reported(const Seen& seen, const adsbee::Gnss& own,
 	const int32_t above_own_ft =
 		seen.above_ft -
 		static_cast<int32_t>(std::lround(seen.rate_fpm * ago_s / 60));
-	if (seen.source == traffic::Source::flarm) {
+	if (const std::optional<int64_t> own_ft =
+			own.position.ellipsoid_height_ft();
+		seen.source == traffic::Source::flarm && own_ft) {
 		target.gnss_alt_valid = target.gnss_rate_valid = true;
-		target.gnss_alt_ft =
-			static_cast<int32_t>(*own.position.ellipsoid_height_ft()) +
-			above_own_ft;
+		target.gnss_alt_ft = static_cast<int32_t>(*own_ft) + above_own_ft;
 		target.gnss_rate_fpm = seen.rate_fpm;
 	} else {
 		target.baro_alt_valid = target.baro_rate_valid = true;
@@ -565,6 +565,8 @@ std::unique_ptr<Transport> open(
 			device.states.battery.status = Status::off;
 		} else if (*word == "muted") {
 			device.states.expander.input.mute = true;
+		} else if (*word == "no-utc") {
+			device.states.adsbee.last_gnss_report.utc_known = false;
 		} else if (*word == "no-own-ship") {
 			of_device.own_address = settings::kNoAddress;
 			of_device.own_callsign[0] = 0;

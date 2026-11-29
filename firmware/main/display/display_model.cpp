@@ -17,8 +17,14 @@ namespace display {
 namespace {
 using conflicts::Level;
 
-constexpr Mode screen_mode(power_mode_t power, bool starting) {
-	if (starting && power != POWER_MODE_OFF) {
+constexpr Mode screen_mode(power_mode_t power, bool starting, bool installing) {
+	if (installing) {
+		return Mode::installing;
+	}
+	if (power == POWER_MODE_OFF) {
+		return Mode::off;
+	}
+	if (starting) {
 		return Mode::starting;
 	}
 	return power == POWER_MODE_CHARGER ? Mode::charger : Mode::on;
@@ -69,7 +75,8 @@ void track(const traffic::Tracked& tracked, const adsbee::GnssPosition& own,
 	float latitude = report.latitude, longitude = report.longitude;
 	Offset place{};
 	for (const traffic::Position& was : tracked.past) {
-		if (was.sample == traffic::Sample::none) {
+		if (was.sample == traffic::Sample::none ||
+			!(was.valid_fields & traffic::kFlagPosition)) {
 			break;
 		}
 		if (!was.is_at(latitude, longitude)) {
@@ -101,7 +108,7 @@ bool passes_altitude_filter(std::optional<int32_t> relative_altitude_ft,
 							uint16_t filter_ft, Level level) {
 	return conflicts::in_conflict(level) ||
 		   !(filter_ft && relative_altitude_ft &&
-			 std::abs(*relative_altitude_ft) > filter_ft);
+			 std::abs(int64_t{*relative_altitude_ft}) > filter_ft);
 }
 
 // A Target closer to the ring than half the hysteresis width keeps the side
@@ -144,7 +151,10 @@ Target build_target(const traffic::Target& report,
 	out.kind = report.kind();
 	out.muted = report.muted;
 
-	out.relative_altitude_ft = relative.relative_altitude_ft;
+	if (relative.relative_altitude_ft) {
+		out.relative_altitude_hundreds_ft = std::clamp<int32_t>(
+			*relative.relative_altitude_ft / 100, INT16_MIN, INT16_MAX);
+	}
 	out.vertical_trend = report.vertical_trend();
 	if (relative.position) {
 		auto [distance, bearing] = *relative.position;
@@ -248,7 +258,8 @@ void Model::update(const Clock& clock, const TimeZones& time_zones) {
 void Model::update(const ViewInputs& inputs) {
 	const bool charging = inputs.battery.rate > 0;
 	const auto duration = minutes(inputs.battery.charge_duration_hours);
-	view_state_.mode = screen_mode(inputs.mode, inputs.starting);
+	view_state_.mode =
+		screen_mode(inputs.mode, inputs.starting, inputs.installing);
 	view_state_.device_name = inputs.device_name;
 	view_state_.version = inputs.version;
 	view_state_.greeting_seed = inputs.greeting;

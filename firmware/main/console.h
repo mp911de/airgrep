@@ -42,6 +42,7 @@ esp_err_t console_register_traffic(void);
 esp_err_t console_register_hwtest(void);
 esp_err_t console_register_conflicts(void);
 esp_err_t console_register_hello(void);
+esp_err_t console_register_prepare_firmware_upgrade(void);
 
 #ifdef __cplusplus
 }

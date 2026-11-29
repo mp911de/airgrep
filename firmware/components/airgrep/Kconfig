@@ -3,6 +3,7 @@ menu "airgrep hardware"
     choice AIRGREP_BOARD
         prompt "Controller module"
         default AIRGREP_BOARD_P4_NANO if IDF_TARGET_ESP32P4
+        default AIRGREP_BOARD_PLUS if IDF_TARGET_ESP32S3
         default AIRGREP_BOARD_PLUS
 
         config AIRGREP_BOARD_PLUS
@@ -17,25 +18,34 @@ menu "airgrep hardware"
     config AIRGREP_BOARD_NAME
         string
         default "P4 Nano" if AIRGREP_BOARD_P4_NANO
-        default "S3 Plus"
+        default "S3 Plus" if AIRGREP_BOARD_PLUS
+        default "Unknown"
 
     config AIRGREP_PIN_UART_RX
-        int
+        int "ADSBee UART RX pin"
+        range 0 SOC_GPIO_IN_RANGE_MAX
         default 7 if AIRGREP_BOARD_PLUS
         default 20 if AIRGREP_BOARD_P4_NANO
+        help
+            ADSBee UART RX (downstream).
 
     config AIRGREP_PIN_UART_TX
-        int
+        int "ADSBee UART TX pin"
+        range 0 SOC_GPIO_OUT_RANGE_MAX
         default 44 if AIRGREP_BOARD_PLUS
         default 21 if AIRGREP_BOARD_P4_NANO
+        help
+            ADSBee UART TX (upstream).
 
     config AIRGREP_PIN_BUZZER
-        int
+        int "Buzzer PWM pin"
+        range 0 SOC_GPIO_OUT_RANGE_MAX
         default 8 if AIRGREP_BOARD_PLUS
-        default 22 if AIRGREP_BOARD_P4_NANO
+        default 3 if AIRGREP_BOARD_P4_NANO
 
     config AIRGREP_PIN_USR_LED
-        int
+        int "User LED pin"
+        range -1 SOC_GPIO_OUT_RANGE_MAX
         default 21 if AIRGREP_BOARD_PLUS
         default -1
         help
@@ -48,25 +58,62 @@ menu "airgrep hardware"
         help
             Off leaves the CPU health bit at 0.
 
+    choice AIRGREP_I2C_BUS
+        prompt "Device I2C bus"
+        default AIRGREP_I2C_BUS_DISPLAY if AIRGREP_BOARD_P4_NANO && AIRGREP_DISPLAY = "rpi-1280x720-touch"
+        default AIRGREP_I2C_BUS_OWN
+        help
+            The I2C bus of the charger, gauge, barometer, expander and USB-C
+            controller. One bus for them and the display panel, or a bus of
+            their own beside the bus of the panel.
+
+        config AIRGREP_I2C_BUS_OWN
+            bool "Own bus on its own pins"
+
+        config AIRGREP_I2C_BUS_DISPLAY
+            bool "Shared with the display panel"
+            depends on AIRGREP_BOARD_P4_NANO
+    endchoice
+
     config AIRGREP_PIN_SDA
-        int
+        int "Device I2C SDA pin"
+        range 0 SOC_GPIO_OUT_RANGE_MAX
+        default 7 if AIRGREP_I2C_BUS_DISPLAY
         default 5
 
     config AIRGREP_PIN_SCL
-        int
+        int "Device I2C SCL pin"
+        range 0 SOC_GPIO_OUT_RANGE_MAX
+        default 8 if AIRGREP_I2C_BUS_DISPLAY
         default 6
 
     config AIRGREP_I2C_PORT
-        int
-        default 1 if AIRGREP_BOARD_P4_NANO
+        int "Device I2C port"
+        range 0 1
+        default 1 if AIRGREP_BOARD_P4_NANO && AIRGREP_I2C_BUS_OWN
         default 0
-        help
-            I2C port of the device bus. The Touch Display 2 uses port 0 of the
-            P4 Nano, on GPIO7 and GPIO8.
+
+    config AIRGREP_DISPLAY_I2C_PORT
+        int "Display I2C port"
+        depends on AIRGREP_BOARD_P4_NANO && AIRGREP_I2C_BUS_OWN
+        range 0 1
+        default 0
+
+    config AIRGREP_PIN_DISPLAY_SDA
+        int "Display I2C SDA pin"
+        depends on AIRGREP_BOARD_P4_NANO && AIRGREP_I2C_BUS_OWN
+        range 0 SOC_GPIO_OUT_RANGE_MAX
+        default 7
+
+    config AIRGREP_PIN_DISPLAY_SCL
+        int "Display I2C SCL pin"
+        depends on AIRGREP_BOARD_P4_NANO && AIRGREP_I2C_BUS_OWN
+        range 0 SOC_GPIO_OUT_RANGE_MAX
+        default 8
 
     config AIRGREP_I2C_INTERNAL_PULLUPS
-        bool
-        default y if AIRGREP_BOARD_P4_NANO
+        bool "Internal pull-ups on the device I2C bus"
+        default y if AIRGREP_BOARD_P4_NANO && AIRGREP_I2C_BUS_OWN
         help
             The carrier has the pull-ups of the bus. Without the carrier the
             internal pull-ups hold the bus high, so a probe finds no device

@@ -134,7 +134,7 @@ final class Installation: ObservableObject, Identifiable {
         let port = try SerialPort(path: path)
         let flash = FlashUtil(port, clock: ContinuousClock())
         if device.bridge {
-            try Bridge.reset(port, intoBootloader: true)
+            try Bridge.enterBootloader(port)
             try flash.connect(p4: true)
             try flash.changeSpeed(to: Bridge.installSpeed)
         } else {

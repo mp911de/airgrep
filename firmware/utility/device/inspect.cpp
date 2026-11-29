@@ -137,12 +137,12 @@ class Report {
 					marker = 'F';
 					break;
 			}
-			const bool valid_position = std::isfinite(second.latitude) &&
-										std::isfinite(second.longitude);
-			const bool valid_datum =
-				second.altitude_datum <= traffic::AltitudeDatum::unavailable;
-			valid = valid && marker != '?' && valid_position && valid_datum;
-			value += valid_position && valid_datum ? marker : '?';
+			const bool valid_position =
+				!(second.valid_fields & traffic::kFlagPosition) ||
+				(std::isfinite(second.latitude) &&
+				 std::isfinite(second.longitude));
+			valid = valid && marker != '?' && valid_position;
+			value += valid_position ? marker : '?';
 		}
 		line(name, value, valid ? "" : "a second that is no position",
 			 Severity::invalid);

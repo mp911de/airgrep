@@ -6,12 +6,13 @@
 #include <new>
 #include <vector>
 
-#include "adsbee/adsbee_clock.hpp"
 #include "adsbee/adsbee_link.hpp"
 #include "baro/barometer.hpp"
 #include "battery/max17048.hpp"
+#include "buzzer/buzzer.h"
 #include "charger/bq25798.hpp"
 #include "daidalus/scheduler.hpp"
+#include "display/device_clock.hpp"
 #include "display/display_model.hpp"
 #include "display/settings_adapter.hpp"
 #include "esp_app_desc.h"
@@ -85,11 +86,10 @@ expander::StateData expander_state;
 wifi::StateData wifi_state;
 settings::Settings device_settings;
 tz::State time_zone;
-bool starting_in_view;
+bool starting_in_view, installing_in_view;
 uint32_t greeting_seed;
 std::vector<Zone> zones;
 time_t minute_in_view = -1;
-char zone_abbreviation[8];
 
 template <typename T>
 T* allocate(size_t count) {
@@ -104,18 +104,6 @@ T* allocate(size_t count) {
 // An action runs on the display task, which reads the settings again on its
 // next pass. After a change that was refused the screen shows the value in use.
 void device_settings_changed(esp_err_t) { stale_parts |= device; }
-
-Clock clock_at(time_t now) {
-	if (!adsbee::timesync::State::copy().clock_set_from_gnss) {
-		return {0, 0, "UTC"};
-	}
-	tm local{};
-	localtime_r(&now, &local);
-	(void)std::strftime(zone_abbreviation, sizeof zone_abbreviation, "%Z",
-						&local);
-	return {static_cast<uint8_t>(local.tm_hour),
-			static_cast<uint8_t>(local.tm_min), zone_abbreviation};
-}
 
 }
 
@@ -169,16 +157,27 @@ Actions with_device_settings(Actions actions) {
 				 return loop::Result::done;
 			 }});
 	};
+	// A click never cuts another sound short.
+	actions.click = [] {
+		(void)loop::submit({"click", [](loop::Handle, loop::Value&) {
+								if (!buzzer_state().playing) {
+									(void)buzzer_play("short", 0);
+								}
+								return loop::Result::done;
+							}});
+	};
 	return actions;
 }
 
-const ViewState* update_model(bool starting) {
+const ViewState* update_model(bool starting, bool installing) {
 	const int64_t now_us = esp_timer_get_time();
 	uint32_t parts = stale_parts.exchange(0);
 	const time_t now = time(nullptr);
-	if (now / 60 != minute_in_view || starting != starting_in_view) {
+	if (now / 60 != minute_in_view || starting != starting_in_view ||
+		installing != installing_in_view) {
 		minute_in_view = now / 60;
 		starting_in_view = starting;
+		installing_in_view = installing;
 		parts |= device;
 	}
 	bool changed = parts != 0;
@@ -225,7 +224,7 @@ const ViewState* update_model(bool starting) {
 			list_zones(*table, now, zones);
 		}
 		model->update(
-			clock_at(now),
+			device_clock(now),
 			{.automatic = device_settings.tz_detect != 0,
 			 .in_use = device_settings.tz_detect ? time_zone.detected_iana_zone
 												 : device_settings.zone,
@@ -238,6 +237,7 @@ const ViewState* update_model(bool starting) {
 								 .health = system_health(),
 								 .mode = system_mode(),
 								 .starting = starting,
+								 .installing = installing,
 								 .device_name = device_board_name(),
 								 .version = esp_app_get_description()->version,
 								 .device_id = device_info()->device_id,

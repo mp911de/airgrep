@@ -11,6 +11,7 @@
 #endif
 #include <algorithm>
 #include <cstdio>
+#include <utility>
 
 #include "esp_app_desc.h"
 #include "esp_heap_caps.h"
@@ -21,14 +22,13 @@
 #include "freertos/FreeRTOS.h"
 #include "freertos/semphr.h"
 #include "freertos/task.h"
-#if CONFIG_IDF_TARGET_ESP32P4
-#include "soc/lp_system_reg.h"
-#else
+#if !CONFIG_IDF_TARGET_ESP32P4
 #include "soc/rtc_cntl_reg.h"
 #endif
 #include "soc/soc.h"
 #include "system/cpu_sampler.hpp"
 #include "system/device_info.h"
+#include "system/download_mode.hpp"
 #include "system/system.h"
 #include "tinyusb.h"
 #if CONFIG_TINYUSB_CDC_ENABLED
@@ -337,33 +337,6 @@ void device_event(tinyusb_event_t* event, void*) {
 	}
 }
 
-void restart(Command action) {
-	{
-		const Guard guard;
-		shutting_down = true;
-	}
-	usb_console_stop();
-	tud_disconnect();
-	ESP_ERROR_CHECK(tinyusb_driver_uninstall());
-	// Give the host an observable detach before the ROM/application enumerates.
-	constexpr uint32_t kDetachedMs = 100;
-	vTaskDelay(pdMS_TO_TICKS(kDetachedMs));
-	if (action == Command::enter_bootloader) {
-#if CONFIG_IDF_TARGET_ESP32P4
-		REG_SET_BIT(LP_SYSTEM_REG_SYS_CTRL_REG,
-					LP_SYSTEM_REG_FORCE_DOWNLOAD_BOOT);
-#else
-		usb_phy_config_t config{};
-		config.controller = USB_PHY_CTRL_SERIAL_JTAG;
-		config.target = USB_PHY_TARGET_INT;
-		usb_phy_handle_t phy = nullptr;
-		ESP_ERROR_CHECK(usb_new_phy(&config, &phy));
-		REG_SET_BIT(RTC_CNTL_OPTION1_REG, RTC_CNTL_FORCE_DOWNLOAD_BOOT);
-#endif
-	}
-	esp_restart();
-}
-
 void control(void*) {
 	for (;;) {
 		ulTaskNotifyTake(pdTRUE, pdMS_TO_TICKS(20));
@@ -376,8 +349,12 @@ void control(void*) {
 				expire();
 			}
 		}
-		if (action == Command::reboot || action == Command::enter_bootloader) {
-			restart(action);
+		if (action == Command::reboot) {
+			stop(false);
+			esp_restart();
+		}
+		if (action == Command::enter_bootloader) {
+			restart_into_download_mode();
 		}
 	}
 }
@@ -408,6 +385,30 @@ void transmitted() {
 	}
 	pending_action = Command::status;
 }
+}
+
+void stop([[maybe_unused]] bool into_rom) {
+	{
+		const Guard guard;
+		if (std::exchange(shutting_down, true)) {
+			return;
+		}
+	}
+	usb_console_stop();
+	tud_disconnect();
+	ESP_ERROR_CHECK(tinyusb_driver_uninstall());
+	// Give the host an observable detach before the ROM/application enumerates.
+	constexpr uint32_t kDetachedMs = 100;
+	vTaskDelay(pdMS_TO_TICKS(kDetachedMs));
+#if !CONFIG_IDF_TARGET_ESP32P4
+	if (into_rom) {
+		usb_phy_config_t config{};
+		config.controller = USB_PHY_CTRL_SERIAL_JTAG;
+		config.target = USB_PHY_TARGET_INT;
+		usb_phy_handle_t phy = nullptr;
+		ESP_ERROR_CHECK(usb_new_phy(&config, &phy));
+	}
+#endif
 }
 
 esp_err_t start() {
@@ -503,4 +504,5 @@ extern "C" bool tud_vendor_control_xfer_cb(
 }
 #else
 esp_err_t usb::start() { return ESP_OK; }
+void usb::stop(bool) {}
 #endif

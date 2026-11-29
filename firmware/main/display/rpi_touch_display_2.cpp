@@ -6,6 +6,7 @@
 #include <cstdio>
 #include <cstring>
 #include <iterator>
+#include <optional>
 
 #include "brightness/charger_screen.hpp"
 #include "brightness/duty.hpp"
@@ -26,7 +27,10 @@
 #include "esp_system.h"
 #include "esp_timer.h"
 #include "freertos/FreeRTOS.h"
+#include "freertos/semphr.h"
 #include "freertos/task.h"
+#include "i2c_bus.h"
+#include "sdkconfig.h"
 
 namespace {
 constexpr char TAG[] = "touch-display-2";
@@ -95,6 +99,11 @@ void blank_backlight() {
 	blanked = true;
 	ESP_ERROR_CHECK_WITHOUT_ABORT(write_panel_reg(kBacklightRegister, 0));
 }
+
+constexpr uint32_t kInstallScreenMs = 1000;
+constexpr uint32_t kStartupScreenMs = 2000;
+std::atomic<bool> panel_running, install_requested;
+SemaphoreHandle_t dark;
 
 // The duty cycle set by the brightness command, or -1 for none.
 std::atomic<int> console_duty{-1};
@@ -198,15 +207,24 @@ constexpr InitCommand kPanelInit[]{
 #include "ili9881_5inch.inc"
 };
 
+esp_err_t panel_bus(i2c_master_bus_handle_t* bus) {
+#if CONFIG_AIRGREP_I2C_BUS_DISPLAY
+	*bus = i2c_bus_handle();
+	return *bus ? ESP_OK : ESP_ERR_INVALID_STATE;
+#else
+	i2c_master_bus_config_t config{};
+	config.i2c_port = CONFIG_AIRGREP_DISPLAY_I2C_PORT;
+	config.sda_io_num = gpio_num_t(CONFIG_AIRGREP_PIN_DISPLAY_SDA);
+	config.scl_io_num = gpio_num_t(CONFIG_AIRGREP_PIN_DISPLAY_SCL);
+	config.clk_source = I2C_CLK_SRC_DEFAULT;
+	config.glitch_ignore_cnt = 7;
+	return i2c_new_master_bus(&config, bus);
+#endif
+}
+
 esp_err_t reset_panel() {
-	i2c_master_bus_config_t bus_config{};
-	bus_config.i2c_port = I2C_NUM_0;
-	bus_config.sda_io_num = GPIO_NUM_7;
-	bus_config.scl_io_num = GPIO_NUM_8;
-	bus_config.clk_source = I2C_CLK_SRC_DEFAULT;
-	bus_config.glitch_ignore_cnt = 7;
 	i2c_master_bus_handle_t bus{};
-	ESP_RETURN_ON_ERROR(i2c_new_master_bus(&bus_config, &bus), TAG, "I2C bus");
+	ESP_RETURN_ON_ERROR(panel_bus(&bus), TAG, "I2C bus");
 
 	esp_err_t detected = ESP_ERR_NOT_FOUND;
 	for (unsigned attempt = 0; attempt < 20; ++attempt) {
@@ -247,6 +265,12 @@ esp_err_t reset_panel() {
 	ESP_LOGI(TAG, "Touch Display 2 revision 0x%02x and GT911 detected", id);
 	return ESP_OK;
 }
+esp_err_t show_black() {
+	std::fill_n(frame_buffer, kPanelWidth * kPanelHeight, lv_color16_t{});
+	return esp_lcd_panel_draw_bitmap(lcd, 0, 0, kPanelWidth, kPanelHeight,
+									 frame_buffer);
+}
+
 esp_err_t init_panel() {
 	ESP_RETURN_ON_ERROR(reset_panel(), TAG, "panel reset");
 	esp_ldo_channel_config_t power{};
@@ -299,10 +323,7 @@ esp_err_t init_panel() {
 	ESP_RETURN_ON_ERROR(esp_lcd_dpi_panel_get_frame_buffer(lcd, 1, &buffer),
 						TAG, "frame buffer");
 	frame_buffer = static_cast<lv_color16_t*>(buffer);
-	std::fill_n(frame_buffer, kPanelWidth * kPanelHeight, lv_color16_t{});
-	ESP_RETURN_ON_ERROR(esp_lcd_panel_draw_bitmap(lcd, 0, 0, kPanelWidth,
-												  kPanelHeight, frame_buffer),
-						TAG, "black frame");
+	ESP_RETURN_ON_ERROR(show_black(), TAG, "black frame");
 	ESP_RETURN_ON_ERROR(esp_lcd_panel_init(lcd), TAG, "start frame_buffer");
 	ESP_RETURN_ON_ERROR(esp_lcd_panel_io_tx_param(io, 0x29, nullptr, 0), TAG,
 						"display on");
@@ -338,49 +359,121 @@ static void run_display(void*) {
 	lv_indev_set_type(input, LV_INDEV_TYPE_POINTER);
 	lv_indev_set_display(input, lvgl_display);
 	lv_indev_set_read_cb(input, read_touch);
-	const auto show_model = [](bool starting) {
-		if (const display::ViewState* changed =
-				display::update_model(starting)) {
-			view_state = *changed;
-			view_state.brightness_adjustable = true;
-			display::update(view_state);
-		}
-	};
-	display::create(lvgl_display, display::with_device_settings(kActions));
-	show_model(true);
-	lv_refr_now(lvgl_display);
-	uint8_t duty = backlight_target_duty();
-	uint8_t written_backlight_value = backlight_value(duty);
-	ESP_ERROR_CHECK(
-		write_panel_reg(kBacklightRegister, written_backlight_value));
-	ESP_LOGI(TAG, "Backlight on after first %dx%d frame", display::WIDTH,
-			 display::HEIGHT);
-	const uint32_t first_frame = lv_tick_get();
-	for (;;) {
-		show_model(lv_tick_elaps(first_frame) < 2000);
-		const uint32_t now = lv_tick_get();
-		const uint8_t target_duty = backlight_target_duty();
-		const bool screen_lit = charger_screen.shown(
-			view_state.mode == display::Mode::charger,
-			lv_indev_get_state(input) == LV_INDEV_STATE_PRESSED,
-			view_state.health_bits, now);
-		// A dark screen is off at once and comes back as a ramp.
-		const int from_console = console_duty;
-		duty = from_console >= 0 ? static_cast<uint8_t>(from_console)
-			   : screen_lit ? brightness::step_duty_toward(duty, target_duty)
-							: 0;
+	uint8_t duty = 0;
+	uint8_t written_backlight_value = 0;
+	const auto set_duty = [&](uint8_t shown) {
+		duty = shown;
 		const uint8_t value = backlight_value(duty);
 		if (value != written_backlight_value && !blanked &&
 			write_panel_reg(kBacklightRegister, value) == ESP_OK) {
 			written_backlight_value = value;
 		}
+	};
+	display::Mode drawn_mode = display::Mode::on;
+	bool stale = false;
+	const auto show = [&](display::Mode mode) {
+		display::ViewState shown = view_state;
+		shown.mode = mode;
+		display::update(shown);
+		drawn_mode = mode;
+		stale = false;
+	};
+	uint32_t startup_since = lv_tick_get();
+	// Switching on from off or charger mode shows black, then the startup
+	// screen, then lights it.
+	const auto show_model = [&](bool installing) {
+		const display::Mode was = view_state.mode;
+		const display::ViewState* changed = display::update_model(
+			lv_tick_elaps(startup_since) < kStartupScreenMs, installing);
+		if (!changed) {
+			return;
+		}
+		const bool switched_on =
+			(was == display::Mode::off || was == display::Mode::charger) &&
+			(changed->mode == display::Mode::on ||
+			 changed->mode == display::Mode::starting);
+		if (switched_on) {
+			startup_since = lv_tick_get();
+			if (const display::ViewState* restarted =
+					display::update_model(true, installing)) {
+				changed = restarted;
+			}
+		}
+		view_state = *changed;
+		view_state.brightness_adjustable = true;
+		stale = true;
+		if (switched_on) {
+			ESP_ERROR_CHECK_WITHOUT_ABORT(show_black());
+			show(view_state.mode);
+			lv_refr_now(lvgl_display);
+			set_duty(backlight_target_duty());
+		}
+	};
+	display::create(lvgl_display, display::with_device_settings(kActions));
+	show_model(false);
+	show(view_state.mode);
+	lv_refr_now(lvgl_display);
+	if (view_state.mode != display::Mode::off) {
+		set_duty(backlight_target_duty());
+		ESP_LOGI(TAG, "Backlight on after first %dx%d frame", display::WIDTH,
+				 display::HEIGHT);
+	}
+	std::optional<uint32_t> installing_since;
+	panel_running = true;
+	for (;;) {
+		if (!installing_since && install_requested) {
+			installing_since = lv_tick_get();
+		}
+		if (installing_since &&
+			lv_tick_elaps(*installing_since) >= kInstallScreenMs) {
+			blank_backlight();
+			ESP_ERROR_CHECK_WITHOUT_ABORT(show_black());
+			xSemaphoreGive(dark);
+			vTaskSuspend(nullptr);
+		}
+		show_model(installing_since.has_value());
+		const bool charger_screen_shown = charger_screen.shown(
+			view_state.mode == display::Mode::charger,
+			lv_indev_get_state(input) == LV_INDEV_STATE_PRESSED,
+			view_state.health_bits, lv_tick_get());
+		const bool screen_lit =
+			installing_since ||
+			(view_state.mode != display::Mode::off && charger_screen_shown);
+		// A black screen is drawn again before it lights. A dark one renders
+		// nothing.
+		if (screen_lit && drawn_mode == display::Mode::off) {
+			show(view_state.mode);
+			lv_refr_now(lvgl_display);
+		} else if (screen_lit && stale) {
+			show(view_state.mode);
+		}
+		const uint8_t ramped = brightness::ramp_duty(
+			screen_lit, drawn_mode == display::Mode::charger, duty,
+			backlight_target_duty());
+		if (!screen_lit && !ramped && drawn_mode != display::Mode::off) {
+			show(display::Mode::off);
+			lv_refr_now(lvgl_display);
+		}
+		const int from_console = console_duty;
+		set_duty(from_console >= 0 ? static_cast<uint8_t>(from_console)
+								   : ramped);
 		vTaskDelay(pdMS_TO_TICKS(
 			std::clamp<uint32_t>(lv_timer_handler(), 1, LV_DEF_REFR_PERIOD)));
 	}
 }
 
+void display::hand_over() {
+	if (!panel_running || blanked) {
+		return;
+	}
+	install_requested = true;
+	xSemaphoreTake(dark, portMAX_DELAY);
+}
+
 esp_err_t display::start_panel() {
 	ESP_RETURN_ON_ERROR(display::subscribe_model(), TAG, "model");
+	dark = xSemaphoreCreateBinary();
+	ESP_RETURN_ON_FALSE(dark, ESP_ERR_NO_MEM, TAG, "handover");
 	return xTaskCreate(run_display, "display", 16384, nullptr, 5, nullptr) ==
 				   pdPASS
 			   ? ESP_OK

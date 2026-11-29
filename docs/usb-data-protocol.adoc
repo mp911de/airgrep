@@ -292,7 +292,7 @@ The initial draft catalogue is:
 |===
 |ID |Component |Bytes selected by READ and WRITE |Version 1 byte count
 |0x01 |ADSBEE |ADSBee State, including GNSS data and the two ingestion
-flags. |240
+flags. |248
 
 |0x02 |TRAFFIC |Existing fixed array of 512 Target slots, including
 empty slots. |61,440

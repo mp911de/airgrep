@@ -82,13 +82,18 @@ void target(std::string& text, const traffic::Tracked& tracked,
 	for (size_t age = 0; age < traffic::kHistorySeconds; age++) {
 		const traffic::Position& was = tracked.past[age];
 		if (was.sample != traffic::Sample::none) {
-			const auto altitude =
-				was.altitude_datum == traffic::AltitudeDatum::unavailable
-					? "-"
-					: std::format("{} ft", was.altitude_ft);
-			text += std::format("  -{:02} s  {:.5f} {:.5f}  {}  {} kt  {}\n",
-								age, was.latitude, was.longitude, altitude,
-								was.speed_kt, name(was.sample));
+			const auto position =
+				was.valid_fields & traffic::kFlagPosition
+					? std::format("{:.5f} {:.5f}", was.latitude, was.longitude)
+					: "-";
+			const auto altitude = was.altitude_source()
+									  ? std::format("{} ft", was.altitude_ft)
+									  : "-";
+			const auto speed = was.valid_fields & traffic::kFlagSpeed
+								   ? std::format("{} kt", was.speed_kt)
+								   : "-";
+			text += std::format("  -{:02} s  {}  {}  {}  {}\n", age, position,
+								altitude, speed, name(was.sample));
 		}
 	}
 }

@@ -234,10 +234,16 @@ void device_facts() {
 	device.inputs.mode = POWER_MODE_UNKNOWN;
 	CHECK(device.map().mode == display::Mode::starting);
 	device.inputs.mode = POWER_MODE_OFF;
-	CHECK(device.map().mode == display::Mode::on);
+	CHECK(device.map().mode == display::Mode::off);
 	device.inputs.mode = POWER_MODE_CHARGER;
 	CHECK(device.map().mode == display::Mode::starting);
+	device.inputs.installing = true;
+	CHECK(device.map().mode == display::Mode::installing);
 	device.inputs.starting = false;
+	device.inputs.mode = POWER_MODE_OFF;
+	CHECK(device.map().mode == display::Mode::installing);
+	device.inputs.installing = false;
+	device.inputs.mode = POWER_MODE_CHARGER;
 	shown = device.map();
 	CHECK(shown.mode == display::Mode::charger);
 }
@@ -253,6 +259,7 @@ void placement() {
 	north.track_deg = 180;
 	north.baro_rate_valid = true;
 	north.baro_rate_fpm = -640;
+	north.vertical_trend_samples = -3;
 	const display::ViewState shown = device.map();
 	CHECK_EQUAL(1u, shown.traffic.size());
 	const display::Target& target = shown.traffic[0];
@@ -263,7 +270,7 @@ void placement() {
 	CHECK_EQUAL(270, target.bearing_deg);
 	CHECK(target.track_valid);
 	CHECK_EQUAL(90, target.track_deg);
-	CHECK(target.relative_altitude_ft == 500);
+	CHECK(target.relative_altitude_hundreds_ft == 5);
 	CHECK(target.vertical_trend == traffic::VerticalTrend::descending);
 	CHECK(target.level == Level::other);
 	CHECK(!target.own_ship_candidate);
@@ -276,9 +283,9 @@ void relative_altitude_compares_heights_above_the_ellipsoid() {
 	north.gnss_alt_valid = true;
 	north.gnss_alt_ft = 2757;
 	north.baro_rate_valid = false;
-	CHECK(!device.map().traffic[0].relative_altitude_ft);
+	CHECK(!device.map().traffic[0].relative_altitude_hundreds_ft);
 	device.adsbee.last_gnss_report.position.geoid_separation_ft = 157;
-	CHECK(device.map().traffic[0].relative_altitude_ft == -400);
+	CHECK(device.map().traffic[0].relative_altitude_hundreds_ft == -4);
 	CHECK(device.map().traffic[0].vertical_trend ==
 		  traffic::VerticalTrend::level);
 }
@@ -586,7 +593,7 @@ void unknown_altitude() {
 		return device.relate(0).relative_altitude_ft;
 	};
 	CHECK(!relative_altitude());
-	CHECK(!device.map().traffic[0].relative_altitude_ft);
+	CHECK(!device.map().traffic[0].relative_altitude_hundreds_ft);
 	CHECK(!device.map().traffic[0].own_ship_candidate);
 
 	device.barometer.updated_us = kNow;
@@ -595,20 +602,29 @@ void unknown_altitude() {
 	device.barometer.status = Status::ok;
 	device.barometer.altitude_m = NAN;
 	CHECK(!relative_altitude());
-	CHECK(!device.map().traffic[0].relative_altitude_ft);
+	CHECK(!device.map().traffic[0].relative_altitude_hundreds_ft);
 
 	device.barometer.altitude_m = 0;
 	near.baro_alt_ft = 0;
 	CHECK(relative_altitude() == 0);
-	CHECK(device.map().traffic[0].relative_altitude_ft == 0);
+	CHECK(device.map().traffic[0].relative_altitude_hundreds_ft == 0);
+	near.baro_alt_ft = -99;
+	CHECK(device.map().traffic[0].relative_altitude_hundreds_ft == 0);
+	near.baro_alt_ft = 200;
+	CHECK(device.map().traffic[0].own_ship_candidate);
+	near.baro_alt_ft = 201;
+	CHECK(!device.map().traffic[0].own_ship_candidate);
+	near.baro_alt_ft = 37000;
+	CHECK(relative_altitude() == 37000);
+	CHECK(device.map().traffic[0].relative_altitude_hundreds_ft == 370);
 	near.baro_alt_ft = INT32_MAX;
-	CHECK(device.map().traffic[0].relative_altitude_ft == INT16_MAX);
+	CHECK(device.map().traffic[0].relative_altitude_hundreds_ft == INT16_MAX);
 	near.baro_alt_valid = false;
 	near.gnss_alt_valid = true;
 	near.gnss_alt_ft = INT32_MIN;
 	device.adsbee.last_gnss_report.position.altitude_ft = INT32_MAX;
 	device.adsbee.last_gnss_report.position.geoid_separation_ft = 157;
-	CHECK(device.map().traffic[0].relative_altitude_ft == INT16_MIN);
+	CHECK(device.map().traffic[0].relative_altitude_hundreds_ft == INT16_MIN);
 
 	near.latitude = NAN;
 	CHECK_EQUAL(0u, device.map().traffic.size());
@@ -699,7 +715,8 @@ void tracks() {
 			3000,
 			120,
 			traffic::Sample::fresh,
-			traffic::AltitudeDatum::barometric};
+			traffic::kFlagPosition | traffic::kFlagSpeed |
+				traffic::kFlagBaroAlt};
 	}
 	display::Target shown = device.map().traffic[0];
 	CHECK_EQUAL(10, shown.tail_count);
@@ -743,6 +760,7 @@ void add_moving_target(Device& device) {
 	auto& sample = device.traffic.back().past[0];
 	sample.latitude = target.latitude;
 	sample.longitude = target.longitude;
+	sample.valid_fields = traffic::kFlagPosition;
 	sample.sample = traffic::Sample::fresh;
 	const auto shown = device.map().traffic[0];
 	CHECK_EQUAL(1, shown.tail_count);
@@ -758,6 +776,7 @@ void retained_targets_keep_their_own_history() {
 		for (size_t age = 0; age <= i; ++age) {
 			past[age].latitude = target.latitude;
 			past[age].longitude = target.longitude;
+			past[age].valid_fields = traffic::kFlagPosition;
 			past[age].sample =
 				age ? traffic::Sample::held : traffic::Sample::fresh;
 		}

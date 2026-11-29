@@ -5,6 +5,7 @@
 #include <deque>
 #include <format>
 #include <memory>
+#include <utility>
 
 #include "conflicts.hpp"
 #include "device/inspect.hpp"
@@ -54,6 +55,8 @@ struct State {
 	std::deque<std::string> recent_actions;
 	std::string last_detected_zone;
 	bool starting = true;
+	bool installing = false;
+	bool clicked = false;
 	uint32_t greeting = 0;
 	std::vector<display::Target> targets =
 		std::vector<display::Target>(traffic::kMaxTargets);
@@ -214,10 +217,17 @@ void refresh() {
 	const device::DeviceState& picture = state().picture;
 	const int64_t now_us = device::end_of_uptime_second_us(picture.hello);
 	const adsbee::Gnss& gnss = picture.states.adsbee.gnss_at(now_us);
+	// No picture carries the clock of the device. Until the GNSS knows UTC the
+	// clock of this computer stands in for it.
 	const int64_t utc_s =
-		state().day.time_since_epoch().count() * int64_t{86400} +
-		int64_t{gnss.utc_hour} * 3600 + int64_t{gnss.utc_minute} * 60 +
-		gnss.utc_second;
+		gnss.utc_known
+			? state().day.time_since_epoch().count() * int64_t{86400} +
+				  int64_t{gnss.utc_hour} * 3600 +
+				  int64_t{gnss.utc_minute} * 60 + gnss.utc_second
+			: std::chrono::floor<std::chrono::seconds>(
+				  std::chrono::system_clock::now())
+				  .time_since_epoch()
+				  .count();
 	if (gnss.position.fix != adsbee::Fix::none) {
 		const char* zone =
 			zones::at(gnss.position.latitude, gnss.position.longitude);
@@ -242,8 +252,7 @@ void refresh() {
 								.first(state().conflict_state.result_count)};
 	conflicts::show(state().conflict_state, conflicts);
 	model.update(conflicts);
-	model.update(gnss.utc_known ? zones::local(zone_in_use, utc_s)
-								: display::Clock{0, 0, "UTC"},
+	model.update(zones::local(zone_in_use, utc_s),
 				 {.automatic = device_settings.tz_detect != 0,
 				  .in_use = zone_in_use,
 				  .detected = state().last_detected_zone.c_str(),
@@ -257,6 +266,7 @@ void refresh() {
 		.busiest_core_percent = busiest_core(picture.hello),
 		.mode = static_cast<power_mode_t>(picture.hello.mode),
 		.starting = state().starting,
+		.installing = state().installing,
 		.device_name = picture.hello.board,
 		.version = picture.hello.firmware_version,
 		.device_id = state().display_device_id.c_str(),
@@ -402,7 +412,8 @@ display::Actions actions() {
 					(void)settings::assign(settings, "own_callsign", callsign);
 				});
 				refresh();
-			}};
+			},
+		.click = [] { state().clicked = true; }};
 }
 
 void follow(Connection& connection, const std::string& serial,
@@ -413,6 +424,12 @@ void follow(Connection& connection, const std::string& serial,
 		if (state().connection_id == connection.id()) {
 			refresh();
 		}
+	}
+	// The device shows its install screen before it restarts into the ROM.
+	if (connection.id() == state().connection_id && !state().installing &&
+		connection.entering_bootloader()) {
+		state().installing = true;
+		refresh();
 	}
 	const Connection::Status status = connection.status();
 	if (status.phase == AIRGREP_ENDED) {
@@ -439,6 +456,7 @@ void follow(Connection& connection, const std::string& serial,
 		state().picture = {};
 		state().picture.hello = status.hello;
 		state().starting = true;
+		state().installing = false;
 		state().conflicts = std::make_unique<Conflicts>();
 		state().conflict_state = {};
 		state().device_accepts_ui_settings = false;
@@ -511,6 +529,8 @@ bool wait_for_conflicts(uint32_t timeout_ms) {
 }
 
 bool muted() { return state().picture.states.expander.input.mute; }
+
+bool clicked() { return std::exchange(state().clicked, false); }
 
 const std::string& explained() { return state().explained; }
 }

@@ -48,6 +48,8 @@ class Connection {
 	// Connection ends with it.
 	void reboot();
 	void enter_bootloader();
+	// From enter_bootloader on, for good.
+	bool entering_bootloader() const;
 	// Removes every setting the device stores, then restarts it: a factory
 	// reset. Without the removal there is no restart, the Connection ends
 	// with the reason.

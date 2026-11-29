@@ -230,6 +230,10 @@ final class PanelView: NSView, @MainActor NSAccessibilityImage {
         if library.api.step(elapsedMs) || image == nil {
             capture()
         }
+        // The click of the buzzer of the device, unless its mute slider is on.
+        if library.api.clicked(), clickSound, !library.api.muted() {
+            Buzzer.shared.click()
+        }
     }
 
     override func draw(_ dirtyRect: NSRect) {
@@ -266,14 +270,9 @@ final class PanelView: NSView, @MainActor NSAccessibilityImage {
     }
 
     private func touch(panelX: Int32, panelY: Int32, down: Bool) {
-        let landed = down && !pressed
         pressed = down
         lastTouch = (panelX, panelY)
         library.api.touch(panelX, panelY, down)
-        // One click per press, as the buzzer of the device gives, unless its mute slider is on.
-        if landed, clickSound, !library.api.muted() {
-            Buzzer.shared.click()
-        }
     }
 
     private func lift() {

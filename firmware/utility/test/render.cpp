@@ -51,6 +51,7 @@ bool write(const char* path, const airgrep_display_api& display) {
 
 int main(int argc, char* const* argv) {
 	bool startup = false;
+	bool installing = false;
 	const char* frames_path = nullptr;
 	std::chrono::sys_days day = kDay;
 	std::vector<gestures::Step> steps;
@@ -59,6 +60,8 @@ int main(int argc, char* const* argv) {
 		const std::string_view option = argv[i];
 		if (option == "--startup") {
 			startup = true;
+		} else if (option == "--installing") {
+			installing = true;
 		} else if (option == "--frames" && i + 1 < argc) {
 			frames_path = argv[++i];
 		} else if (option == "--date" && i + 1 < argc) {
@@ -83,13 +86,16 @@ int main(int argc, char* const* argv) {
 	if (!understood) {
 		(void)std::fprintf(
 			stderr,
-			"usage: %s display-library fixture bgrx-file [--startup] [--date "
-			"YYYY-MM-DD] [--frames bgr0-file] [--do gesture]...\n"
+			"usage: %s display-library fixture bgrx-file [--startup] "
+			"[--installing] [--date YYYY-MM-DD] [--frames bgr0-file] [--do "
+			"gesture]...\n"
 			"Draws what a display shows of a fixture into a raw BGRX file and "
 			"prints what the display explains.\n"
 			"  fixture    its name and the display settings, in one word "
 			"list: \"busy tracks range=16\"\n"
 			"  --startup  the screen before the first picture\n"
+			"  --installing  the screen after the gestures, once the device "
+			"is asked for its bootloader\n"
 			"  --date     the day of the time the device says, 2026-01-15 "
 			"without it\n"
 			"  --frames   record gestures at 25 fps, advancing the fixture "
@@ -246,6 +252,12 @@ int main(int argc, char* const* argv) {
 		rest();
 		for (uint32_t at = 0; shown && at < kSettleAfterGesturesMs;
 			 at += kStepMs) {
+			pass(kStepMs);
+		}
+	}
+	if (shown && installing) {
+		airgrep_enter_bootloader(connection);
+		for (uint32_t at = 0; at < kSettleMs; at += kStepMs) {
 			pass(kStepMs);
 		}
 	}

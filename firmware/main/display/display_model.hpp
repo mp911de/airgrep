@@ -50,6 +50,7 @@ struct ViewInputs {
 	std::optional<uint8_t> busiest_core_percent;
 	power_mode_t mode = POWER_MODE_ON;
 	bool starting = false;
+	bool installing = false;
 	const char* device_name = "";
 	const char* version = "";
 	const char* device_id = "";

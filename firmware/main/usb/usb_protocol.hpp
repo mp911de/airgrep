@@ -10,7 +10,7 @@
 
 namespace usb::protocol {
 
-inline constexpr uint8_t kVersion = 1;
+inline constexpr uint8_t kVersion = 2;
 inline constexpr int64_t kTimeoutUs = 3000000;
 inline constexpr size_t kHeaderSize = 6;
 inline constexpr size_t kStatusSize = kHeaderSize + 1;
