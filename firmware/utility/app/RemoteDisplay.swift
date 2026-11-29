@@ -153,7 +153,7 @@ private struct Panel: NSViewRepresentable {
 }
 
 /// Shows the pixels of a display and sends the pointer back as its finger.
-final class PanelView: NSView, @MainActor NSAccessibilityImage {
+final class PanelView: NSView, @preconcurrency NSAccessibilityImage {
     private let session: Session
     private let library: DisplayLibrary
     private var timer: Timer?

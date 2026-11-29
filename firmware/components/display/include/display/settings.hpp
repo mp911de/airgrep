@@ -53,11 +53,16 @@ struct UiSettings {
 		return light_sensor ? brightness_mode : BrightnessMode::manual;
 	}
 
-	constexpr auto& brightness_step_in_use(this auto& self, bool light_sensor) {
-		return self.brightness_mode_in_use(light_sensor) ==
-					   BrightnessMode::automatic
-				   ? self.brightness_automatic_step
-				   : self.brightness_step;
+	constexpr uint8_t& brightness_step_in_use(bool light_sensor) {
+		return brightness_mode_in_use(light_sensor) == BrightnessMode::automatic
+				   ? brightness_automatic_step
+				   : brightness_step;
+	}
+
+	constexpr const uint8_t& brightness_step_in_use(bool light_sensor) const {
+		return brightness_mode_in_use(light_sensor) == BrightnessMode::automatic
+				   ? brightness_automatic_step
+				   : brightness_step;
 	}
 
 	static std::optional<UiSettings> decode(std::span<const uint8_t> bytes);

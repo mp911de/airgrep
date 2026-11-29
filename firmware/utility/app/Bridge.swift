@@ -114,11 +114,11 @@ struct BridgeView: View {
     @Environment(\.openWindow) private var openWindow
     let device: Device
     @StateObject private var prompt = Prompt()
-    @State private var state = State.asking
+    @State private var state = BridgeState.asking
     @State private var identity: BridgeIdentity?
     @State private var installation: Installation?
 
-    private enum State: Equatable {
+    private enum BridgeState: Equatable {
         case asking, connected, restarting, bootloader
         case failed(String)
     }
@@ -222,7 +222,7 @@ struct BridgeView: View {
     }
 
     /// The console and this view share the one port of the bridge.
-    private func use(_ during: State, then after: State, _ work: @escaping @Sendable (SerialPort) throws -> BridgeIdentity?) {
+    private func use(_ during: BridgeState, then after: BridgeState, _ work: @escaping @Sendable (SerialPort) throws -> BridgeIdentity?) {
         state = during
         utility.closeConsole(of: device)
         let path = device.console
