@@ -101,6 +101,7 @@ lv_obj_t * status_header_create(lv_obj_t * parent)
         lv_obj_remove_theme(health, LV_PART_MAIN);
 
         lv_obj_t * lv_image_0 = lv_image_create(left);
+        lv_obj_set_name(lv_image_0, "gps_search");
         lv_image_set_src(lv_image_0, icon_gps_search);
         lv_subject_add_observer_obj(subject_gps_symbol, status_header_lv_image_0_hidden_binding_cb, lv_image_0, NULL);
         lv_obj_set_style_translate_x(lv_image_0, P2, 0);

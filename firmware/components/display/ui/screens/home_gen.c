@@ -22,8 +22,10 @@ static void home_lv_image_0_style_image_recolor_binding_cb(lv_observer_t * obser
 static void home_lv_image_1_hidden_binding_cb(lv_observer_t * observer, lv_subject_t * subject);
 static void home_lv_image_1_style_image_recolor_binding_cb(lv_observer_t * observer, lv_subject_t * subject);
 static void home_set_subject_cb(lv_event_t * e);
+static void home_zoom_out_clickable_binding_cb(lv_observer_t * observer, lv_subject_t * subject);
 static void home_zoom_out_style_bg_color_binding_cb(lv_observer_t * observer, lv_subject_t * subject);
 static void home_lv_image_2_style_image_recolor_binding_cb(lv_observer_t * observer, lv_subject_t * subject);
+static void home_zoom_in_clickable_binding_cb(lv_observer_t * observer, lv_subject_t * subject);
 static void home_zoom_in_style_bg_color_binding_cb(lv_observer_t * observer, lv_subject_t * subject);
 static void home_lv_image_3_style_image_recolor_binding_cb(lv_observer_t * observer, lv_subject_t * subject);
 
@@ -148,7 +150,7 @@ lv_obj_t * home_create(void)
         lv_obj_set_y(zoom_out, 0 - P8);
         lv_obj_set_width(zoom_out, TOUCH);
         lv_obj_set_height(zoom_out, TOUCH);
-        lv_obj_set_clickable(zoom_out, true);
+        lv_subject_add_observer_obj(subject_radar_range, home_zoom_out_clickable_binding_cb, zoom_out, NULL);
         lv_obj_set_scrollable(zoom_out, false);
         lv_obj_set_style_radius(zoom_out, P32, 0);
         lv_obj_set_style_bg_opa(zoom_out, (255 * 100 / 100), 0);
@@ -172,7 +174,7 @@ lv_obj_t * home_create(void)
         lv_obj_set_y(zoom_in, 0 - P8);
         lv_obj_set_width(zoom_in, TOUCH);
         lv_obj_set_height(zoom_in, TOUCH);
-        lv_obj_set_clickable(zoom_in, true);
+        lv_subject_add_observer_obj(subject_radar_range, home_zoom_in_clickable_binding_cb, zoom_in, NULL);
         lv_obj_set_scrollable(zoom_in, false);
         lv_obj_set_style_radius(zoom_in, P32, 0);
         lv_obj_set_style_bg_opa(zoom_in, (255 * 100 / 100), 0);
@@ -383,6 +385,13 @@ static void home_set_subject_cb(lv_event_t * e)
     lv_subject_set_int(subject_track_history, !lv_subject_get_int(subject_track_history));
 }
 
+static void home_zoom_out_clickable_binding_cb(lv_observer_t * observer, lv_subject_t * subject)
+{
+    LV_UNUSED(subject);
+    lv_obj_t * obj = lv_observer_get_target_obj(observer);
+    lv_obj_set_clickable(obj, lv_subject_get_int(subject_radar_range) != 32);
+}
+
 static void home_zoom_out_style_bg_color_binding_cb(lv_observer_t * observer, lv_subject_t * subject)
 {
     LV_UNUSED(subject);
@@ -395,6 +404,13 @@ static void home_lv_image_2_style_image_recolor_binding_cb(lv_observer_t * obser
     LV_UNUSED(subject);
     lv_obj_t * obj = lv_observer_get_target_obj(observer);
     lv_obj_set_style_image_recolor(obj, lv_subject_get_int(subject_radar_range) == 32 ? lv_subject_get_color(color_grid) : lv_subject_get_color(color_label), 0);
+}
+
+static void home_zoom_in_clickable_binding_cb(lv_observer_t * observer, lv_subject_t * subject)
+{
+    LV_UNUSED(subject);
+    lv_obj_t * obj = lv_observer_get_target_obj(observer);
+    lv_obj_set_clickable(obj, lv_subject_get_int(subject_radar_range) != 2);
 }
 
 static void home_zoom_in_style_bg_color_binding_cb(lv_observer_t * observer, lv_subject_t * subject)

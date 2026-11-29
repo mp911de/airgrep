@@ -100,7 +100,7 @@
 				/>
 				<set_subject_event subject="subject_track_history" value="{!subject_track_history}" trigger="clicked" />
 			</lv_obj>
-			<!-- At the end of the ranges a zoom button fades to the colour of the grid. -->
+			<!-- At the end of the ranges a zoom button fades to the colour of the grid and takes no tap. -->
 			<lv_obj
 				name="zoom_out"
 				align="bottom_left"
@@ -108,7 +108,7 @@
 				y="{0 - p8}"
 				width="{touch}"
 				height="{touch}"
-				clickable="true"
+				clickable="{subject_radar_range NE 32}"
 				scrollable="false"
 				style_radius="{p32}"
 				style_bg_opa="100%"
@@ -131,7 +131,7 @@
 				y="{0 - p8}"
 				width="{touch}"
 				height="{touch}"
-				clickable="true"
+				clickable="{subject_radar_range NE 2}"
 				scrollable="false"
 				style_radius="{p32}"
 				style_bg_opa="100%"

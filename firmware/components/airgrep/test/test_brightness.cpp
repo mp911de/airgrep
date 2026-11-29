@@ -1,6 +1,8 @@
+#include <algorithm>
 #include <cmath>
 #include <initializer_list>
 #include <limits>
+#include <vector>
 
 #include "brightness/brightness.hpp"
 #include "brightness/charger_screen.hpp"
@@ -411,4 +413,21 @@ CASE(charger_screen_wrap,
 	TEST_ASSERT_TRUE(screen.shown(true, false, 0, 4000));
 	TEST_ASSERT_FALSE(screen.shown(true, false, 0, 5000));
 	TEST_ASSERT_FALSE(screen.shown(true, false, 0, start + 1));
+}
+
+CASE(fade_mirrors_ramp,
+	 "A fading screen ramps down through the duties it ramped up through") {
+	std::vector<uint8_t> up{0}, down{31};
+	while (up.back() != 31) {
+		up.push_back(brightness::ramp_duty(true, true, up.back(), 31));
+	}
+	while (down.back() != 0) {
+		down.push_back(brightness::ramp_duty(false, true, down.back(), 31));
+	}
+	std::ranges::reverse(down);
+	TEST_ASSERT_TRUE(up == down);
+}
+
+CASE(fade_other_screen, "Any other screen is off at once") {
+	TEST_ASSERT_EQUAL(0, brightness::ramp_duty(false, false, 31, 31));
 }

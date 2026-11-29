@@ -29,7 +29,7 @@ std::optional<int32_t> relative_altitude_ft(
 		return std::nullopt;
 	}
 	return static_cast<int32_t>(
-		std::clamp<int64_t>(apart, INT16_MIN, INT16_MAX));
+		std::clamp<int64_t>(apart, INT32_MIN, INT32_MAX));
 }
 
 std::optional<int32_t> ConflictInput::relative_altitude_ft(

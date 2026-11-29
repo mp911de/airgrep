@@ -48,6 +48,7 @@
 				<remove_theme selector="main" />
 			</lv_obj>
 			<lv_image
+				name="gps_search"
 				src="icon_gps_search"
 				hidden="{subject_gps_symbol NE 0}"
 				style_translate_x="{p2}"

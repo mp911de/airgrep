@@ -50,7 +50,6 @@
 	<translation tag="remaining" en="Remaining" de="Restzeit" />
 	<translation tag="no_battery" en="No battery" de="Kein Akku" />
 	<translation tag="charging" en="Charging" de="Lädt" />
-	<translation tag="until_full" en="h until full" de="h bis voll" />
 	<translation tag="fully_charged" en="Fully charged" de="Voll geladen" />
 	<translation tag="scan_to_join" en="Scan to join" de="Scannen zum Verbinden" />
 	<translation tag="wifi_off" en="Wi-Fi off" de="WLAN aus" />
@@ -76,4 +75,5 @@
 	<translation tag="backup_battery" en="Backup battery" de="Batterie" />
 	<translation tag="battery_low" en="Low" de="Schwach" />
 	<translation tag="too_cold" en="Too cold" de="Zu kalt" />
+	<translation tag="installing_firmware" en="Installing Firmware…" de="Firmware wird installiert…" />
 </translations>

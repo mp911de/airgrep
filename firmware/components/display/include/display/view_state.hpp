@@ -32,7 +32,7 @@ struct Target {
 	conflicts::Level level{};
 	bool muted{};
 	bool track_valid{};
-	std::optional<int16_t> relative_altitude_ft;
+	std::optional<int16_t> relative_altitude_hundreds_ft;
 	traffic::VerticalTrend vertical_trend{};
 	uint16_t bearing_deg{};
 	uint16_t track_deg{};
@@ -54,7 +54,9 @@ struct Target {
 	std::optional<uint16_t> conflict_in_s;
 };
 
-enum class Mode : uint8_t { starting, on, charger };
+// Installing is the last screen before the device restarts into its ROM. Off
+// is black.
+enum class Mode : uint8_t { starting, on, charger, installing, off };
 
 // A component in the shipped image. The strings live as long as the program.
 struct License {
@@ -143,5 +145,7 @@ struct Actions {
 	// settings::kNoAddress and an empty callsign remove what is stored.
 	void (*set_own_ship)(uint32_t address) = [](uint32_t) {};
 	void (*set_own_callsign)(const char* callsign) = [](const char*) {};
+	// A touch landed on a touch zone.
+	void (*click)() = [] {};
 };
 }

@@ -106,6 +106,7 @@ lv_obj_t * charger_create(void)
 
         lv_obj_t * line = lv_obj_create(lv_obj_0);
         lv_obj_set_name(line, "line");
+        lv_obj_set_x(line, 0 - P8);
         lv_obj_set_y(line, P368);
         lv_obj_set_width(line, lv_pct(100));
         lv_obj_set_height(line, LV_SIZE_CONTENT);

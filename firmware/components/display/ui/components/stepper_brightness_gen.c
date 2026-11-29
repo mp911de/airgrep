@@ -1,6 +1,7 @@
 #include "stepper_brightness_gen.h"
 #include "../airgrep_ui.h"
 
+static void stepper_brightness_brightness_down_clickable_binding_cb(lv_observer_t * observer, lv_subject_t * subject);
 static void stepper_brightness_brightness_down_style_bg_color_binding_cb(lv_observer_t * observer, lv_subject_t * subject);
 static void stepper_brightness_lv_image_0_style_image_recolor_binding_cb(lv_observer_t * observer, lv_subject_t * subject);
 static void stepper_brightness_set_subject_cb(lv_event_t * e);
@@ -16,6 +17,7 @@ static void stepper_brightness_lv_obj_9_style_bg_color_binding_cb(lv_observer_t 
 static void stepper_brightness_lv_obj_10_style_bg_color_binding_cb(lv_observer_t * observer, lv_subject_t * subject);
 static void stepper_brightness_neutral_hidden_binding_cb(lv_observer_t * observer, lv_subject_t * subject);
 static void stepper_brightness_neutral_style_bg_color_binding_cb(lv_observer_t * observer, lv_subject_t * subject);
+static void stepper_brightness_brightness_up_clickable_binding_cb(lv_observer_t * observer, lv_subject_t * subject);
 static void stepper_brightness_brightness_up_style_bg_color_binding_cb(lv_observer_t * observer, lv_subject_t * subject);
 static void stepper_brightness_lv_image_1_style_image_recolor_binding_cb(lv_observer_t * observer, lv_subject_t * subject);
 static void stepper_brightness_set_subject_cb_2(lv_event_t * e);
@@ -45,7 +47,7 @@ lv_obj_t * stepper_brightness_create(lv_obj_t * parent)
         lv_obj_set_width(brightness_down, P44);
         lv_obj_set_height(brightness_down, P44);
         lv_obj_set_ext_click_area(brightness_down, P10);
-        lv_obj_set_clickable(brightness_down, true);
+        lv_subject_add_observer_obj(subject_brightness_step, stepper_brightness_brightness_down_clickable_binding_cb, brightness_down, NULL);
         lv_obj_set_scrollable(brightness_down, false);
         lv_obj_set_style_radius(brightness_down, P22, 0);
         lv_obj_set_style_bg_opa(brightness_down, (255 * 100 / 100), 0);
@@ -194,7 +196,7 @@ lv_obj_t * stepper_brightness_create(lv_obj_t * parent)
         lv_obj_set_width(brightness_up, P44);
         lv_obj_set_height(brightness_up, P44);
         lv_obj_set_ext_click_area(brightness_up, P10);
-        lv_obj_set_clickable(brightness_up, true);
+        lv_subject_add_observer_obj(subject_brightness_step, stepper_brightness_brightness_up_clickable_binding_cb, brightness_up, NULL);
         lv_obj_set_scrollable(brightness_up, false);
         lv_obj_set_style_radius(brightness_up, P22, 0);
         lv_obj_set_style_bg_opa(brightness_up, (255 * 100 / 100), 0);
@@ -218,6 +220,13 @@ lv_obj_t * stepper_brightness_create(lv_obj_t * parent)
     LV_TRACE_OBJ_CREATE("finished");
 
     return the_root;
+}
+
+static void stepper_brightness_brightness_down_clickable_binding_cb(lv_observer_t * observer, lv_subject_t * subject)
+{
+    LV_UNUSED(subject);
+    lv_obj_t * obj = lv_observer_get_target_obj(observer);
+    lv_obj_set_clickable(obj, lv_subject_get_int(subject_brightness_step) != 1);
 }
 
 static void stepper_brightness_brightness_down_style_bg_color_binding_cb(lv_observer_t * observer, lv_subject_t * subject)
@@ -322,6 +331,13 @@ static void stepper_brightness_neutral_style_bg_color_binding_cb(lv_observer_t *
     LV_UNUSED(subject);
     lv_obj_t * obj = lv_observer_get_target_obj(observer);
     lv_obj_set_style_bg_color(obj, lv_subject_get_color(color_label_2), 0);
+}
+
+static void stepper_brightness_brightness_up_clickable_binding_cb(lv_observer_t * observer, lv_subject_t * subject)
+{
+    LV_UNUSED(subject);
+    lv_obj_t * obj = lv_observer_get_target_obj(observer);
+    lv_obj_set_clickable(obj, lv_subject_get_int(subject_brightness_step) != 10);
 }
 
 static void stepper_brightness_brightness_up_style_bg_color_binding_cb(lv_observer_t * observer, lv_subject_t * subject)

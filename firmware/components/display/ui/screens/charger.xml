@@ -65,11 +65,12 @@
 		>
 			<remove_theme selector="main" />
 		</lv_obj>
-		<!-- The line is as high as its font and has its middle 368 points below the top.
+		<!-- The line is as high as its font and has its middle 368 points below the top, centred under the body.
 		     Flex puts what it centres between two pixels on the left one, align="center" and the design on the right
 		     one. 1 px of padding at the start makes flex do the same. -->
 		<lv_obj
 			name="line"
+			x="{0 - p8}"
 			y="{p368}"
 			width="100%"
 			height="content"

@@ -217,7 +217,7 @@
 		<!-- With the curly quotes of the license texts. -->
 		<bin name="font_text" size="20" src_path="fonts/InterTabular-20-550.ttf" bpp="8" range="0x20-0x7F,0xA0-0xFF" symbols="−–°‘’“”" as_file="false" />
 		<bin name="font_title" size="24" src_path="fonts/InterTabular-24-650.ttf" bpp="8" range="0x20-0x7F,0xA0-0xFF" symbols="−–°" as_file="false" />
-		<bin name="font_data" size="30" src_path="fonts/InterTabular-30-650.ttf" bpp="8" range="0x20-0x7F,0xA0-0xFF" symbols="−–°" as_file="false" />
+		<bin name="font_data" size="30" src_path="fonts/InterTabular-30-650.ttf" bpp="8" range="0x20-0x7F,0xA0-0xFF" symbols="−–°…" as_file="false" />
 		<!-- The charge in charger mode: digits and the percent sign only. -->
 		<bin name="font_display" size="120" src_path="fonts/InterTabular-120-650.ttf" bpp="8" range="0x25,0x30-0x39" as_file="false" />
 		<!-- What an entry field shows of the stored value: lighter than font_data, digits and capitals only. -->
@@ -229,7 +229,7 @@
 		<bin name="font_small" size="24" src_path="fonts/rpi-1280x720-touch/InterTabular-16-650.ttf" bpp="8" range="0x20-0x7F,0xA0-0xFF" symbols="−–°" as_file="false" />
 		<bin name="font_text" size="30" src_path="fonts/rpi-1280x720-touch/InterTabular-20-550.ttf" bpp="8" range="0x20-0x7F,0xA0-0xFF" symbols="−–°‘’“”" as_file="false" />
 		<bin name="font_title" size="36" src_path="fonts/rpi-1280x720-touch/InterTabular-24-650.ttf" bpp="8" range="0x20-0x7F,0xA0-0xFF" symbols="−–°" as_file="false" />
-		<bin name="font_data" size="45" src_path="fonts/rpi-1280x720-touch/InterTabular-30-650.ttf" bpp="8" range="0x20-0x7F,0xA0-0xFF" symbols="−–°" as_file="false" />
+		<bin name="font_data" size="45" src_path="fonts/rpi-1280x720-touch/InterTabular-30-650.ttf" bpp="8" range="0x20-0x7F,0xA0-0xFF" symbols="−–°…" as_file="false" />
 		<bin name="font_display" size="180" src_path="fonts/rpi-1280x720-touch/InterTabular-120-650.ttf" bpp="8" range="0x25,0x30-0x39" as_file="false" />
 		<bin name="font_stored" size="45" src_path="fonts/rpi-1280x720-touch/InterTabular-30-550.ttf" bpp="8" range="0x30-0x39,0x41-0x5A" as_file="false" />
 	</fonts>

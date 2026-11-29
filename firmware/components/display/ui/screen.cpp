@@ -42,6 +42,9 @@ namespace {
 // The stage of the user interface compiled in is the panel of this display.
 static_assert(STAGE_WIDTH == WIDTH && STAGE_HEIGHT == HEIGHT);
 constexpr uint32_t BLINK_HALF_MS = 1000;
+constexpr uint32_t PULSE_MS = 2000;
+// Each step of the pulse redraws the search symbol. A slow fade needs few.
+constexpr int32_t PULSE_STEPS = 12;
 constexpr uint32_t IDLE_RETURN_MS = 10000;
 constexpr uint32_t IDLE_RETURN_READING_MS = 30000;
 // Travel before a touch stops being a tap, about 2 mm on every display.
@@ -175,6 +178,12 @@ void navigate(Page page) {
 	lv_subject_set_int(subject_page, page);
 }
 
+// A touch zone of the application. A tap on it clicks.
+void on_tap(lv_obj_t* zone, lv_event_cb_t tapped, void* user_data) {
+	lv_obj_set_user_flag(zone, TOUCH_ZONE_FLAG, true);
+	lv_obj_add_event_cb(zone, tapped, LV_EVENT_CLICKED, user_data);
+}
+
 void header_tapped(Page page) {
 	navigate(lv_subject_get_int(subject_page) == HOME ? page : HOME);
 }
@@ -218,8 +227,7 @@ void show_licenses(const ViewState& model) {
 		lv_obj_t* row =
 			license_row_create(license_rows, licenses[i].component,
 							   licenses[i].spdx_id, i + 1 < licenses.size());
-		lv_obj_add_event_cb(row, license_chosen, LV_EVENT_CLICKED,
-							reinterpret_cast<void*>(i));
+		on_tap(row, license_chosen, reinterpret_cast<void*>(i));
 	}
 }
 
@@ -338,7 +346,7 @@ void show_zones(bool scroll_to_selection) {
 		listed.rows.resize(lv_obj_get_height(sheet) / ROW + 2);
 		for (lv_obj_t*& row : listed.rows) {
 			row = choice_row_create(rows, "", "", true);
-			lv_obj_add_event_cb(
+			on_tap(
 				row,
 				[](lv_event_t* event) {
 					if (const auto* zone =
@@ -347,7 +355,7 @@ void show_zones(bool scroll_to_selection) {
 						pick(zone->iana_name);
 					}
 				},
-				LV_EVENT_CLICKED, nullptr);
+				nullptr);
 		}
 		lv_obj_add_event_cb(
 			sheet, [](lv_event_t*) { fill_zones(false); }, LV_EVENT_SCROLL,
@@ -391,8 +399,7 @@ void show_regions() {
 	lv_obj_t* quick = rows_of("page_time_zone", "quick_list");
 	lv_obj_t* row = choice_row_create(quick, "UTC", "", true);
 	show_check(row, choice.in_use == UTC);
-	lv_obj_add_event_cb(
-		row, [](lv_event_t*) { pick(""); }, LV_EVENT_CLICKED, nullptr);
+	on_tap(row, [](lv_event_t*) { pick(""); }, nullptr);
 	const bool found = !choice.detected.empty();
 	const bool at_found = found && choice.detected == choice.in_use;
 	row =
@@ -400,9 +407,7 @@ void show_regions() {
 						  found ? place(choice.detected).c_str() : "–", false);
 	show_check(row, at_found && choice.in_use != UTC);
 	lv_obj_set_clickable(row, found);
-	lv_obj_add_event_cb(
-		row, [](lv_event_t*) { pick(choice.detected); }, LV_EVENT_CLICKED,
-		nullptr);
+	on_tap(row, [](lv_event_t*) { pick(choice.detected); }, nullptr);
 
 	lv_obj_t* regions = rows_of("page_time_zone", "region_list");
 	for (size_t i = 0; i < choice.regions.size(); i++) {
@@ -411,8 +416,7 @@ void show_regions() {
 		row = license_row_create(regions, choice.regions[i].c_str(),
 								 holds ? place(choice.in_use).c_str() : "",
 								 i + 1 < choice.regions.size());
-		lv_obj_add_event_cb(row, region_chosen, LV_EVENT_CLICKED,
-							reinterpret_cast<void*>(i));
+		on_tap(row, region_chosen, reinterpret_cast<void*>(i));
 	}
 }
 
@@ -831,6 +835,11 @@ void welcome_event(lv_event_t* event) {
 	}
 }
 
+void show_unit(const ViewState& model) {
+	set_text_if_changed(lv_obj_find_by_name(transient_mode_screen, "unit"),
+						{model.device_name, " · ", model.version});
+}
+
 void show_startup(const ViewState& model) {
 	const bool simple = model.settings.symbol_style == SymbolStyle::simple;
 	if (welcome.simple != simple) {
@@ -842,8 +851,7 @@ void show_startup(const ViewState& model) {
 			lv_timer_resume(welcome.timer);
 		}
 	}
-	set_text_if_changed(lv_obj_find_by_name(transient_mode_screen, "unit"),
-						{model.device_name, " · ", model.version});
+	show_unit(model);
 	lv_obj_t* label = lv_obj_find_by_name(transient_mode_screen, "greeting");
 	const std::string_view text = greeting(model);
 	const std::string_view placeholder = greetings::PLACEHOLDER;
@@ -854,6 +862,12 @@ void show_startup(const ViewState& model) {
 	} else {
 		set_text_if_changed(label, {text});
 	}
+}
+
+void show_install(const ViewState& model) {
+	show_unit(model);
+	set_text_if_changed(lv_obj_find_by_name(transient_mode_screen, "greeting"),
+						{lv_tr("installing_firmware")});
 }
 
 // The fill is as wide as the charge. The percentage in it lies exactly on the
@@ -882,19 +896,39 @@ void show_charger(const ViewState& model) {
 		set_text_if_changed(text, {lv_tr("charging")});
 	} else {
 		char duration[16];
-		(void)std::snprintf(duration, sizeof(duration), "%u:%02u ",
+		(void)std::snprintf(duration, sizeof(duration), "%u:%02u",
 							*model.battery_to_full_min / 60u,
 							*model.battery_to_full_min % 60u);
-		set_text_if_changed(text, {duration, lv_tr("until_full")});
+		set_text_if_changed(text, {duration});
 	}
+}
+
+// The install screen is the startup screen with its own line in place of the
+// greeting.
+lv_obj_t* create_mode_screen(Mode mode) {
+	switch (mode) {
+		case Mode::starting:
+		case Mode::installing:
+			return startup_create();
+		case Mode::charger:
+			return charger_create();
+		case Mode::off: {
+			lv_obj_t* black = lv_obj_create(nullptr);
+			lv_obj_remove_theme(black, LV_PART_MAIN);
+			lv_obj_set_style_bg_color(black, lv_color_black(), LV_PART_MAIN);
+			lv_obj_set_style_bg_opa(black, LV_OPA_COVER, LV_PART_MAIN);
+			return black;
+		}
+		case Mode::on:
+			break;
+	}
+	return nullptr;
 }
 
 void show_mode(const ViewState& model) {
 	if (model.mode != shown_mode) {
 		lv_obj_t* left = transient_mode_screen;
-		transient_mode_screen = model.mode == Mode::starting  ? startup_create()
-								: model.mode == Mode::charger ? charger_create()
-															  : nullptr;
+		transient_mode_screen = create_mode_screen(model.mode);
 		lv_screen_load(transient_mode_screen ? transient_mode_screen : home);
 		if (left) {
 			lv_obj_delete(left);
@@ -908,6 +942,8 @@ void show_mode(const ViewState& model) {
 	}
 	if (model.mode == Mode::starting) {
 		show_startup(model);
+	} else if (model.mode == Mode::installing) {
+		show_install(model);
 	} else if (model.mode == Mode::charger) {
 		show_charger(model);
 	}
@@ -1012,6 +1048,63 @@ void blink(lv_timer_t*) {
 	const bool alert = lv_subject_get_int(subject_alert) != 0;
 	lv_subject_set_int(subject_alert_phase,
 					   alert && lv_subject_get_int(subject_alert_phase) == 0);
+}
+
+void fade_search(void* symbol, int32_t step) {
+	lv_obj_set_style_image_opa(
+		static_cast<lv_obj_t*>(symbol),
+		static_cast<lv_opa_t>(LV_OPA_COVER * step / PULSE_STEPS), 0);
+}
+
+void pulse_while_searching(lv_observer_t* observer, lv_subject_t* symbol) {
+	auto* search = static_cast<lv_obj_t*>(lv_observer_get_target(observer));
+	lv_anim_delete(search, fade_search);
+	fade_search(search, PULSE_STEPS);
+	if (lv_subject_get_int(symbol) != 0) {
+		return;
+	}
+	lv_anim_t pulse;
+	lv_anim_init(&pulse);
+	lv_anim_set_var(&pulse, search);
+	lv_anim_set_exec_cb(&pulse, fade_search);
+	lv_anim_set_values(&pulse, PULSE_STEPS, PULSE_STEPS / 4);
+	lv_anim_set_duration(&pulse, PULSE_MS / 2);
+	lv_anim_set_reverse_duration(&pulse, PULSE_MS / 2);
+	lv_anim_set_repeat_count(&pulse, LV_ANIM_REPEAT_INFINITE);
+	lv_anim_set_path_cb(&pulse, lv_anim_path_ease_in_out);
+	lv_anim_start(&pulse);
+}
+
+// LVGL hands a tap to the object pressed and on to those around it while the
+// event bubbles. A scroll or a swipe is no tap.
+void click_on_tap(lv_event_t* event) {
+	for (auto* object = static_cast<lv_obj_t*>(lv_event_get_param(event));
+		 object; object = lv_obj_get_parent(object)) {
+		if (lv_obj_get_user_flag(object, TOUCH_ZONE_FLAG)) {
+			actions.click();
+			return;
+		}
+		if (!lv_obj_is_event_bubble(object)) {
+			return;
+		}
+	}
+}
+
+// The touch zones the XML declares.
+constexpr std::string_view XML_TOUCH_ZONES[] = {
+	"touch_left",      "touch_right",          "track",
+	"zoom_out",        "zoom_in",              "back_button",
+	"light",           "dark",                 "planes",
+	"simple",          "brightness_down",      "brightness_up",
+	"track_history",   "time_zone_automatic",  "brightness_automatic",
+	"conflict_indicator"};
+
+lv_obj_tree_walk_res_t mark_touch_zone(lv_obj_t* object, void*) {
+	const char* name = lv_obj_get_name(object);
+	if (name && std::ranges::contains(XML_TOUCH_ZONES, std::string_view(name))) {
+		lv_obj_set_user_flag(object, TOUCH_ZONE_FLAG, true);
+	}
+	return LV_OBJ_TREE_WALK_NEXT;
 }
 
 const void* symbol(traffic::TargetKind kind) {
@@ -1122,8 +1215,8 @@ radar_target_t to_radar(const Target& target, bool tracks) {
 	out.track_valid = target.track_valid;
 	out.bearing_deg = static_cast<int16_t>(target.bearing_deg);
 	out.track_deg = static_cast<int16_t>(target.track_deg);
-	out.relative_altitude_ft = target.relative_altitude_ft.value_or(0);
-	out.relative_altitude_unknown = !target.relative_altitude_ft;
+	out.relative_altitude_hundreds_ft = target.relative_altitude_hundreds_ft.value_or(0);
+	out.relative_altitude_unknown = !target.relative_altitude_hundreds_ft;
 	out.vertical_trend = static_cast<int8_t>(target.vertical_trend);
 	out.distance_nm = target.distance_nm;
 	const bool show_track = tracks && !target.muted;
@@ -1234,8 +1327,8 @@ void show_table(std::span<const Target> targets, size_t inside,
 			.own_ship_offered = target.own_ship_candidate,
 			.relative_position_available =
 				target.radar_position != RadarPosition::unknown,
-			.relative_altitude_ft = target.relative_altitude_ft.value_or(0),
-			.relative_altitude_unknown = !target.relative_altitude_ft,
+			.relative_altitude_hundreds_ft = target.relative_altitude_hundreds_ft.value_or(0),
+			.relative_altitude_unknown = !target.relative_altitude_hundreds_ft,
 			.vertical_trend = static_cast<int8_t>(target.vertical_trend),
 			.relative_bearing_deg = static_cast<int16_t>(target.bearing_deg),
 			.distance_nm = target.distance_nm,
@@ -1311,13 +1404,13 @@ void create(lv_display_t*, const Actions& handlers) {
 		bind_choice<&Actions::set_brightness_step>(find("page_system", button),
 												   subject_brightness_step);
 	}
-	lv_obj_add_event_cb(
+	on_tap(
 		find("page_system", "time_zone"),
 		[](lv_event_t*) {
 			draw_choice();
 			navigate(TIME_ZONE);
 		},
-		LV_EVENT_CLICKED, nullptr);
+		nullptr);
 	radar = lv_obj_find_by_name(home, "radar");
 	table = lv_obj_find_by_name(home, "traffic");
 	license_rows =
@@ -1333,16 +1426,14 @@ void create(lv_display_t*, const Actions& handlers) {
 	traffic_table_set_action_cb(table, target_action);
 	lv_obj_t* to_licenses = find("page_system", "licenses");
 	lv_obj_set_clickable(to_licenses, true);
-	lv_obj_add_event_cb(
-		to_licenses, [](lv_event_t*) { navigate(LICENSES); }, LV_EVENT_CLICKED,
-		nullptr);
+	on_tap(to_licenses, [](lv_event_t*) { navigate(LICENSES); }, nullptr);
 	for (Entry* entry : ENTRIES) {
 		entry->field = find(entry->page_name, "field");
 		entry->keys = find(entry->page_name, "keys");
 		keyboard_set_cb(entry->keys, key_tapped);
 		lv_obj_t* to_entry = find("page_system", entry->row_name);
 		lv_obj_set_clickable(to_entry, true);
-		lv_obj_add_event_cb(to_entry, open_entry, LV_EVENT_CLICKED, entry);
+		on_tap(to_entry, open_entry, entry);
 	}
 	for (const char* page : {"page_system", "page_licenses", "page_license",
 							 "page_time_zone", "page_zones"}) {
@@ -1352,7 +1443,12 @@ void create(lv_display_t*, const Actions& handlers) {
 	for (lv_indev_t* input = lv_indev_get_next(nullptr); input;
 		 input = lv_indev_get_next(input)) {
 		lv_indev_set_scroll_limit(input, SCROLL_LOCK);
+		lv_indev_add_event_cb(input, click_on_tap, LV_EVENT_CLICKED, nullptr);
 	}
+	lv_obj_tree_walk(home, mark_touch_zone, nullptr);
+	lv_subject_add_observer_obj(subject_gps_symbol, pulse_while_searching,
+								lv_obj_find_by_name(home, "gps_search"),
+								nullptr);
 	lv_timer_create(blink, BLINK_HALF_MS, nullptr);
 	lv_timer_create(return_home, 1000, nullptr);
 	lv_screen_load(home);
