@@ -12,14 +12,14 @@ typedef int8_t traffic_vertical_trend_t;
 
 #define TRAFFIC_MINUS "−"
 
-static inline void traffic_format_altitude(char * text, size_t size, int32_t relative_altitude_ft, bool unknown)
+static inline void traffic_format_altitude(char * text, size_t size, int16_t hundreds_ft, bool unknown)
 {
     if(unknown) {
         lv_snprintf(text, size, "–");
         return;
     }
-    const int32_t hundreds = LV_ABS(relative_altitude_ft) / 100;
-    lv_snprintf(text, size, "%s%02d", relative_altitude_ft < 0 ? TRAFFIC_MINUS : "+", (int)hundreds);
+    const int magnitude = LV_ABS((int)hundreds_ft);
+    lv_snprintf(text, size, "%s%02d", hundreds_ft < 0 ? TRAFFIC_MINUS : "+", magnitude);
 }
 
 #endif

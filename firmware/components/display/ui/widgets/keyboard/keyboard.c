@@ -180,6 +180,7 @@ static lv_obj_t * create_key(lv_obj_t * keyboard, int32_t x, int32_t row, int32_
     lv_obj_set_style_bg_opa(key, LV_OPA_COVER, 0);
     lv_obj_bind_style_prop(key, LV_STYLE_BG_COLOR, 0, fill);
     lv_obj_add_style(key, &style_pressed, LV_STATE_PRESSED);
+    lv_obj_set_user_flag(key, TOUCH_ZONE_FLAG, true);
     lv_obj_add_event_cb(key, key_clicked, LV_EVENT_CLICKED, NULL);
     return key;
 }

@@ -279,6 +279,7 @@ static lv_obj_t * create_row(lv_obj_t * table)
     lv_obj_set_size(lv_obj_get_child(own, ACTION_ICON), OWN_ICON_SIZE, OWN_ICON_SIZE);
     lv_image_set_inner_align(lv_obj_get_child(own, ACTION_ICON), LV_IMAGE_ALIGN_CONTAIN);
     lv_obj_set_style_margin_hor(lv_obj_get_child(own, ACTION_ICON), (ACTION_ICON_SIZE - OWN_ICON_SIZE) / 2, 0);
+    lv_obj_set_user_flag(own, TOUCH_ZONE_FLAG, true);
     lv_obj_add_event_cb(own, action_clicked, LV_EVENT_CLICKED, (void *)(intptr_t)ROW_OWN);
     lv_obj_bind_style_prop(own, LV_STYLE_BG_COLOR, 0, color_green);
     lv_obj_bind_style_prop(own, LV_STYLE_TEXT_COLOR, 0, color_on_green);
@@ -313,6 +314,7 @@ static lv_obj_t * create_row(lv_obj_t * table)
     lv_obj_add_style(bell, &style_pressed, LV_STATE_PRESSED);
     lv_obj_set_ext_click_area(bell, BELL_TOUCH_EXTENSION_PX);
     lv_obj_bind_style_prop(bell, LV_STYLE_IMAGE_RECOLOR, 0, color_tint);
+    lv_obj_set_user_flag(bell, TOUCH_ZONE_FLAG, true);
     lv_obj_add_event_cb(bell, bell_clicked, LV_EVENT_CLICKED, NULL);
 
     lv_obj_t * conflict_seconds = lv_label_create(content);
@@ -334,6 +336,7 @@ static lv_obj_t * create_row(lv_obj_t * table)
     lv_obj_bind_style_prop(mute, LV_STYLE_BG_COLOR, 0, color_tint);
     lv_obj_set_style_text_color(mute, TRAFFIC_COLOR_ON_RED, 0);
     lv_obj_set_style_image_recolor(lv_obj_get_child(mute, ACTION_ICON), TRAFFIC_COLOR_ON_RED, 0);
+    lv_obj_set_user_flag(mute, TOUCH_ZONE_FLAG, true);
     lv_obj_add_event_cb(mute, action_clicked, LV_EVENT_CLICKED, (void *)(intptr_t)ROW_MUTE);
     lv_obj_bind_style_prop(row, LV_STYLE_BORDER_COLOR, 0, color_separator);
     bind_row(row);
@@ -494,7 +497,7 @@ static void update_row(lv_obj_t * row, const traffic_row_t * data)
     lv_subject_set_int(state->subjects[ROW_CONFLICT], data->muted || data->level < CONFLICT_LEVEL_ADVISORY ? TRAFFIC_NO_CONFLICT : data->conflict_in_s);
     lv_obj_t * altitude = lv_obj_get_child(lv_obj_get_child(row, ROW_CONTENT), CONTENT_ALT);
     char altitude_text[12];
-    traffic_format_altitude(altitude_text, sizeof(altitude_text), data->relative_altitude_ft,
+    traffic_format_altitude(altitude_text, sizeof(altitude_text), data->relative_altitude_hundreds_ft,
                             data->relative_altitude_unknown);
     if(lv_strcmp(lv_label_get_text(altitude), altitude_text) != 0) {
         lv_label_set_text(altitude, altitude_text);

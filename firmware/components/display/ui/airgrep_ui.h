@@ -9,6 +9,9 @@ extern "C" {
 
 void airgrep_ui_init(const char * asset_path);
 
+/* The user flag of a touch zone: the object takes a tap, and a tap on it clicks. */
+#define TOUCH_ZONE_FLAG 0
+
 #ifdef __cplusplus
 }
 #endif

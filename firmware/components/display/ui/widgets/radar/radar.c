@@ -184,7 +184,7 @@ static bool target_equal(const radar_target_t * a, const radar_target_t * b, uin
 {
     if(a->symbol != b->symbol || a->level != b->level || a->muted != b->muted || a->track_valid != b->track_valid ||
        a->bearing_deg != b->bearing_deg || a->track_deg != b->track_deg ||
-       a->relative_altitude_ft != b->relative_altitude_ft ||
+       a->relative_altitude_hundreds_ft != b->relative_altitude_hundreds_ft ||
        a->relative_altitude_unknown != b->relative_altitude_unknown || a->vertical_trend != b->vertical_trend ||
        a->distance_nm != b->distance_nm || a->predicted != b->predicted || a->speed_kt != b->speed_kt ||
        a->turn_dps != b->turn_dps || a->tail_count != samples) {
@@ -218,7 +218,7 @@ void radar_set_target(lv_obj_t * radar, uint32_t index, const radar_target_t * t
     size_t used = offsetof(radar_target_t, tail) + samples * sizeof(*target->tail);
     lv_memcpy(&widget->targets[index], target, used);
     widget->targets[index].tail_count = samples;
-    traffic_format_altitude(widget->labels[index], sizeof(widget->labels[index]), target->relative_altitude_ft,
+    traffic_format_altitude(widget->labels[index], sizeof(widget->labels[index]), target->relative_altitude_hundreds_ft,
                             target->relative_altitude_unknown);
     lv_obj_invalidate(radar);
 }

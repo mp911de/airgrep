@@ -12,7 +12,7 @@ extern "C" {
 #include "widgets/traffic_types.h"
 
 #define RADAR_MAX_TARGETS 32
-#define RADAR_LABEL_CAPACITY 8
+#define RADAR_LABEL_CAPACITY 9
 
 typedef struct {
     const void * symbol; /* Image of the kind, nose up */
@@ -21,7 +21,7 @@ typedef struct {
     bool track_valid;
     int16_t bearing_deg;
     int16_t track_deg;
-    int16_t relative_altitude_ft;
+    int16_t relative_altitude_hundreds_ft;
     bool relative_altitude_unknown;
     traffic_vertical_trend_t vertical_trend;
     float distance_nm;

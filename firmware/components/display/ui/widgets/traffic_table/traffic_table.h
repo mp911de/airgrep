@@ -22,7 +22,7 @@ typedef struct {
     bool muted;
     bool own_ship_offered;
     bool relative_position_available;
-    int16_t relative_altitude_ft;
+    int16_t relative_altitude_hundreds_ft;
     bool relative_altitude_unknown;
     traffic_vertical_trend_t vertical_trend;
     int16_t relative_bearing_deg;
