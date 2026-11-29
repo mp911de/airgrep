@@ -4,7 +4,7 @@
 The cases are single behaviours: each names its gestures, the page in front at the end and the actions the
 display must have asked for, exactly.
 
-The page in front is read from a snapshot. check-screens.py compares the same pages with the design.
+The page in front is read from a snapshot.
 Needs Pillow.
 """
 

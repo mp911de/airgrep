@@ -525,8 +525,11 @@ def require_picocom():
 
 
 def open_console(device):
-    """Replace this process with picocom. Ctrl+A then Ctrl+X exits."""
-    os.execvp("picocom", ["picocom", "--baud", "115200", device])
+    """Replace this process with picocom. Ctrl+A then Ctrl+X exits.
+
+    The console of the UART bridge runs without line editing and erases only on BS, not on the DEL a terminal sends.
+    """
+    os.execvp("picocom", ["picocom", "--baud", "115200", "--omap", "delbs", device])
 
 
 def print_hello(payload, serial_number=None):

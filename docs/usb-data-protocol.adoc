@@ -172,8 +172,24 @@ OK.
 |0x07 |ENTER++_++BOOTLOADER |Empty. |STATUS, OK, then enter ROM download
 mode.
 
+|0x08 |LIST++_++TRAFFIC |limit:u16, the most Tracked Targets to return.
+|LIST++_++TRAFFIC, OK, counts and Tracked Targets.
+
+|0x09 |READ++_++SETTINGS |Settings key, 16 bytes. |READ++_++SETTINGS, OK,
+the settings struct of that key.
+
+|0x0a |WRITE++_++SETTINGS |Settings key, 16 bytes, and its settings
+struct, or empty. |STATUS, OK.
+
+|0x0b |SET++_++MUTED |address:u32, source:u8, muted:u8. |STATUS, OK.
+
 |0x80 |STATUS |Response only. |Status byte only, with no payload.
 |===
+
+READ, WRITE, UPDATE++_++TRAFFIC, UPDATE++_++GNSS and 0x08 to 0x0b exist
+only in a build with `CONFIG_AIRGREP_USB_SERVICE_COMMANDS`. Without it
+they receive STATUS UNKNOWN++_++COMMAND, and HELLO says so in its
+`service` field.
 
 There is no SET++_++SOURCE command. Ingestion selection is changed by
 WRITE to the ADSBee State.
@@ -203,6 +219,10 @@ count.
 selected State.
 
 |0x07 |INTERNAL++_++ERROR |AIRGREP cannot complete the operation.
+
+|0x08 |UNKNOWN++_++SETTINGS |READ++_++SETTINGS or WRITE++_++SETTINGS names
+a key this firmware has no struct for, or WRITE++_++SETTINGS carries a
+struct of the wrong size or with invalid values.
 |===
 
 For a complete frame, check CRC before interpreting its command payload.
@@ -221,8 +241,10 @@ header without interpreting a State payload.
 === HELLO
 
 The request has no payload and is 6 bytes long. With a matching version,
-the response contains the following 72-byte structure after the 7-byte
-response header. The complete response is 79 bytes.
+the response contains the following 496-byte structure after the 7-byte
+response header. The complete response is 503 bytes
+(`kHelloSize` in `firmware/main/usb/usb_protocol.hpp`, whose
+`static_assert` lines pin every offset below).
 
 [width="99%",cols="24%,>30%,23%,23%",options="header",]
 |===
@@ -232,32 +254,45 @@ response header. The complete response is 79 bytes.
 |8 |32 |firmware++_++version |NUL-terminated firmware version string,
 zero-filled remainder.
 
-|40 |4 |internal++_++free |Current free internal RAM bytes.
+|40 |32 |variant |NUL-terminated build variant, the preset the image
+was built from, for example `s3+800x480-touch`.
 
-|44 |4 |internal++_++minimum |Minimum free internal RAM bytes since
+|72 |4 |internal++_++free |Current free internal RAM bytes.
+
+|76 |4 |internal++_++minimum |Minimum free internal RAM bytes since
 boot.
 
-|48 |4 |internal++_++total |Total internal RAM bytes.
+|80 |4 |internal++_++total |Total internal RAM bytes.
 
-|52 |4 |psram++_++free |Current free PSRAM bytes.
+|84 |4 |psram++_++free |Current free PSRAM bytes.
 
-|56 |4 |psram++_++minimum |Minimum free PSRAM bytes since boot.
+|88 |4 |psram++_++minimum |Minimum free PSRAM bytes since boot.
 
-|60 |4 |psram++_++total |Total PSRAM bytes.
+|92 |4 |psram++_++total |Total PSRAM bytes.
 
-|64 |2 |health |Existing system Health bit mask, unchanged.
+|96 |4 |health |System Health bit mask, uint32.
 
-|66 |1 |mode |0 UNKNOWN, 1 ON, 2 CHARGER, 3 OFF.
+|100 |1 |mode |0 UNKNOWN, 1 ON, 2 CHARGER, 3 OFF.
 
-|67 |1 |cpu++_++core0 |Core 0 usage percent, or 0xFF if unavailable.
+|101 |1 |cpu++_++core0 |Core 0 usage percent, or 0xFF if unavailable.
 
-|68 |1 |cpu++_++core1 |Core 1 usage percent, or 0xFF if unavailable.
+|102 |1 |cpu++_++core1 |Core 1 usage percent, or 0xFF if unavailable.
 
-|69 |1 |cpu++_++overall |Mean core usage percent, or 0xFF if
+|103 |1 |cpu++_++overall |Mean core usage percent, or 0xFF if
 unavailable.
 
-|70 |2 |reserved |Zero. Explicit bytes keep this structure 72 bytes
-long.
+|104 |1 |service |0 when the service commands are absent from this
+build, 1 when they are present.
+
+|105 |7 |reserved |Zero.
+
+|112 |128 |firmware++_++description |NUL-terminated project name,
+version and build date and time of the image.
+
+|240 |128 |board |NUL-terminated board name.
+
+|368 |128 |chip |NUL-terminated chip name, package, revision, cores and
+clock.
 |===
 
 The version in the response header denotes the data structure version
@@ -273,12 +308,51 @@ baseline separate from console calls. Memory fields use the same
 internal RAM and PSRAM categories and return byte counts, not formatted
 text.
 
-Return the existing `system++_++health()` result without changing its
-mode or stale-data rules. Bits 0 through 9 identify expander, charger,
-gauge, USB-C, barometer, ADSBee, GNSS, battery, memory and CPU. A Health
-bit names the component to inspect, not the failure reason. There is no
-separate CPU overload field in HELLO. The existing CPU Health bit
-remains part of the unchanged mask.
+`health` is the `system++_++health()` result, unchanged. Its bits are
+the causes of `firmware/components/airgrep/system/health.hpp`, bit 0 to
+bit 16: required I2C device missing, ADSBee, GNSS, antenna short, charger
+overvoltage, charger overheated, battery overheated, antenna open, backup
+battery, barometer, gauge, USB-C, battery low, battery cold, memory, CPU
+and conflict engine. A Health bit names the component to inspect, not
+the failure reason. There is no separate CPU overload field in HELLO.
+
+=== LIST++_++TRAFFIC
+
+Request payload: `limit:u16`. Total request length: 8 bytes. The
+response payload starts with `present:u16`, the Targets in the Traffic
+table, and `returned:u16`, the Targets that follow. Then come `returned`
+Tracked objects, nearest first when the own ship has a GNSS fix: a
+Target and its last 60 positions. AIRGREP returns at most `limit`, and
+no more than one frame holds.
+
+=== READ++_++SETTINGS and WRITE++_++SETTINGS
+
+A settings key travels as 16 bytes: its characters, its terminating NUL
+and zeros. It is the key in NVS. A display stores its settings under the
+key of its variant, the device stores its own settings under another.
+
+READ++_++SETTINGS takes the key, 22 bytes in total, and answers with the
+stored struct, or with the defaults when nothing valid is stored.
+WRITE++_++SETTINGS takes the key followed by the complete struct and
+stores it after checking its size and values. WRITE++_++SETTINGS without
+a payload, 6 bytes in total, erases what is stored under every key.
+
+=== SET++_++MUTED
+
+Request payload, 6 bytes, 12 in total:
+
+[cols=",>,",options="header",]
+|===
+|Request offset |Bytes |Field
+|6 |4 |address, little-endian
+|10 |1 |source, the Source of the Target, 0 to 5
+|11 |1 |muted, 1 to mute the Target, 0 to end it
+|===
+
+A muted value other than 0 or 1 receives STATUS INVALID++_++RANGE, an
+unknown Source INTERNAL++_++ERROR. The Traffic table marks the Target
+and keeps the mark until the Target leaves the table. A Target that is
+not in the table changes nothing, the answer is STATUS OK.
 
 === Components and direct State access
 
@@ -292,14 +366,14 @@ The initial draft catalogue is:
 |===
 |ID |Component |Bytes selected by READ and WRITE |Version 1 byte count
 |0x01 |ADSBEE |ADSBee State, including GNSS data and the two ingestion
-flags. |248
+flags. |240
 
 |0x02 |TRAFFIC |Existing fixed array of 512 Target slots, including
 empty slots. |61,440
 
 |0x03 |BAROMETER |Barometer State. |88
 
-|0x04 |BATTERY |Battery gauge State. |72
+|0x04 |BATTERY |Battery gauge State. |64
 
 |0x05 |CHARGER |Charger State. |288
 
