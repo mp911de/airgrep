@@ -11,6 +11,8 @@ CONFIG_LV_USE_PPA=y
 CONFIG_LV_USE_PPA_IMG=y
 # PPA cache maintenance requires cache-line-aligned framebuffers.
 CONFIG_LV_DRAW_BUF_ALIGN=128
+# The PPA also requires a whole number of cache lines per buffer.
+CONFIG_LV_DRAW_BUF_STRIDE_ALIGN=128
 CONFIG_ESP_CONSOLE_UART_DEFAULT=y
 CONFIG_FREERTOS_HZ=1000
 CONFIG_AIRGREP_USB_SERVICE_COMMANDS=y

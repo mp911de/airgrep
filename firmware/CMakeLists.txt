@@ -48,6 +48,14 @@ if(lvgl_ui)
                 "${lvgl_dir}/src/draw/sw/lv_draw_sw_border.c" TARGET_DIRECTORY ${lvgl_lib}
                 APPEND PROPERTY COMPILE_DEFINITIONS lv_draw_sw_blend=radar_wedge_blend)
     endif()
+    if(CONFIG_LV_USE_PPA)
+        set(ppa_fill "${CMAKE_SOURCE_DIR}/components/display/lvgl/lv_draw_ppa_fill.c")
+        set_property(SOURCE "${lvgl_dir}/src/draw/espressif/ppa/lv_draw_ppa_fill.c" TARGET_DIRECTORY ${lvgl_lib}
+                PROPERTY HEADER_FILE_ONLY ON)
+        target_sources(${lvgl_lib} PRIVATE "${ppa_fill}")
+        set_property(SOURCE "${ppa_fill}" TARGET_DIRECTORY ${lvgl_lib} PROPERTY INCLUDE_DIRECTORIES
+                "${lvgl_dir}/src/draw/espressif/ppa" "${lvgl_dir}/src/draw/sw")
+    endif()
 endif()
 
 if(CONFIG_LV_USE_PROFILER)
