@@ -1,5 +1,7 @@
 #pragma once
 
+#include <array>
+#include <bit>
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
@@ -32,10 +34,11 @@ class Callable<R(Args...)> {
 		requires(!std::is_same_v<std::decay_t<F>, Callable>)
 	Callable(F f)
 		: invoke_([](const void* s, Args... a) -> R {
-			  return (*static_cast<const F*>(s))(a...);
+			  std::array<unsigned char, sizeof(F)> capture{};
+			  std::memcpy(capture.data(), s, sizeof(F));
+			  return std::bit_cast<F>(capture)(a...);
 		  }) {
 		static_assert(sizeof(F) <= capture_bytes, "capture too large");
-		static_assert(alignof(F) <= alignof(uint64_t), "capture over-aligned");
 		static_assert(std::is_trivially_copyable_v<F>,
 					  "capture must be trivially copyable");
 		std::memcpy(storage_, static_cast<const void*>(&f), sizeof f);
@@ -45,7 +48,7 @@ class Callable<R(Args...)> {
 	R operator()(Args... a) const { return invoke_(storage_, a...); }
 
    private:
-	alignas(uint64_t) unsigned char storage_[capture_bytes]{};
+	unsigned char storage_[capture_bytes]{};
 	R (*invoke_)(const void*, Args...) = nullptr;
 };
 
