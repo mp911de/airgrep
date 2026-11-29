@@ -61,12 +61,8 @@ void radar_set_tape(lv_obj_t * radar, radar_tape_t tape, const radar_tape_band_t
     radar_track_bands_t track_bands; \
     radar_tape_band_t tapes[2][RADAR_MAX_BANDS]; \
     uint32_t tape_counts[2]; \
-    lv_draw_buf_t * grid_mask; \
     struct radar_grid_cache * sparse_grid; \
-    struct recovery_sectors * recovery_sectors; \
-    void * recovery_exact; \
-    int32_t grid_label_width; \
-    lv_opa_t grid_opacity;
+    struct recovery_sectors * recovery_sectors;
 
 void radar_constructor_hook(lv_obj_t * obj);
 void radar_destructor_hook(lv_obj_t * obj);
