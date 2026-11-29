@@ -1,4 +1,4 @@
-set(DAIDALUS_CORE_SOURCES
+set(DAIDALUS_SOURCES
     "${daidalus_SOURCE_DIR}/C++/src/ACCoRDConfig.cpp"
     "${daidalus_SOURCE_DIR}/C++/src/AircraftState.cpp"
     "${daidalus_SOURCE_DIR}/C++/src/AlertThresholds.cpp"
@@ -81,15 +81,4 @@ set(DAIDALUS_CORE_SOURCES
     "${daidalus_SOURCE_DIR}/C++/src/WCV_tvar.cpp"
     "${daidalus_SOURCE_DIR}/C++/src/format.cpp"
     "${daidalus_SOURCE_DIR}/C++/src/string_util.cpp"
-)
-
-set(DAIDALUS_IO_SOURCES
-    "${daidalus_SOURCE_DIR}/C++/src/DAABatchProcessor.cpp"
-    "${daidalus_SOURCE_DIR}/C++/src/DaidalusFileIO.cpp"
-    "${daidalus_SOURCE_DIR}/C++/src/DaidalusFileWalker.cpp"
-    "${daidalus_SOURCE_DIR}/C++/src/DaidalusParametersFileIO.cpp"
-    "${daidalus_SOURCE_DIR}/C++/src/SeparatedInput.cpp"
-    "${daidalus_SOURCE_DIR}/C++/src/SeparatedOutput.cpp"
-    "${daidalus_SOURCE_DIR}/C++/src/SequenceReader.cpp"
-    "${daidalus_SOURCE_DIR}/C++/src/StateReader.cpp"
 )

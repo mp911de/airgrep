@@ -2,15 +2,9 @@
 #include <string>
 
 #include "adsbee/adsbee_protocol.hpp"
-#include "unity.h"
 
-#ifdef ESP_PLATFORM
-#define CASE(name, description) TEST_CASE(description, "[adsbee]")
-#else
-#define CASE(name, description) static void name()
-void setUp() {}
-void tearDown() {}
-#endif
+#define CASE_TAG "[adsbee]"
+#include "case.h"
 
 CASE(crc, "CSBEE CRC covers the trailing comma and accepts unpadded hex") {
 	TEST_ASSERT_TRUE(adsbee::valid_csbee("#A:ABC,DEF4", 11));
@@ -69,25 +63,26 @@ CASE(command,
 
 CASE(gnss_full, "GNSS frame decodes every field in order") {
 	const char* frame =
-		"#GNSS:1,2,11,50.500000,-8.250000,1234,87,271.5,0.90,070509,"
-		"1762588800123,2,1,1,47,24,5,4,3,2,10,12,11,13,1,ENABLED,EGNOS,2,-"
-		"312,"
-		"45,MAX-M10S,ROM SPG 5.10 (7b202e),00000A00,OK,ABCD";
+		"#GNSS:1,2,3,11,50.500000,-8.250000,1234,-107,87,271.5,0.90,080000,"
+		"1762588800123,2,1,1,47,24,5,4,3,2,10,12,11,13,1,ENABLED,EGNOS,2,-312,"
+		"45,MAX-M10S,ROM SPG 5.10 (7b202e),00000A00,OK,521D";
 	adsbee::Gnss g;
+	TEST_ASSERT_TRUE(adsbee::valid_csbee(frame, std::strlen(frame)));
 	TEST_ASSERT_TRUE(adsbee::decode_gnss(frame, std::strlen(frame), g));
-	TEST_ASSERT_TRUE(g.fix == adsbee::Fix::fix_3d);
+	TEST_ASSERT_TRUE(g.position.fix == adsbee::Fix::fix_3d);
 	TEST_ASSERT_EQUAL_INT(2, g.quality);
 	TEST_ASSERT_EQUAL_INT(11, g.satellites_used);
-	TEST_ASSERT_FLOAT_WITHIN(0.000001f, 50.5f, g.latitude);
-	TEST_ASSERT_FLOAT_WITHIN(0.000001f, -8.25f, g.longitude);
-	TEST_ASSERT_EQUAL_INT32(1234, g.altitude_ft);
-	TEST_ASSERT_FLOAT_WITHIN(0.01f, 87, g.speed_kt);
-	TEST_ASSERT_FLOAT_WITHIN(0.01f, 271.5f, g.track_deg);
+	TEST_ASSERT_FLOAT_WITHIN(0.000001f, 50.5f, g.position.latitude);
+	TEST_ASSERT_FLOAT_WITHIN(0.000001f, -8.25f, g.position.longitude);
+	TEST_ASSERT_EQUAL_INT32(1234, g.position.altitude_ft);
+	TEST_ASSERT_EQUAL_INT32(-107, g.position.geoid_separation_ft.value_or(0));
+	TEST_ASSERT_FLOAT_WITHIN(0.01f, 87, g.position.speed_kt);
+	TEST_ASSERT_FLOAT_WITHIN(0.01f, 271.5f, g.position.track_deg);
 	TEST_ASSERT_FLOAT_WITHIN(0.001f, 0.9f, g.hdop);
 	TEST_ASSERT_TRUE(g.utc_known);
-	TEST_ASSERT_EQUAL_UINT(7, g.utc_hour);
-	TEST_ASSERT_EQUAL_UINT(5, g.utc_minute);
-	TEST_ASSERT_EQUAL_UINT(9, g.utc_second);
+	TEST_ASSERT_EQUAL_UINT(8, g.utc_hour);
+	TEST_ASSERT_EQUAL_UINT(0, g.utc_minute);
+	TEST_ASSERT_EQUAL_UINT(0, g.utc_second);
 	TEST_ASSERT_EQUAL_UINT64(1762588800123ULL, g.epoch_ms);
 	TEST_ASSERT_EQUAL_INT(2, g.antenna);
 	TEST_ASSERT_EQUAL_INT(1, g.antenna_power);
@@ -109,10 +104,12 @@ CASE(gnss_full, "GNSS frame decodes every field in order") {
 
 CASE(gnss_empty,
 	 "GNSS frame with empty fields reports unknowns and rejects wrong shapes") {
-	const char* frame = "#GNSS:0,0,0,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,2695";
+	const std::string frame = "#GNSS:0,0,,0," + std::string(32, ',') + "7431";
 	adsbee::Gnss g;
-	TEST_ASSERT_TRUE(adsbee::decode_gnss(frame, std::strlen(frame), g));
-	TEST_ASSERT_TRUE(g.fix == adsbee::Fix::none);
+	TEST_ASSERT_TRUE(adsbee::valid_csbee(frame.data(), frame.size()));
+	TEST_ASSERT_TRUE(adsbee::decode_gnss(frame.data(), frame.size(), g));
+	TEST_ASSERT_TRUE(g.position.fix == adsbee::Fix::none);
+	TEST_ASSERT_FALSE(g.position.geoid_separation_ft);
 	TEST_ASSERT_EQUAL_INT(0, g.quality);
 	TEST_ASSERT_FLOAT_WITHIN(0.001f, -1, g.hdop);
 	TEST_ASSERT_FALSE(g.utc_known);
@@ -122,20 +119,25 @@ CASE(gnss_empty,
 	TEST_ASSERT_EQUAL_STRING("", g.sbas_mode);
 	TEST_ASSERT_FALSE(g.sbas_corrections);
 	TEST_ASSERT_FALSE(g.bbr);
+	const char* without_mode_and_separation =
+		"#GNSS:0,0,0,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,2695";
+	TEST_ASSERT_FALSE(adsbee::decode_gnss(
+		without_mode_and_separation, std::strlen(without_mode_and_separation),
+		g));
 	TEST_ASSERT_FALSE(adsbee::decode_gnss("#GNSS:0,0,2695", 14, g));
 	TEST_ASSERT_FALSE(adsbee::decode_gnss("#M10:1:WARN:00:01/01:5,72B", 26, g));
 }
 
 CASE(position_fields,
 	 "GNSS accepts a zero position and rejects malformed fixes") {
-	const std::string valid =
-		"#GNSS:1,2,11,0.000000,0.000000,1234,87,271.5,0.90,070509,"
-		"1762588800123,2,1,1,47,24,5,4,3,2,10,12,11,13,1,ENABLED,EGNOS,2,-312,"
-		"45,MAX-M10S,ROM,00000A00,OK,ABCD";
+	const std::string valid = "#GNSS:1,0,,0,0.000000,0.000000,0,107,0,0.0" +
+							  std::string(27, ',') + "8043";
 	adsbee::Gnss g;
+	TEST_ASSERT_TRUE(adsbee::valid_csbee(valid.data(), valid.size()));
 	TEST_ASSERT_TRUE(adsbee::decode_gnss(valid.data(), valid.size(), g));
-	TEST_ASSERT_TRUE(g.fix == adsbee::Fix::fix_3d);
-	TEST_ASSERT_EQUAL_FLOAT(0, g.latitude);
+	TEST_ASSERT_TRUE(g.position.fix != adsbee::Fix::none);
+	TEST_ASSERT_EQUAL_FLOAT(0, g.position.latitude);
+	TEST_ASSERT_EQUAL_INT32(107, g.position.geoid_separation_ft.value_or(0));
 	for (const char* invalid :
 		 {"", "0x", "nan", "inf", "1e500", "1e-80", "90.000001", "-91"}) {
 		std::string frame = valid;
@@ -147,20 +149,67 @@ CASE(position_fields,
 	TEST_ASSERT_FALSE(adsbee::decode_gnss(frame.data(), frame.size(), g));
 }
 
+CASE(gnss_mode,
+	 "GNSS fix is 3D only when GSA reports 3D, and the geoid separation is "
+	 "signed or absent") {
+	adsbee::Gnss g;
+	auto decode = [&](const char* fix, const char* mode, const char* geoid) {
+		const std::string position =
+			*fix == '1' ? std::string("50.500000,-8.250000,1234,") + geoid +
+							  ",87,271.5"
+						: std::string(5, ',');
+		const std::string frame = std::string("#GNSS:") + fix + ",1," + mode +
+								  ",6," + position + std::string(27, ',') +
+								  "ABCD";
+		return adsbee::decode_gnss(frame.data(), frame.size(), g);
+	};
+	TEST_ASSERT_TRUE(decode("1", "3", "157"));
+	TEST_ASSERT_TRUE(g.position.fix == adsbee::Fix::fix_3d);
+	TEST_ASSERT_EQUAL_INT32(157, g.position.geoid_separation_ft.value_or(0));
+	TEST_ASSERT_TRUE(decode("1", "3", "-32"));
+	TEST_ASSERT_EQUAL_INT32(-32, g.position.geoid_separation_ft.value_or(0));
+	TEST_ASSERT_TRUE(decode("1", "2", ""));
+	TEST_ASSERT_TRUE(g.position.fix == adsbee::Fix::fix_2d);
+	TEST_ASSERT_FALSE(g.position.geoid_separation_ft);
+	TEST_ASSERT_TRUE(decode("1", "", "157"));
+	TEST_ASSERT_TRUE(g.position.fix == adsbee::Fix::fix_2d);
+	TEST_ASSERT_TRUE(decode("1", "1", "157"));
+	TEST_ASSERT_TRUE(g.position.fix == adsbee::Fix::fix_2d);
+	TEST_ASSERT_TRUE(decode("0", "3", ""));
+	TEST_ASSERT_TRUE(g.position.fix == adsbee::Fix::none);
+	TEST_ASSERT_FALSE(decode("1", "4", ""));
+	TEST_ASSERT_FALSE(decode("1", "0", ""));
+	TEST_ASSERT_FALSE(decode("1", "3", "1.5"));
+}
+
+CASE(ellipsoid_height,
+	 "Own GNSS height above the ellipsoid needs a fix and a geoid separation") {
+	adsbee::GnssPosition own{.fix = adsbee::Fix::fix_3d, .altitude_ft = 3000};
+	TEST_ASSERT_FALSE(own.ellipsoid_height_ft());
+	own.geoid_separation_ft = 157;
+	TEST_ASSERT_EQUAL_INT64(3157, own.ellipsoid_height_ft().value_or(0));
+	own.geoid_separation_ft = -98;
+	TEST_ASSERT_EQUAL_INT64(2902, own.ellipsoid_height_ft().value_or(0));
+	own.fix = adsbee::Fix::none;
+	TEST_ASSERT_FALSE(own.ellipsoid_height_ft());
+}
+
 CASE(fix_age, "Own position expires five seconds after the last GNSS report") {
 	adsbee::StateData state;
-	state.gnss.fix = adsbee::Fix::fix_3d;
-	TEST_ASSERT_TRUE(state.gnss_at(1).fix == adsbee::Fix::none);
+	state.last_gnss_report.position.fix = adsbee::Fix::fix_3d;
+	TEST_ASSERT_TRUE(state.gnss_at(1).position.fix == adsbee::Fix::none);
 	state.last_gnss_report_us = 1234;
 	for (auto fix :
 		 {adsbee::Fix::none, adsbee::Fix::fix_2d, adsbee::Fix::fix_3d}) {
-		state.gnss.fix = fix;
-		TEST_ASSERT_TRUE(state.gnss_at(5001234).fix == fix);
+		state.last_gnss_report.position.fix = fix;
+		TEST_ASSERT_TRUE(state.gnss_at(5001234).position.fix == fix);
 		state.updated_us = 5001235;
-		TEST_ASSERT_TRUE(state.gnss_at(5001235).fix == adsbee::Fix::none);
+		TEST_ASSERT_TRUE(state.gnss_at(5001235).position.fix ==
+						 adsbee::Fix::none);
 	}
 	state.last_gnss_report_us = 5001236;
-	TEST_ASSERT_TRUE(state.gnss_at(5001236).fix == adsbee::Fix::fix_3d);
+	TEST_ASSERT_TRUE(state.gnss_at(5001236).position.fix ==
+					 adsbee::Fix::fix_3d);
 }
 
 CASE(lifecycle,
@@ -202,22 +251,3 @@ CASE(repeated_power, "A repeated power-on keeps the RX already seen") {
 	link.set_powered(true, 1200000);
 	TEST_ASSERT_TRUE(link.permits_tx(1200000));
 }
-
-#ifndef ESP_PLATFORM
-int main() {
-	UNITY_BEGIN();
-	RUN_TEST(command);
-	RUN_TEST(gnss_full);
-	RUN_TEST(gnss_empty);
-	RUN_TEST(position_fields);
-	RUN_TEST(crc);
-	RUN_TEST(m10_crc);
-	RUN_TEST(reply);
-	RUN_TEST(full_reply);
-	RUN_TEST(lifecycle);
-	RUN_TEST(fix_age);
-	RUN_TEST(rx_timeout);
-	RUN_TEST(repeated_power);
-	return UNITY_END();
-}
-#endif

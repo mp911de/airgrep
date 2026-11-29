@@ -14,7 +14,7 @@ static uint32_t airgrep_ui_target = AIRGREP_UI_COMPILE_TARGET;
 
 #ifndef LV_EDITOR_PREVIEW
     static const char * translation_languages[] = {"en", "de", NULL};
-    static const char * translation_tags[] = {"no_gps_fix", "system", "section_time_zone", "automatic", "time_zone", "section_gps", "fix", "satellites", "antenna", "antenna_unknown", "antenna_active_ok", "antenna_short", "antenna_disconnected", "section_health", "all_systems", "ok", "section_display", "theme", "light", "dark", "track_history", "symbols", "planes", "simple", "conflict_indicator", "section_filter", "altitude", "altitude_zero", "section_ownship", "callsign", "icao_address", "not_set", "section_info", "device_id", "version", "licenses", "section_quick_access", "section_regions", "detected", "section_components", "wifi_battery", "section_wifi", "network", "password", "section_battery", "charge", "remaining", "no_battery", "charging", "until_full", "fully_charged", "scan_to_join", "wifi_off", "mute", "unmute", "own_ship", "beyond", "i2c", "adsbee", "barometer", "usb_c", "cpu", "oom", "gps_receiver", "gps_antenna", "charger", "battery", "memory", "unresponsive", "overvoltage", "overheated", "backup_battery", "battery_low", "too_cold", NULL};
+    static const char * translation_tags[] = {"no_gps_fix", "system", "section_time_zone", "automatic", "time_zone", "section_gps", "fix", "satellites", "antenna", "antenna_unknown", "antenna_active_ok", "antenna_short", "antenna_disconnected", "section_health", "all_systems", "ok", "section_display", "theme", "light", "dark", "brightness_automatic", "brightness", "track_history", "symbols", "planes", "simple", "conflict_indicator", "section_filter", "altitude", "altitude_zero", "section_ownship", "callsign", "icao_address", "not_set", "section_info", "device_id", "version", "licenses", "section_quick_access", "section_regions", "detected", "section_components", "wifi_battery", "section_wifi", "network", "password", "section_battery", "charge", "remaining", "no_battery", "charging", "until_full", "fully_charged", "scan_to_join", "wifi_off", "mute", "unmute", "own_ship", "beyond", "i2c", "adsbee", "barometer", "usb_c", "cpu", "oom", "gps_receiver", "gps_antenna", "charger", "battery", "memory", "traffic_engine", "unresponsive", "overvoltage", "overheated", "backup_battery", "battery_low", "too_cold", NULL};
     static const char * translation_texts[] = {
         "NO GPS FIX", "KEIN GPS-FIX", /* no_gps_fix */
         "System", "System", /* system */
@@ -36,6 +36,8 @@ static uint32_t airgrep_ui_target = AIRGREP_UI_COMPILE_TARGET;
         "Theme", "Design", /* theme */
         "Light", "Hell", /* light */
         "Dark", "Dunkel", /* dark */
+        "Auto brightness", "Auto-Helligkeit", /* brightness_automatic */
+        "Brightness", "Helligkeit", /* brightness */
         "Track history", "Flugstrecke", /* track_history */
         "Symbols", "Symbole", /* symbols */
         "Planes", "Flugzeuge", /* planes */
@@ -84,6 +86,7 @@ static uint32_t airgrep_ui_target = AIRGREP_UI_COMPILE_TARGET;
         "Charger", "Ladegerät", /* charger */
         "Battery", "Akku", /* battery */
         "Memory", "Speicher", /* memory */
+        "Traffic Engine", "Verkehrsrechner", /* traffic_engine */
         "Unresponsive", "Kein Signal", /* unresponsive */
         "Overvoltage", "Überspannung", /* overvoltage */
         "Overheated", "Überhitzt", /* overheated */
@@ -148,6 +151,10 @@ const void * icon_plus = NULL;
 extern const void * icon_plus_data;
 const void * icon_minus = NULL;
 extern const void * icon_minus_data;
+const void * icon_stepper_plus = NULL;
+extern const void * icon_stepper_plus_data;
+const void * icon_stepper_minus = NULL;
+extern const void * icon_stepper_minus_data;
 const void * icon_track = NULL;
 extern const void * icon_track_data;
 const void * icon_track_on = NULL;
@@ -218,6 +225,7 @@ lv_subject_t * color_pill_flarm_label;
 lv_subject_t * subject_time;
 lv_subject_t * subject_health;
 lv_subject_t * subject_battery;
+lv_subject_t * subject_battery_fill;
 lv_subject_t * subject_battery_state;
 lv_subject_t * subject_antenna;
 lv_subject_t * subject_gps;
@@ -235,8 +243,11 @@ lv_subject_t * subject_battery_remaining;
 lv_subject_t * subject_satellites;
 lv_subject_t * subject_signal;
 lv_subject_t * subject_theme_dark;
+lv_subject_t * subject_brightness_rows;
+lv_subject_t * subject_brightness_automatic;
+lv_subject_t * subject_brightness_step;
 lv_subject_t * subject_track_history;
-lv_subject_t * subject_simple_symbols;
+lv_subject_t * subject_symbol_style;
 lv_subject_t * subject_conflict_indicator;
 lv_subject_t * subject_time_zone_automatic;
 lv_subject_t * subject_zone;
@@ -263,8 +274,8 @@ void airgrep_ui_init_gen(const char * asset_path)
 #endif
 
 
-    #if AIRGREP_UI_CHECK_COMPILE_TARGET(AIRGREP_UI_TARGET_ALL)
-    if (airgrep_ui_check_target(AIRGREP_UI_TARGET_ALL)) {
+    #if AIRGREP_UI_CHECK_COMPILE_TARGET(AIRGREP_UI_TARGET_TOUCH_800X480)
+    if (airgrep_ui_check_target(AIRGREP_UI_TARGET_TOUCH_800X480)) {
         if (!font_label) {
             font_label = &font_label_data;
 
@@ -296,8 +307,41 @@ void airgrep_ui_init_gen(const char * asset_path)
     }
     #endif
 
-    #if AIRGREP_UI_CHECK_COMPILE_TARGET(AIRGREP_UI_TARGET_ALL)
-    if (airgrep_ui_check_target(AIRGREP_UI_TARGET_ALL)) {
+    #if AIRGREP_UI_CHECK_COMPILE_TARGET(AIRGREP_UI_TARGET_RPI_1280X720)
+    if (airgrep_ui_check_target(AIRGREP_UI_TARGET_RPI_1280X720)) {
+        if (!font_label) {
+            font_label = &font_label_data;
+
+        }
+        if (!font_small) {
+            font_small = &font_small_data;
+
+        }
+        if (!font_text) {
+            font_text = &font_text_data;
+
+        }
+        if (!font_title) {
+            font_title = &font_title_data;
+
+        }
+        if (!font_data) {
+            font_data = &font_data_data;
+
+        }
+        if (!font_display) {
+            font_display = &font_display_data;
+
+        }
+        if (!font_stored) {
+            font_stored = &font_stored_data;
+
+        }
+    }
+    #endif
+
+    #if AIRGREP_UI_CHECK_COMPILE_TARGET(AIRGREP_UI_TARGET_TOUCH_800X480)
+    if (airgrep_ui_check_target(AIRGREP_UI_TARGET_TOUCH_800X480)) {
         if (!symbol_light) {
             symbol_light = &symbol_light_data;
         }
@@ -354,6 +398,146 @@ void airgrep_ui_init_gen(const char * asset_path)
         }
         if (!icon_minus) {
             icon_minus = &icon_minus_data;
+        }
+        if (!icon_stepper_plus) {
+            icon_stepper_plus = &icon_stepper_plus_data;
+        }
+        if (!icon_stepper_minus) {
+            icon_stepper_minus = &icon_stepper_minus_data;
+        }
+        if (!icon_track) {
+            icon_track = &icon_track_data;
+        }
+        if (!icon_track_on) {
+            icon_track_on = &icon_track_on_data;
+        }
+        if (!icon_bell_slash) {
+            icon_bell_slash = &icon_bell_slash_data;
+        }
+        if (!icon_bell) {
+            icon_bell = &icon_bell_data;
+        }
+        if (!icon_qrcode) {
+            icon_qrcode = &icon_qrcode_data;
+        }
+        if (!icon_chevron_left) {
+            icon_chevron_left = &icon_chevron_left_data;
+        }
+        if (!icon_chevron_right) {
+            icon_chevron_right = &icon_chevron_right_data;
+        }
+        if (!icon_delete) {
+            icon_delete = &icon_delete_data;
+        }
+        if (!icon_check) {
+            icon_check = &icon_check_data;
+        }
+        if (!icon_chosen) {
+            icon_chosen = &icon_chosen_data;
+        }
+        if (!icon_bolt) {
+            icon_bolt = &icon_bolt_data;
+        }
+        if (!icon_bolt_cut) {
+            icon_bolt_cut = &icon_bolt_cut_data;
+        }
+        if (!icon_bolt_line) {
+            icon_bolt_line = &icon_bolt_line_data;
+        }
+        if (!icon_battery_slash) {
+            icon_battery_slash = &icon_battery_slash_data;
+        }
+        if (!icon_battery_slash_cut) {
+            icon_battery_slash_cut = &icon_battery_slash_cut_data;
+        }
+        if (!logo_air) {
+            logo_air = &logo_air_data;
+        }
+        if (!logo_grep) {
+            logo_grep = &logo_grep_data;
+        }
+        if (!logo_plane) {
+            logo_plane = &logo_plane_data;
+        }
+        if (!icon_signal_0) {
+            icon_signal_0 = &icon_signal_0_data;
+        }
+        if (!icon_signal_1) {
+            icon_signal_1 = &icon_signal_1_data;
+        }
+        if (!icon_signal_2) {
+            icon_signal_2 = &icon_signal_2_data;
+        }
+        if (!icon_signal_3) {
+            icon_signal_3 = &icon_signal_3_data;
+        }
+    }
+    #endif
+
+    #if AIRGREP_UI_CHECK_COMPILE_TARGET(AIRGREP_UI_TARGET_RPI_1280X720)
+    if (airgrep_ui_check_target(AIRGREP_UI_TARGET_RPI_1280X720)) {
+        if (!symbol_light) {
+            symbol_light = &symbol_light_data;
+        }
+        if (!symbol_airliner) {
+            symbol_airliner = &symbol_airliner_data;
+        }
+        if (!symbol_glider) {
+            symbol_glider = &symbol_glider_data;
+        }
+        if (!symbol_helicopter) {
+            symbol_helicopter = &symbol_helicopter_data;
+        }
+        if (!symbol_balloon) {
+            symbol_balloon = &symbol_balloon_data;
+        }
+        if (!symbol_unknown) {
+            symbol_unknown = &symbol_unknown_data;
+        }
+        if (!symbol_simple) {
+            symbol_simple = &symbol_simple_data;
+        }
+        if (!symbol_paper_plane) {
+            symbol_paper_plane = &symbol_paper_plane_data;
+        }
+        if (!icon_gps_3d) {
+            icon_gps_3d = &icon_gps_3d_data;
+        }
+        if (!icon_gps_2d) {
+            icon_gps_2d = &icon_gps_2d_data;
+        }
+        if (!icon_gps_search) {
+            icon_gps_search = &icon_gps_search_data;
+        }
+        if (!icon_gps_antenna) {
+            icon_gps_antenna = &icon_gps_antenna_data;
+        }
+        if (!icon_gps_fault) {
+            icon_gps_fault = &icon_gps_fault_data;
+        }
+        if (!icon_wifi) {
+            icon_wifi = &icon_wifi_data;
+        }
+        if (!icon_wifi_off) {
+            icon_wifi_off = &icon_wifi_off_data;
+        }
+        if (!icon_speaker) {
+            icon_speaker = &icon_speaker_data;
+        }
+        if (!icon_speaker_off) {
+            icon_speaker_off = &icon_speaker_off_data;
+        }
+        if (!icon_plus) {
+            icon_plus = &icon_plus_data;
+        }
+        if (!icon_minus) {
+            icon_minus = &icon_minus_data;
+        }
+        if (!icon_stepper_plus) {
+            icon_stepper_plus = &icon_stepper_plus_data;
+        }
+        if (!icon_stepper_minus) {
+            icon_stepper_minus = &icon_stepper_minus_data;
         }
         if (!icon_track) {
             icon_track = &icon_track_data;
@@ -491,6 +675,9 @@ void airgrep_ui_init_gen(const char * asset_path)
     lv_subject_set_min_value_int(subject_battery, 0);
     lv_subject_set_max_value_int(subject_battery, 100);
     lv_subject_set_int(subject_battery, 0);
+    subject_battery_fill = lv_subject_create(LV_SUBJECT_TYPE_INT);
+    lv_subject_set_min_value_int(subject_battery_fill, 0);
+    lv_subject_set_int(subject_battery_fill, 0);
     subject_battery_state = lv_subject_create(LV_SUBJECT_TYPE_INT);
     lv_subject_set_min_value_int(subject_battery_state, 0);
     lv_subject_set_max_value_int(subject_battery_state, 3);
@@ -564,14 +751,26 @@ void airgrep_ui_init_gen(const char * asset_path)
     lv_subject_set_min_value_int(subject_theme_dark, 0);
     lv_subject_set_max_value_int(subject_theme_dark, 1);
     lv_subject_set_int(subject_theme_dark, 0);
+    subject_brightness_rows = lv_subject_create(LV_SUBJECT_TYPE_INT);
+    lv_subject_set_min_value_int(subject_brightness_rows, 0);
+    lv_subject_set_max_value_int(subject_brightness_rows, 2);
+    lv_subject_set_int(subject_brightness_rows, 0);
+    subject_brightness_automatic = lv_subject_create(LV_SUBJECT_TYPE_INT);
+    lv_subject_set_min_value_int(subject_brightness_automatic, 0);
+    lv_subject_set_max_value_int(subject_brightness_automatic, 1);
+    lv_subject_set_int(subject_brightness_automatic, 0);
+    subject_brightness_step = lv_subject_create(LV_SUBJECT_TYPE_INT);
+    lv_subject_set_min_value_int(subject_brightness_step, 1);
+    lv_subject_set_max_value_int(subject_brightness_step, 10);
+    lv_subject_set_int(subject_brightness_step, 10);
     subject_track_history = lv_subject_create(LV_SUBJECT_TYPE_INT);
     lv_subject_set_min_value_int(subject_track_history, 0);
     lv_subject_set_max_value_int(subject_track_history, 1);
     lv_subject_set_int(subject_track_history, 0);
-    subject_simple_symbols = lv_subject_create(LV_SUBJECT_TYPE_INT);
-    lv_subject_set_min_value_int(subject_simple_symbols, 0);
-    lv_subject_set_max_value_int(subject_simple_symbols, 1);
-    lv_subject_set_int(subject_simple_symbols, 0);
+    subject_symbol_style = lv_subject_create(LV_SUBJECT_TYPE_INT);
+    lv_subject_set_min_value_int(subject_symbol_style, 0);
+    lv_subject_set_max_value_int(subject_symbol_style, 1);
+    lv_subject_set_int(subject_symbol_style, 0);
     subject_conflict_indicator = lv_subject_create(LV_SUBJECT_TYPE_INT);
     lv_subject_set_min_value_int(subject_conflict_indicator, 0);
     lv_subject_set_max_value_int(subject_conflict_indicator, 1);
@@ -675,6 +874,7 @@ void airgrep_ui_init_gen(const char * asset_path)
     lv_xml_register_subject(NULL, "subject_time", subject_time);
     lv_xml_register_subject(NULL, "subject_health", subject_health);
     lv_xml_register_subject(NULL, "subject_battery", subject_battery);
+    lv_xml_register_subject(NULL, "subject_battery_fill", subject_battery_fill);
     lv_xml_register_subject(NULL, "subject_battery_state", subject_battery_state);
     lv_xml_register_subject(NULL, "subject_antenna", subject_antenna);
     lv_xml_register_subject(NULL, "subject_gps", subject_gps);
@@ -692,8 +892,11 @@ void airgrep_ui_init_gen(const char * asset_path)
     lv_xml_register_subject(NULL, "subject_satellites", subject_satellites);
     lv_xml_register_subject(NULL, "subject_signal", subject_signal);
     lv_xml_register_subject(NULL, "subject_theme_dark", subject_theme_dark);
+    lv_xml_register_subject(NULL, "subject_brightness_rows", subject_brightness_rows);
+    lv_xml_register_subject(NULL, "subject_brightness_automatic", subject_brightness_automatic);
+    lv_xml_register_subject(NULL, "subject_brightness_step", subject_brightness_step);
     lv_xml_register_subject(NULL, "subject_track_history", subject_track_history);
-    lv_xml_register_subject(NULL, "subject_simple_symbols", subject_simple_symbols);
+    lv_xml_register_subject(NULL, "subject_symbol_style", subject_symbol_style);
     lv_xml_register_subject(NULL, "subject_conflict_indicator", subject_conflict_indicator);
     lv_xml_register_subject(NULL, "subject_time_zone_automatic", subject_time_zone_automatic);
     lv_xml_register_subject(NULL, "subject_zone", subject_zone);
@@ -735,6 +938,8 @@ void airgrep_ui_init_gen(const char * asset_path)
     lv_xml_register_image(NULL, "icon_speaker_off", icon_speaker_off);
     lv_xml_register_image(NULL, "icon_plus", icon_plus);
     lv_xml_register_image(NULL, "icon_minus", icon_minus);
+    lv_xml_register_image(NULL, "icon_stepper_plus", icon_stepper_plus);
+    lv_xml_register_image(NULL, "icon_stepper_minus", icon_stepper_minus);
     lv_xml_register_image(NULL, "icon_track", icon_track);
     lv_xml_register_image(NULL, "icon_track_on", icon_track_on);
     lv_xml_register_image(NULL, "icon_bell_slash", icon_bell_slash);

@@ -22,9 +22,7 @@
 #include "freertos/semphr.h"
 #include "freertos/task.h"
 #if CONFIG_IDF_TARGET_ESP32P4
-#include "settings/settings.hpp"
 #include "soc/lp_system_reg.h"
-#include "traffic/traffic.hpp"
 #else
 #include "soc/rtc_cntl_reg.h"
 #endif
@@ -134,12 +132,8 @@ protocol::Hello hello() {
 	result.psram_free = heap_caps_get_free_size(psram);
 	result.psram_minimum = heap_caps_get_minimum_free_size(psram);
 	result.psram_total = heap_caps_get_total_size(psram);
-#if CONFIG_IDF_TARGET_ESP32P4
-	result.mode = POWER_MODE_UNKNOWN;
-#else
 	result.health = system_health();
 	result.mode = system_mode();
-#endif
 #if CONFIG_AIRGREP_USB_SERVICE_COMMANDS
 	result.service = protocol::Service::present;
 #else
@@ -189,7 +183,7 @@ void send_chunk() {
 	tud_vendor_n_write_flush(kData);
 }
 
-void send_response(size_t length) {
+void send_response(size_t length, Status status) {
 	work_pending = false;
 	clear_input();
 	if (!length || response_timed_out(esp_timer_get_time())) {
@@ -199,7 +193,7 @@ void send_response(size_t length) {
 	response_size = length;
 	response_offset = 0;
 	send_chunk();
-	if (response[6] == static_cast<uint8_t>(Status::invalid_length)) {
+	if (status == Status::invalid_length) {
 		reset_required = true;
 	}
 }
@@ -222,7 +216,7 @@ void execute_request(uint32_t ticket, Command command, size_t payload_size) {
 	}
 	// Subscribers may print to the console. Keep USB servicing available while
 	// they run, but retain both frame buffers until the operation finishes.
-	const size_t length =
+	const protocol::Reply reply =
 		protocol::execute_data(command, input + 6, payload_size, received_at,
 							   component_services(), response, kFrameCapacity);
 	const Guard guard;
@@ -231,7 +225,7 @@ void execute_request(uint32_t ticket, Command command, size_t payload_size) {
 		adsbee::reset_ingestion();
 		return;
 	}
-	send_response(length);
+	send_response(reply.size, reply.status);
 }
 #endif
 
@@ -248,23 +242,27 @@ void reply() {
 	input_size = 0;
 	if (immediate) {
 		pending_action = immediate->after_send;
-		send_response(immediate->size);
+		send_response(immediate->size, immediate->status);
 		return;
 	}
 #if CONFIG_AIRGREP_USB_SERVICE_COMMANDS
 	const uint32_t ticket = generation;
 	work_pending = true;
-	if (!loop::try_submit("USB command", [ticket, command, payload_size](
-											 loop::Handle, loop::Value&) {
-			execute_request(ticket, command, payload_size);
-			return loop::Result::done;
-		})) {
+	if (!loop::submit(
+			 {"USB command",
+			  [ticket, command, payload_size](loop::Handle, loop::Value&) {
+				  execute_request(ticket, command, payload_size);
+				  return loop::Result::done;
+			  }})
+			 .valid()) {
 		send_response(protocol::encode_status(Status::internal_error,
-											  {response, kFrameCapacity}));
+											  {response, kFrameCapacity}),
+					  Status::internal_error);
 	}
 #else
 	send_response(protocol::encode_status(Status::unknown_command,
-										  {response, kFrameCapacity}));
+										  {response, kFrameCapacity}),
+				  Status::unknown_command);
 #endif
 }
 
@@ -348,7 +346,8 @@ void restart(Command action) {
 	tud_disconnect();
 	ESP_ERROR_CHECK(tinyusb_driver_uninstall());
 	// Give the host an observable detach before the ROM/application enumerates.
-	vTaskDelay(pdMS_TO_TICKS(100));
+	constexpr uint32_t kDetachedMs = 100;
+	vTaskDelay(pdMS_TO_TICKS(kDetachedMs));
 	if (action == Command::enter_bootloader) {
 #if CONFIG_IDF_TARGET_ESP32P4
 		REG_SET_BIT(LP_SYSTEM_REG_SYS_CTRL_REG,
@@ -412,11 +411,6 @@ void transmitted() {
 }
 
 esp_err_t start() {
-#if CONFIG_IDF_TARGET_ESP32P4 && CONFIG_AIRGREP_USB_SERVICE_COMMANDS
-	loop::start();
-	ESP_ERROR_CHECK(settings::init());
-	ESP_ERROR_CHECK(traffic::start());
-#endif
 	input = static_cast<uint8_t*>(
 		heap_caps_malloc(kFrameCapacity, MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT));
 	response = static_cast<uint8_t*>(

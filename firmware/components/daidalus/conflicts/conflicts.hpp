@@ -4,21 +4,23 @@
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
+#include <cstdlib>
 #include <memory>
+#include <optional>
 #include <span>
-#include <string>
+#include <string_view>
 
-namespace larcfm {
-class Position;
-class Velocity;
-}
+#include "conflicts/conflicts.h"
 
 namespace conflicts {
-enum class Level : uint8_t { other, proximate, advisory, alert };
+enum class Level : uint8_t {
+	other = CONFLICT_LEVEL_OTHER,
+	proximate = CONFLICT_LEVEL_PROXIMATE,
+	advisory = CONFLICT_LEVEL_ADVISORY,
+	alert = CONFLICT_LEVEL_ALERT
+};
 
 constexpr bool in_conflict(Level level) { return level != Level::other; }
-
-inline constexpr uint16_t NO_CONFLICT = UINT16_MAX;
 
 // An aircraft at one moment. All flights of one step share the datum of the
 // altitude, whichever it is.
@@ -39,16 +41,12 @@ struct Flight {
 			   std::isfinite(true_track_deg) && std::isfinite(vertical_fpm) &&
 			   std::isfinite(time_s);
 	}
-	// As DAIDALUS takes them.
-	larcfm::Position position() const;
-	larcfm::Velocity velocity() const;
-	std::string identifier() const;
 };
 
 struct Conflict {
 	Level level = Level::other;
-	// Seconds until it begins, 0 once it has, NO_CONFLICT without one.
-	uint16_t within_s = NO_CONFLICT;
+	// Seconds until it begins, 0 once it has.
+	std::optional<uint16_t> within_s;
 	bool enters_corrective_volume = false;
 };
 
@@ -66,12 +64,22 @@ struct Band {
 inline constexpr float kLookAheadS = 180;
 inline constexpr float kWellClearNm = 0.66f;
 inline constexpr int32_t kWellClearFt = 450;
-// Of those that can reach the own ship within the look-ahead, the engine
-// alerts on this many, the soonest first, and computes its Bands against the
-// soonest of them: these bound what a step costs under a crowded sky.
+
+// The own ship flies straight at a Target that stays where it is. True when
+// the own ship can lose well clear to it within the look-ahead. An own ground
+// speed that is not finite counts as 0 kt. An unknown relative altitude counts
+// as 0 ft.
+inline bool can_lose_well_clear_to_target_at_rest(
+	float distance_nm, float own_groundspeed_kt,
+	std::optional<int32_t> relative_altitude_ft) {
+	const float own_distance_nm =
+		std::isfinite(own_groundspeed_kt) && own_groundspeed_kt > 0
+			? own_groundspeed_kt * kLookAheadS / 3600
+			: 0;
+	return distance_nm <= own_distance_nm + kWellClearNm &&
+		   std::abs(relative_altitude_ft.value_or(0)) <= kWellClearFt;
+}
 inline constexpr size_t kMaxAlertTargets = 100, kMaxBandTargets = 25;
-// How far the Bands of ground speed and of altitude reach to either side of
-// the own ship.
 inline constexpr float kSpeedBandSpanKt = 50, kAltitudeBandSpanFt = 2000;
 
 class ConflictEngine {
@@ -88,12 +96,17 @@ class ConflictEngine {
 	// kMaxBandTargets soonest flights: degrees true, knots, feet per minute or
 	// feet.
 	size_t bands(Guide guide, std::span<Band> results);
+	const Flight& own() const { return own_; }
 	// A step that fails says no conflict and no Band, and the engine starts
 	// anew. How often that happened.
 	uint32_t failures() const { return failures_; }
+	using Error = std::array<char, 96>;
+	// The DAIDALUS error or the exception of the last failure, empty before.
+	const Error& error() const { return error_; }
 
    private:
 	struct Engine;
+	void keep_error(std::string_view message);
 	std::unique_ptr<Engine> alerting_;
 	// A second one for the Bands: it sees fewer flights than the first, and
 	// meets those of a step when a Band of that step is asked for.
@@ -103,5 +116,6 @@ class ConflictEngine {
 	size_t band_traffic_count_ = 0;
 	bool band_traffic_loaded_ = false;
 	uint32_t failures_ = 0;
+	Error error_{};
 };
 }

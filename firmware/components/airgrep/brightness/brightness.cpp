@@ -29,7 +29,7 @@ void Controller::adapt(float lux, float elapsed_s) {
 
 float Controller::aim(const Input& input) const {
 	const float log_floor = std::log10(p_.floor);
-	float log_level;
+	float log_level = 0;
 	if (input.mode == Mode::manual) {
 		log_level = log_floor * (1 - std::clamp(input.manual, 0.0f, 1.0f));
 	} else {

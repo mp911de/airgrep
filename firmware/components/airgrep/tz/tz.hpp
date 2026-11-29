@@ -5,6 +5,7 @@
 #include "device.h"
 #include "esp_err.h"
 #include "locked_state.hpp"
+#include "tz_lookup.h"
 
 // Time zone from the GNSS position, looked up in the TZL table in the tzdata
 // partition. Policy, in one place: tz_detect on -> detected zone's rule, or
@@ -12,14 +13,14 @@
 // for the zone setting, UTC0 for a zone it does not know.
 // Applied with setenv and tzset.
 namespace tz {
-#define TZ_PARTITION_LABEL "tzdata"
-#define TZ_PARTITION_SUBTYPE 0x40
-#define TZ_ZONE_NAME_SIZE 40
-#define TZ_RULE_SIZE 64
-#define TZ_SOURCE_SIZE 64
+inline constexpr char kPartitionLabel[] = "tzdata";
+inline constexpr int kPartitionSubtype = 0x40;
+inline constexpr int kZoneNameSize = 40;
+inline constexpr int kRuleSize = 64;
+inline constexpr int kSourceSize = 64;
 // GNSS frames arrive at 1 Hz, a zone border crossing may take a minute to
 // show.
-#define TZ_LOOKUP_PERIOD_MS 60000
+inline constexpr int kLookupPeriodMs = 60000;
 
 enum class TableStatus : uint8_t { unknown, available, unavailable };
 
@@ -28,15 +29,17 @@ struct State : LockedState<State> {
 	uint32_t table_bytes = 0;
 	uint16_t zones = 0;
 	uint16_t rule_year = 0;  // the year the POSIX rules in the table describe
-	char source[TZ_SOURCE_SIZE]{};  // <tzdb release>/<dataset> the table was
-									// built from
+	char source[kSourceSize]{};  // <tzdb release>/<dataset> the table was
+								 // built from
 	bool has_detected_zone = false;
-	char detected_iana_zone[TZ_ZONE_NAME_SIZE]{};
-	char applied_posix_rule[TZ_RULE_SIZE]{};
+	char detected_iana_zone[kZoneNameSize]{};
+	char applied_posix_rule[kRuleSize]{};
 	int64_t last_zone_match_us = 0;
 	esp_err_t last_error = ESP_OK;
 };
 
 esp_err_t init();
 void apply();
+// The table in the partition, null while none is mounted.
+const tz_table* mounted_table();
 }

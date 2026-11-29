@@ -4,26 +4,15 @@
 
 namespace usb::protocol {
 namespace {
-uint16_t read16(const uint8_t* bytes) {
-	return static_cast<uint16_t>(bytes[0] | (unsigned{bytes[1]} << 8U));
-}
-
-void write_le(uint8_t* bytes, uint64_t value, size_t size) {
-	for (size_t i = 0; i < size; i++) {
-		bytes[i] = static_cast<uint8_t>(value);
-		value >>= 8U;
-	}
-}
-
 size_t finish_response(Command command, Status status, uint8_t* output,
 					   size_t size) {
 	output[0] = kVersion;
-	write_le(output + 1, size, 2);
+	write16(output + 1, size);
 	output[3] = static_cast<uint8_t>(command);
-	output[6] = static_cast<uint8_t>(status);
+	output[kHeaderSize] = static_cast<uint8_t>(status);
 	uint16_t crc = crc16(output, 4);
-	crc = crc16(output + 6, size - 6, crc);
-	write_le(output + 4, crc, 2);
+	crc = crc16(output + kHeaderSize, size - kHeaderSize, crc);
+	write16(output + 4, crc);
 	return size;
 }
 }
@@ -55,7 +44,7 @@ bool Decoder::feed(uint8_t byte, int64_t now_us) {
 	if (received_ < sizeof header_) {
 		header_[received_] = byte;
 	}
-	if (received_ < 4 || received_ >= 6) {
+	if (received_ < 4 || received_ >= kHeaderSize) {
 		crc_ = crc16(&byte, 1, crc_);
 	}
 	received_++;
@@ -75,7 +64,7 @@ bool Decoder::feed(uint8_t byte, int64_t now_us) {
 	} else if (!service_commands_ && ((command() >= Command::read &&
 									   command() <= Command::update_gnss) ||
 									  (command() >= Command::list_traffic &&
-									   command() <= Command::write_settings))) {
+									   command() <= Command::set_muted))) {
 		status_ = Status::unknown_command;
 	} else {
 		switch (command()) {
@@ -95,19 +84,27 @@ bool Decoder::feed(uint8_t byte, int64_t now_us) {
 				status_ = length_ >= 11 ? Status::ok : Status::invalid_length;
 				break;
 			case Command::read_settings:
-				status_ = length_ == 6 + kKeySize ? Status::ok
-												  : Status::invalid_length;
+				status_ = length_ == kHeaderSize + kKeySize
+							  ? Status::ok
+							  : Status::invalid_length;
 				break;
 			case Command::write_settings:
 				// No payload removes every setting, otherwise a key and
 				// its struct.
-				status_ = length_ == 6 || length_ > 6 + kKeySize
-							  ? Status::ok
-							  : Status::invalid_length;
+				status_ =
+					length_ == kHeaderSize || length_ > kHeaderSize + kKeySize
+						? Status::ok
+						: Status::invalid_length;
 				break;
 			case Command::update_traffic:
 			case Command::update_gnss:
-				status_ = length_ > 6 ? Status::ok : Status::invalid_length;
+				status_ =
+					length_ > kHeaderSize ? Status::ok : Status::invalid_length;
+				break;
+			case Command::set_muted:
+				status_ = length_ == kHeaderSize + kMuteSize
+							  ? Status::ok
+							  : Status::invalid_length;
 				break;
 			default:
 				status_ = Status::unknown_command;
@@ -135,25 +132,8 @@ size_t encode_hello(const Hello& hello, std::span<uint8_t> output) {
 		return 0;
 	}
 	uint8_t* payload = output.data() + kStatusSize;
-	write_le(payload, hello.uptime_seconds, 8);
-	std::memcpy(payload + 8, hello.firmware_version, 32);
-	std::memcpy(payload + 40, hello.variant, 32);
-	write_le(payload + 72, hello.internal_free, 4);
-	write_le(payload + 76, hello.internal_minimum, 4);
-	write_le(payload + 80, hello.internal_total, 4);
-	write_le(payload + 84, hello.psram_free, 4);
-	write_le(payload + 88, hello.psram_minimum, 4);
-	write_le(payload + 92, hello.psram_total, 4);
-	write_le(payload + 96, hello.health, 2);
-	payload[98] = hello.mode;
-	payload[99] = hello.cpu_core0;
-	payload[100] = hello.cpu_core1;
-	payload[101] = hello.cpu_overall;
-	payload[102] = static_cast<uint8_t>(hello.service);
-	payload[103] = 0;
-	std::memcpy(payload + 104, hello.firmware_description, 128);
-	std::memcpy(payload + 232, hello.board, 128);
-	std::memcpy(payload + 360, hello.chip, 128);
+	std::memcpy(payload, &hello, sizeof hello);
+	std::memset(payload + offsetof(Hello, reserved), 0, sizeof hello.reserved);
 	return finish_response(Command::hello, Status::ok, output.data(),
 						   kHelloSize);
 }

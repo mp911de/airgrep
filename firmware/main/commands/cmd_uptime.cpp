@@ -1,7 +1,7 @@
 #include <cinttypes>
 #include <cstdio>
 
-#include "argtable.hpp"
+#include "argtable3/argtable3.h"
 #include "console.h"
 #include "esp_console.h"
 #include "esp_heap_caps.h"
@@ -9,8 +9,6 @@
 #include "sdkconfig.h"
 #include "system/cpu_sampler.hpp"
 #include "system/device_info.h"
-#include "system/health.hpp"
-#include "system/system.h"
 
 #define UPTIME_LABEL_WIDTH 20
 
@@ -21,16 +19,19 @@ struct {
 	void* table[2];
 } args;
 
+console_uptime_rows_t application_rows;
+
 void heap(const char* label, uint32_t caps, bool raw) {
 	const size_t free = heap_caps_get_free_size(caps);
 	const size_t minimum = heap_caps_get_minimum_free_size(caps);
 	const size_t total = heap_caps_get_total_size(caps);
 	if (raw) {
-		printf("%-20s %zu free, %zu minimum, %zu total bytes\n", label, free,
-			   minimum, total);
+		printf("%-*s %zu free, %zu minimum, %zu total bytes\n",
+			   UPTIME_LABEL_WIDTH, label, free, minimum, total);
 	} else {
-		printf("%-20s %zu KB free, %zu KB minimum, %zu KB total\n", label,
-			   free / 1024, minimum / 1024, total / 1024);
+		printf("%-*s %zu KB free, %zu KB minimum, %zu KB total\n",
+			   UPTIME_LABEL_WIDTH, label, free / 1024, minimum / 1024,
+			   total / 1024);
 	}
 }
 
@@ -61,26 +62,24 @@ int uptime(int argc, char** argv) {
 	device_info_print(UPTIME_LABEL_WIDTH);
 	const uint64_t seconds = esp_timer_get_time() / 1000000;
 	if (raw) {
-		printf("%-20s %" PRIu64 " s\n", "Uptime", seconds);
+		printf("%-*s %" PRIu64 " s\n", UPTIME_LABEL_WIDTH, "Uptime", seconds);
 	} else {
-		printf("%-20s %" PRIu64 "d %02u:%02u:%02u\n", "Uptime", seconds / 86400,
-			   (unsigned)(seconds / 3600 % 24), (unsigned)(seconds / 60 % 60),
-			   (unsigned)(seconds % 60));
+		printf("%-*s %" PRIu64 "d %02u:%02u:%02u\n", UPTIME_LABEL_WIDTH,
+			   "Uptime", seconds / 86400, (unsigned)(seconds / 3600 % 24),
+			   (unsigned)(seconds / 60 % 60), (unsigned)(seconds % 60));
 	}
-	printf("%-20s %s\n", "Mode", power_mode_name(system_mode()));
-	const uint16_t mask = system_health();
-	if (raw) {
-		printf("%-20s 0x%X\n", "Health", mask);
-	} else {
-		char text[256];
-		health::format(mask, text, sizeof text);
-		printf("%-20s %s\n", "Health", text);
+	if (application_rows) {
+		application_rows(UPTIME_LABEL_WIDTH, raw);
 	}
 	load();
 	heap("Internal RAM", MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT, raw);
 	heap("PSRAM", MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT, raw);
 	return 0;
 }
+}
+
+extern "C" void console_uptime_rows(console_uptime_rows_t rows) {
+	application_rows = rows;
 }
 
 extern "C" esp_err_t console_register_uptime(void) {

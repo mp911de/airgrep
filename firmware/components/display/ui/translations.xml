@@ -19,6 +19,8 @@
 	<translation tag="theme" en="Theme" de="Design" />
 	<translation tag="light" en="Light" de="Hell" />
 	<translation tag="dark" en="Dark" de="Dunkel" />
+	<translation tag="brightness_automatic" en="Auto brightness" de="Auto-Helligkeit" />
+	<translation tag="brightness" en="Brightness" de="Helligkeit" />
 	<translation tag="track_history" en="Track history" de="Flugstrecke" />
 	<translation tag="symbols" en="Symbols" de="Symbole" />
 	<translation tag="planes" en="Planes" de="Flugzeuge" />
@@ -67,6 +69,7 @@
 	<translation tag="charger" en="Charger" de="Ladegerät" />
 	<translation tag="battery" en="Battery" de="Akku" />
 	<translation tag="memory" en="Memory" de="Speicher" />
+	<translation tag="traffic_engine" en="Traffic Engine" de="Verkehrsrechner" />
 	<translation tag="unresponsive" en="Unresponsive" de="Kein Signal" />
 	<translation tag="overvoltage" en="Overvoltage" de="Überspannung" />
 	<translation tag="overheated" en="Overheated" de="Überhitzt" />

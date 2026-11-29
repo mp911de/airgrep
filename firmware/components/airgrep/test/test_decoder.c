@@ -1,15 +1,9 @@
 #include <string.h>
 
 #include "adsbee/adsbee_decoder.h"
-#include "unity.h"
 
-#ifdef ESP_PLATFORM
-#define CASE(name, description) TEST_CASE(description, "[adsbee]")
-#else
-#define CASE(name, description) static void name(void)
-void setUp(void) {}
-void tearDown(void) {}
-#endif
+#define CASE_TAG "[adsbee]"
+#include "case.h"
 
 typedef struct {
 	int count;
@@ -87,16 +81,3 @@ CASE(overlong, "Overlong line is discarded") {
 	TEST_ASSERT_EQUAL(1, c.count);
 	TEST_ASSERT_EQUAL_STRING("OK", c.last);
 }
-
-#ifndef ESP_PLATFORM
-int main(void) {
-	UNITY_BEGIN();
-	RUN_TEST(complete_line);
-	RUN_TEST(crlf);
-	RUN_TEST(csbee);
-	RUN_TEST(split_and_empty);
-	RUN_TEST(after_error);
-	RUN_TEST(overlong);
-	return UNITY_END();
-}
-#endif

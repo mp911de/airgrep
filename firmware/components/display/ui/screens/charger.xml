@@ -11,22 +11,23 @@
 	>
 		<lv_obj
 			name="body"
-			x="152"
-			y="64"
-			width="480"
-			height="240"
+			align="top_mid"
+			x="{0 - p8}"
+			y="{p64}"
+			width="{p480}"
+			height="{p240}"
 			scrollable="false"
-			style_radius="56"
-			style_border_width="8"
+			style_radius="{p56}"
+			style_border_width="{p8}"
 			style_border_color="{color_label}"
-			style_pad_all="8"
+			style_pad_all="{p8}"
 		>
 			<remove_theme selector="main" />
-			<lv_obj name="well" width="100%" height="100%" scrollable="false" style_radius="40" style_clip_corner="true">
+			<lv_obj name="well" width="100%" height="100%" scrollable="false" style_radius="{p40}" style_clip_corner="true">
 				<remove_theme selector="main" />
 				<!-- The percentage is written twice: here in label colour, and in the fill in on-green. The fill cuts
 				     its own off at its edge, so each part of a digit has the colour that reads on what is below it. -->
-				<lv_obj name="percent" width="content" height="content" align="center" flex_flow="row" scrollable="false" style_pad_column="16" style_translate_y="-1">
+				<lv_obj name="percent" width="content" height="content" align="center" y="{charge_y}" flex_flow="row" scrollable="false" style_pad_column="{p16}">
 					<remove_theme selector="main" />
 					<lv_label name="number" bind_text="subject_battery" bind_text-fmt="%d" />
 					<lv_label text="%" />
@@ -35,13 +36,13 @@
 					name="fill"
 					height="100%"
 					scrollable="false"
-					style_radius="8"
+					style_radius="{p8}"
 					style_bg_color="{color_green}"
 					style_bg_opa="100%"
 					style_text_color="{color_on_green}"
 				>
 					<remove_theme selector="main" />
-					<lv_obj name="percent_on" width="content" height="content" align="left_mid" flex_flow="row" scrollable="false" style_pad_column="16" style_translate_y="-1">
+					<lv_obj name="percent_on" width="content" height="content" align="left_mid" y="{charge_y}" flex_flow="row" scrollable="false" style_pad_column="{p16}">
 						<remove_theme selector="main" />
 						<lv_label name="number_on" bind_text="subject_battery" bind_text-fmt="%d" />
 						<lv_label text="%" />
@@ -49,20 +50,36 @@
 				</lv_obj>
 			</lv_obj>
 		</lv_obj>
-		<!-- The battery's terminal, 8 px right of the body. -->
-		<lv_obj name="terminal" x="640" y="148" width="16" height="72" style_radius="8" style_bg_color="{color_label}" style_bg_opa="100%">
+		<!-- The body and 16 points at its right are centred on the stage. The battery's terminal lies 8 points right
+		     of the body, at half its height. -->
+		<lv_obj
+			name="terminal"
+			align="top_mid"
+			x="{p248}"
+			y="{p148}"
+			width="{p16}"
+			height="{p72}"
+			style_radius="{p8}"
+			style_bg_color="{color_label}"
+			style_bg_opa="100%"
+		>
 			<remove_theme selector="main" />
 		</lv_obj>
+		<!-- The line is as high as its font and has its middle 368 points below the top.
+		     Flex puts what it centres between two pixels on the left one, align="center" and the design on the right
+		     one. 1 px of padding at the start makes flex do the same. -->
 		<lv_obj
 			name="line"
-			y="347"
+			y="{p368}"
 			width="100%"
-			height="38"
+			height="content"
 			flex_flow="row"
 			scrollable="false"
+			style_translate_y="-50%"
 			style_flex_main_place="center"
 			style_flex_cross_place="center"
-			style_pad_column="16"
+			style_pad_left="1"
+			style_pad_column="{p16}"
 			style_text_font="font_data"
 			style_text_color="{color_label_2}"
 		>

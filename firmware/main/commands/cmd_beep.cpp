@@ -3,7 +3,7 @@
 #include <cstdlib>
 #include <cstring>
 
-#include "argtable.hpp"
+#include "argtable3/argtable3.h"
 #include "buzzer/buzzer.h"
 #include "command_status.hpp"
 #include "console.h"
@@ -62,17 +62,20 @@ int command(int argc, char** argv) {
 			"shutdown] [hz] | off");
 		return 1;
 	}
-	const bool queued = loop::try_submit(
-		"beep command", [name, hz](loop::Handle, loop::Value&) {
-			if (!name) {
-				buzzer_off();
-			} else if (const esp_err_t result = buzzer_play(name, hz);
-					   result != ESP_OK) {
-				ESP_LOGW("beep", "%s failed: %s", name,
-						 esp_err_to_name(result));
-			}
-			return loop::Result::done;
-		});
+	const bool queued =
+		loop::submit({"beep command",
+					  [name, hz](loop::Handle, loop::Value&) {
+						  if (!name) {
+							  buzzer_off();
+						  } else if (const esp_err_t result =
+										 buzzer_play(name, hz);
+									 result != ESP_OK) {
+							  ESP_LOGW("beep", "%s failed: %s", name,
+									   esp_err_to_name(result));
+						  }
+						  return loop::Result::done;
+					  }})
+			.valid();
 	return command_status::ack(queued ? ESP_OK : ESP_ERR_NO_MEM);
 }
 }

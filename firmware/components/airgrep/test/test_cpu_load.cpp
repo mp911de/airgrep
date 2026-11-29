@@ -1,13 +1,7 @@
 #include "system/cpu_load.hpp"
-#include "unity.h"
 
-#ifdef ESP_PLATFORM
-#define CASE(name, description) TEST_CASE(description, "[system]")
-#else
-#define CASE(name, description) static void name()
-void setUp() {}
-void tearDown() {}
-#endif
+#define CASE_TAG "[system]"
+#include "case.h"
 
 CASE(windows, "CPU readers keep independent sampling windows") {
 	cpu::Window<2> health, console;
@@ -28,11 +22,3 @@ CASE(windows, "CPU readers keep independent sampling windows") {
 	TEST_ASSERT_EQUAL_UINT(62, console.sample(2000, counter).busiest);
 	TEST_ASSERT_EQUAL_UINT(0, health.sample(2000, counter).busiest);
 }
-
-#ifndef ESP_PLATFORM
-int main() {
-	UNITY_BEGIN();
-	RUN_TEST(windows);
-	return UNITY_END();
-}
-#endif

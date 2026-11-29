@@ -8,9 +8,8 @@
 
 namespace adsbee {
 bool decode_time_ping(const char* text, size_t length, TimePing& out) {
-	constexpr size_t prefix = sizeof ADSBEE_TIME_PING_REPLY - 1;
-	if (length < prefix ||
-		std::memcmp(text, ADSBEE_TIME_PING_REPLY, prefix) != 0) {
+	constexpr size_t prefix = sizeof kTimePingReply - 1;
+	if (length < prefix || std::memcmp(text, kTimePingReply, prefix) != 0) {
 		return false;
 	}
 	std::string_view fields(text + prefix, length - prefix);

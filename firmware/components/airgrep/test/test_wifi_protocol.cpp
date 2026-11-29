@@ -1,16 +1,10 @@
 #include <cstring>
 
-#include "unity.h"
 #include "wifi/wifi_protocol.hpp"
 #include "wifi/wifi_requests.hpp"
 
-#ifdef ESP_PLATFORM
-#define CASE(name, description) TEST_CASE(description, "[wifi]")
-#else
-#define CASE(name, description) static void name()
-void setUp() {}
-void tearDown() {}
-#endif
+#define CASE_TAG "[wifi]"
+#include "case.h"
 
 CASE(decode, "WIFI_AP reply decodes enabled, ssid, password and channel") {
 	wifi::Config config;
@@ -88,16 +82,3 @@ CASE(edit_during_query, "An edit during a query schedules a set") {
 	requests.finished();
 	TEST_ASSERT_TRUE(requests.submit() == wifi::Command::set);
 }
-
-#ifndef ESP_PLATFORM
-int main() {
-	UNITY_BEGIN();
-	RUN_TEST(decode);
-	RUN_TEST(compare_and_format);
-	RUN_TEST(rejected_write);
-	RUN_TEST(edit_during_write);
-	RUN_TEST(verify_after_write);
-	RUN_TEST(edit_during_query);
-	return UNITY_END();
-}
-#endif

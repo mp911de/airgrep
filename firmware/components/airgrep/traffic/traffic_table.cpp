@@ -51,6 +51,8 @@ void Table::upsert(const Target& target, int64_t now_us) {
 	}
 	Target received = target;
 	received.last_seen_us = now_us ? now_us : 1;
+	received.muted = present_(slot) && slots_[slot].address == target.address &&
+					 slots_[slot].source == target.source && slots_[slot].muted;
 	replace_slot(slot, received);
 }
 
@@ -83,16 +85,6 @@ bool Table::write_bytes(size_t offset, std::span<const uint8_t> bytes) {
 	return true;
 }
 
-bool Table::upsert_batch(const Target* targets, size_t count, int64_t now_us) {
-	if (!targets || !count || count > 32 || !capacity_) {
-		return false;
-	}
-	for (size_t i = 0; i < count; ++i) {
-		upsert(targets[i], now_us);
-	}
-	return true;
-}
-
 size_t Table::size() const {
 	size_t count = 0;
 	for (size_t i = 0; i < capacity_; ++i) {
@@ -115,15 +107,12 @@ size_t Table::evict(int64_t now_us, uint32_t max_age_ms) {
 }
 
 void Table::forget_(size_t slot) {
-	for (size_t age = 0; history_ && age < kHistorySeconds; age++) {
+	for (size_t age = 0; age < kHistorySeconds; age++) {
 		past_(slot, age) = {};
 	}
 }
 
 void Table::sample(int64_t now_us) {
-	if (!history_) {
-		return;
-	}
 	head_ = (head_ + 1) % kHistorySeconds;
 	for (size_t i = 0; i < capacity_; i++) {
 		const Target& target = slots_[i];
@@ -160,12 +149,12 @@ size_t Table::nearest(const Reference* reference, Tracked* out,
 			continue;
 		}
 		RankedTarget candidate{i, std::nullopt};
-		float distance = NAN, bearing = NAN;
-		if (reference &&
-			relative_position(slots_[i], reference->latitude,
-							  reference->longitude, distance, bearing) &&
-			distance >= 0) {
-			candidate.distance_nm = distance;
+		const std::optional<RelativePosition> position =
+			reference ? relative_position(slots_[i], reference->latitude,
+										  reference->longitude)
+					  : std::nullopt;
+		if (position && position->distance_nm >= 0) {
+			candidate.distance_nm = position->distance_nm;
 		}
 		size_t at = count;
 		while (at > 0 && candidate.precedes(nearest[at - 1], slots_)) {
@@ -183,11 +172,28 @@ size_t Table::nearest(const Reference* reference, Tracked* out,
 	for (size_t n = 0; n < count; n++) {
 		out[n].target = slots_[nearest[n].slot];
 		for (size_t age = 0; age < kHistorySeconds; age++) {
-			out[n].past[age] =
-				history_ ? past_(nearest[n].slot, age) : Position{};
+			out[n].past[age] = past_(nearest[n].slot, age);
 		}
 	}
 	return count;
+}
+
+size_t Table::set_muted(uint32_t address, Source source, bool muted) {
+	const auto on_1090_adsb = [](Source of) {
+		return of == Source::adsb || of == Source::adsb_other;
+	};
+	size_t changed = 0;
+	for (size_t i = 0; i < capacity_; i++) {
+		Target& target = slots_[i];
+		if (present_(i) && target.address == address &&
+			(target.source == source ||
+			 (on_1090_adsb(target.source) && on_1090_adsb(source))) &&
+			target.muted != muted) {
+			target.muted = muted;
+			changed++;
+		}
+	}
+	return changed;
 }
 
 size_t Table::find(uint32_t address, Target* out, size_t count) const {

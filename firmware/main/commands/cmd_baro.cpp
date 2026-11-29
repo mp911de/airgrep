@@ -1,12 +1,12 @@
 #include <cmath>
 #include <cstdio>
 
-#include "argtable.hpp"
+#include "argtable3/argtable3.h"
 #include "baro/barometer.hpp"
 #include "command_status.hpp"
 #include "console.h"
+#include "earth/units.hpp"
 #include "esp_console.h"
-#include "navigation/units.h"
 
 namespace {
 struct {
@@ -39,7 +39,7 @@ int command(int argc, char** argv) {
 	if (std::isfinite(state.altitude_m)) {
 		std::printf("%-20s %.1f m / %.0f ft (1013.25 hPa)\n", "Altitude",
 					state.altitude_m,
-					state.altitude_m / units::metres_per_foot);
+					state.altitude_m / earth::metres_per_foot);
 	} else {
 		std::printf("%-20s UNAVAILABLE\n", "Altitude");
 	}

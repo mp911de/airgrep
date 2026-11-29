@@ -24,6 +24,7 @@ list(
   ${CMAKE_CURRENT_LIST_DIR}/components/segmented_symbols_gen.c
   ${CMAKE_CURRENT_LIST_DIR}/components/segmented_theme_gen.c
   ${CMAKE_CURRENT_LIST_DIR}/components/status_header_gen.c
+  ${CMAKE_CURRENT_LIST_DIR}/components/stepper_brightness_gen.c
   ${CMAKE_CURRENT_LIST_DIR}/components/traffic_header_gen.c
   ${CMAKE_CURRENT_LIST_DIR}/fonts/font_data_data.c
   ${CMAKE_CURRENT_LIST_DIR}/fonts/font_display_data.c

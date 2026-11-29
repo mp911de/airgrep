@@ -2,7 +2,6 @@
 
 #include <string.h>
 
-#include "board.h"
 #include "esp_app_desc.h"
 #include "esp_chip_info.h"
 #include "esp_efuse.h"
@@ -20,7 +19,7 @@
 // segment.
 static const char board_description[]
 	__attribute__((section(".rodata_custom_desc"), aligned(1))) =
-		"airgrep-board:" BOARD_NAME;
+		"airgrep-board:" CONFIG_AIRGREP_BOARD_NAME;
 
 const char* device_board_name(void) {
 	return board_description + sizeof("airgrep-board:") - 1;
@@ -65,7 +64,7 @@ const char* device_reset_reason(void) {
 	}
 }
 
-void device_id_format(const uint8_t mac[6], char out[21]) {
+static void device_id_format(const uint8_t mac[6], char out[21]) {
 	(void)snprintf(out, 21, "airgrep-%02x%02x%02x%02x%02x%02x", mac[0], mac[1],
 				   mac[2], mac[3], mac[4], mac[5]);
 }
@@ -74,8 +73,6 @@ const char* device_serial(void) {
 	return device_info()->device_id + sizeof("airgrep-") - 1;
 }
 
-// The names of an eFuse field's values. A target without the field reads 0
-// and names it unknown.
 typedef struct {
 	const char* const* names;
 	size_t count;
@@ -156,8 +153,12 @@ void device_firmware_format(char* out, size_t size) {
 
 void device_chip_format(char* out, size_t size) {
 	const device_info_t* info = device_info();
-	const char* package =
-		efuse_name(&package_names, info->package, "unknown package");
+	char package[24] = "";
+	if (package_names.count) {
+		(void)snprintf(
+			package, sizeof package, " (%s)",
+			efuse_name(&package_names, info->package, "unknown package"));
+	}
 	esp_pm_config_t clock = {
 		.max_freq_mhz = CONFIG_ESP_DEFAULT_CPU_FREQ_MHZ,
 		.min_freq_mhz = CONFIG_ESP_DEFAULT_CPU_FREQ_MHZ,
@@ -167,7 +168,7 @@ void device_chip_format(char* out, size_t size) {
 	if (clock.min_freq_mhz != clock.max_freq_mhz) {
 		(void)snprintf(scaling, sizeof scaling, "%d to ", clock.min_freq_mhz);
 	}
-	(void)snprintf(out, size, CHIP_NAME " (%s) rev v%u.%u, %u cores @ %s%d MHz",
+	(void)snprintf(out, size, CHIP_NAME "%s rev v%u.%u, %u cores @ %s%d MHz",
 				   package, info->revision / 100, info->revision % 100,
 				   info->cores, scaling, clock.max_freq_mhz);
 }
@@ -175,10 +176,6 @@ void device_chip_format(char* out, size_t size) {
 void device_info_print(int width) {
 	const device_info_t* info = device_info();
 	const esp_app_desc_t* app = esp_app_get_description();
-	const char* flash_cap = efuse_name(&flash_cap_names, info->flash_cap, "?");
-	const char* psram_cap = efuse_name(&psram_cap_names, info->psram_cap, "?");
-	const char* psram_vendor =
-		efuse_name(&psram_vendor_names, info->psram_vendor, "?");
 	char row[128];
 	device_firmware_format(row, sizeof row);
 	printf("%-*s %s\n", width, "Firmware", row);
@@ -187,12 +184,20 @@ void device_info_print(int width) {
 	printf("%-*s %s\n", width, "Board", device_board_name());
 	device_chip_format(row, sizeof row);
 	printf("%-*s %s\n", width, "Chip", row);
-	printf(
-		"%-*s Flash %lu MB (JEDEC 0x%06lX, embedded %s), PSRAM %u MB "
-		"(embedded %s %s)\n",
-		width, "Memory", (unsigned long)(info->detected_flash_bytes >> 20),
-		(unsigned long)info->flash_jedec_id, flash_cap,
-		(unsigned)(info->psram_bytes >> 20), psram_cap, psram_vendor);
+	printf("%-*s Flash %lu MB (JEDEC 0x%06lX", width, "Memory",
+		   (unsigned long)(info->detected_flash_bytes >> 20),
+		   (unsigned long)info->flash_jedec_id);
+	if (flash_cap_names.count) {
+		printf(", embedded %s",
+			   efuse_name(&flash_cap_names, info->flash_cap, "?"));
+	}
+	printf("), PSRAM %u MB", (unsigned)(info->psram_bytes >> 20));
+	if (psram_cap_names.count) {
+		printf(" (embedded %s %s)",
+			   efuse_name(&psram_cap_names, info->psram_cap, "?"),
+			   efuse_name(&psram_vendor_names, info->psram_vendor, "?"));
+	}
+	printf("\n");
 	printf("%-*s %02X:%02X:%02X:%02X:%02X:%02X\n", width, "MAC",
 		   info->factory_mac[0], info->factory_mac[1], info->factory_mac[2],
 		   info->factory_mac[3], info->factory_mac[4], info->factory_mac[5]);

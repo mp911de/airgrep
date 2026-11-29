@@ -34,7 +34,6 @@ struct StateData {
 	uint16_t raw_crate = 0;
 	float volts = 0, soc = 0, rate = 0;
 	bool low = false;
-	uint16_t version = 0;
 	Alerts alerts{};
 	OptionalFloat charge_duration_hours;
 	int64_t updated_us = 0, error_us = 0;

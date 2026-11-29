@@ -6,7 +6,6 @@
 #include "charge_rules.hpp"
 #include "charger/bq25798.hpp"
 #include "esp_timer.h"
-#include "events/events.hpp"
 #include "loop.hpp"
 #include "settings/settings.hpp"
 #include "usb/fusb303.hpp"
@@ -35,38 +34,20 @@ ChargeInputs read_charge_inputs(const charger::State& charger_state,
 		charger_state.readings.fault_flag0.battery_overvoltage;
 	in.usb_c_usable = usb_c.usable(now);
 	in.usb_c_negotiating = usb_c.negotiating();
-	in.advertised_ma = usb_c.advertised_ma();
+	in.advertised_ma = usb_c.cc_limit_ma;
 	in.capacity_mah = settings::copy().battery_mah;
 	return in;
 }
 
-void publish_events(const charger::TargetState& target) {
-	static events::Supply supply;
-	static events::ChargeLimit limit;
-	const events::Supply supply_now{target.supply, uint16_t(target.input_ma)};
-	if (events::update_if_changed(supply, supply_now)) {
-		events::publish(events::Event::supply_changed(supply));
-	}
-	const events::ChargeLimit limit_now{target.stop,
-										uint16_t(target.charge_ma)};
-	if (events::update_if_changed(limit, limit_now)) {
-		events::publish(events::Event::charge_limit_changed(limit));
-	}
-}
-
 void run_charge_control(const charger::State& charger_state,
 						const fusb::State& usb_c) {
-	charger::TargetState target;
-	{
-		const std::scoped_lock lock(control_mutex);
-		if (control == charger::ControlMode::manual) {
-			return;
-		}
-		static Rules rules;
-		target = rules.apply_rules(read_charge_inputs(charger_state, usb_c));
-		charger::set_charger_target(target);
+	const std::scoped_lock lock(control_mutex);
+	if (control == charger::ControlMode::manual) {
+		return;
 	}
-	publish_events(target);
+	static Rules rules;
+	charger::set_charger_target(
+		rules.apply_rules(read_charge_inputs(charger_state, usb_c)));
 }
 
 void charger_polled(const charger::State& state, void*) {

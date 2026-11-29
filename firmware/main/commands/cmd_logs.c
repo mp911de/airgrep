@@ -20,7 +20,6 @@
 #include "log_session.h"
 
 #define RING_SIZE (16 * 1024)
-#define MAX_TAGS 16
 #define LINE_SIZE 1024
 
 static log_ring_t ring;
@@ -120,11 +119,12 @@ static int logs(int argc, char** argv) {
 		char* next = tag_copy;
 		while (next) {
 			char* tag = strsep(&next, ",");
-			if (!*tag || strpbrk(tag, "* \t\r\n:") || tag_count++ == MAX_TAGS) {
+			if (!*tag || strpbrk(tag, "* \t\r\n:") ||
+				tag_count++ == LOG_SESSION_MAX_TAGS) {
 				printf(
 					"expected 1 to %d explicit "
 					"comma-separated tags\n",
-					MAX_TAGS);
+					LOG_SESSION_MAX_TAGS);
 				free(tag_copy);
 				return 1;
 			}
@@ -140,7 +140,7 @@ static int logs(int argc, char** argv) {
 		return 1;
 	}
 	if (args.level->count) {
-		log_session_begin(level, filter);
+		log_session_begin(level, tag_copy, tag_count);
 	}
 	xSemaphoreTake(lock, portMAX_DELAY);
 	uint64_t cursor =

@@ -1,13 +1,7 @@
 #include "battery/max17048_i2c.hpp"
-#include "unity.h"
 
-#ifdef ESP_PLATFORM
-#define CASE(name, description) TEST_CASE(description, "[battery]")
-#else
-#define CASE(name, description) static void name()
-void setUp() {}
-void tearDown() {}
-#endif
+#define CASE_TAG "[battery]"
+#include "case.h"
 
 CASE(vcell, "Battery VCELL decodes whole words in volts") {
 	TEST_ASSERT_FLOAT_WITHIN(0.00001f, 4.0f, battery::decode_vcell(0xc800));
@@ -64,25 +58,3 @@ CASE(charge_duration,
 	TEST_ASSERT_EQUAL_FLOAT(0,
 							battery::calculate_charge_duration(100, 20).value);
 }
-
-CASE(duration_bytes, "USB battery duration keeps its protocol 1 bytes") {
-	battery::StateData gauge{};
-	const auto* bytes = reinterpret_cast<const uint8_t*>(&gauge) + 36;
-	const uint8_t unset[8]{}, one_hour[8]{0, 0, 0x80, 0x3f, 1, 0, 0, 0};
-	TEST_ASSERT_EQUAL_MEMORY(unset, bytes, sizeof unset);
-	gauge.charge_duration_hours = battery::calculate_charge_duration(50, 50);
-	TEST_ASSERT_EQUAL_MEMORY(one_hour, bytes, sizeof one_hour);
-}
-
-#ifndef ESP_PLATFORM
-int main() {
-	UNITY_BEGIN();
-	RUN_TEST(vcell);
-	RUN_TEST(soc);
-	RUN_TEST(crate);
-	RUN_TEST(status);
-	RUN_TEST(charge_duration);
-	RUN_TEST(duration_bytes);
-	return UNITY_END();
-}
-#endif

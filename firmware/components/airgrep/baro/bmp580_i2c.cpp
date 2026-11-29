@@ -1,24 +1,7 @@
 #include "bmp580_i2c.hpp"
 
-#include <cmath>
-
 namespace barometer {
-// ICAO standard atmosphere, troposphere: h = T0 / L * (1 - (p / p0) ^ (R * L /
-// (g * M))).
-namespace isa {
-constexpr float sea_level_hpa = 1013.25f;
-constexpr float sea_level_k = 288.15f;
-constexpr float lapse_k_per_m = 0.0065f;
-constexpr float gas_constant = 8.31446f;      // J / (mol K)
-constexpr float gravity = 9.80665f;           // m / s^2
-constexpr float molar_mass_air = 0.0289644f;  // kg / mol
-constexpr float exponent =
-	gas_constant * lapse_k_per_m / (gravity * molar_mass_air);
-constexpr float scale_m = sea_level_k / lapse_k_per_m;
-}
-
 namespace {
-// Data registers hold signed 24-bit fixed point values.
 constexpr int32_t kData24SignBit = 1 << 23;
 constexpr int32_t kData24Range = 1 << 24;
 constexpr float kPressurePaPerLsb = 1.0f / 64;
@@ -33,14 +16,6 @@ int32_t signed24(uint8_t xlsb, uint8_t lsb, uint8_t msb) {
 	}
 	return raw;
 }
-}
-
-float pressure_altitude(float hpa) {
-	if (hpa <= 0) {
-		return NAN;
-	}
-	return isa::scale_m *
-		   (1 - std::pow(hpa / isa::sea_level_hpa, isa::exponent));
 }
 
 Iir decode_iir(uint8_t raw) {

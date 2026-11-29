@@ -6,6 +6,7 @@
 #include "driver/gpio.h"
 #include "esp_console.h"
 #include "sdkconfig.h"
+#include "soc/uart_pins.h"
 
 #define CONSOLE_MAX_COMMANDS 24
 
@@ -14,13 +15,7 @@ static struct {
 } commands[CONSOLE_MAX_COMMANDS];
 
 static size_t command_count;
-
-// Replaces linenoiseProbe() of the IDF console through the linker. The probe
-// asks the terminal for a status report and waits up to 500 ms. idf.py monitor
-// answers too late, which leaves the console in dumb mode without history or
-// completion. Every terminal on this port handles escape sequences, so the
-// probe reports success at once.
-int __wrap_linenoiseProbe(void) { return 0; }
+static esp_console_repl_t* repl;
 
 esp_err_t console_register(const esp_console_cmd_t* command) {
 	if (command_count == CONSOLE_MAX_COMMANDS) {
@@ -63,11 +58,18 @@ static esp_err_t register_help(void) {
 	return console_register(&command);
 }
 
-esp_err_t console_start(void) {
+// Replaces linenoiseProbe() of the IDF console through the linker. The probe
+// asks the terminal for a status report and waits up to 500 ms. idf.py monitor
+// answers too late, which leaves the console in dumb mode without history or
+// completion. Every terminal on this port handles escape sequences, and the
+// Utility answers the queries of the editor, so the probe reports success at
+// once.
+int __wrap_linenoiseProbe(void) { return 0; }
+
+esp_err_t console_create(void) {
 	esp_console_repl_config_t repl_config = ESP_CONSOLE_REPL_CONFIG_DEFAULT();
 	repl_config.prompt = "airgrep>";
 	repl_config.task_stack_size = 8192;
-	esp_console_repl_t* repl = NULL;
 #if CONFIG_ESP_CONSOLE_UART
 	esp_console_dev_uart_config_t dev_config =
 		ESP_CONSOLE_DEV_UART_CONFIG_DEFAULT();
@@ -75,7 +77,9 @@ esp_err_t console_start(void) {
 	// Light sleep stops the UART and its input is lost. TX stays driven, a
 	// floating line reads as noise.
 	if (err == ESP_OK) {
-		err = gpio_sleep_sel_dis(CONFIG_ESP_CONSOLE_UART_TX_GPIO);
+		err = gpio_sleep_sel_dis(dev_config.tx_gpio_num >= 0
+									 ? dev_config.tx_gpio_num
+									 : U0TXD_GPIO_NUM);
 	}
 #elif CONFIG_TINYUSB_CDC_ENABLED
 	repl_config.task_core_id = 0;
@@ -103,51 +107,11 @@ esp_err_t console_start(void) {
 	if (err == ESP_OK) {
 		err = console_register_reboot();
 	}
-	if (err == ESP_OK) {
-		err = console_register_exp();
-	}
-	if (err == ESP_OK) {
-		err = console_register_charger();
-	}
-	if (err == ESP_OK) {
-		err = console_register_battery_level();
-	}
-	if (err == ESP_OK) {
-		err = console_register_baro();
-	}
-	if (err == ESP_OK) {
-		err = console_register_fusb();
-	}
-	if (err == ESP_OK) {
-		err = console_register_beep();
-	}
-	if (err == ESP_OK) {
-		err = console_register_adsbee();
-	}
-	if (err == ESP_OK) {
-		err = console_register_gnss();
-	}
-	if (err == ESP_OK) {
-		err = console_register_clock();
-	}
-	if (err == ESP_OK) {
-		err = console_register_settings();
-	}
-	if (err == ESP_OK) {
-		err = console_register_wifi();
-	}
-	if (err == ESP_OK) {
-		err = console_register_traffic();
-	}
-	if (err == ESP_OK) {
-		err = console_register_hwtest();
-	}
-	if (err == ESP_OK) {
-		err = console_register_conflicts();
-	}
-	if (err == ESP_OK) {
-		err = logs_register();
-	}
+	return err;
+}
+
+esp_err_t console_run(void) {
+	esp_err_t err = logs_register();
 	if (err == ESP_OK) {
 		err = logs_start();
 	}

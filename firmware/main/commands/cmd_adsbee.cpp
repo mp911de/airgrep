@@ -2,7 +2,7 @@
 #include <cstring>
 
 #include "adsbee/adsbee_link.hpp"
-#include "argtable.hpp"
+#include "argtable3/argtable3.h"
 #include "command_status.hpp"
 #include "console.h"
 #include "esp_console.h"
@@ -21,7 +21,7 @@ int command(int argc, char** argv) {
 	}
 	if (args.at->count) {
 		const loop::Handle handle =
-			adsbee::request(args.at->sval[0], {}, {}, ADSBEE_REPLY_WINDOW_MS);
+			adsbee::request(args.at->sval[0], {}, {}, adsbee::kReplyWindowMs);
 		return command_status::ack(
 			handle.valid() ? ESP_OK : adsbee::State::copy().last_error);
 	}
@@ -55,7 +55,7 @@ int command(int argc, char** argv) {
 	if (state.last_gnss_report_us) {
 		const auto& gnss = state.gnss_at(now);
 		std::printf("%-20s %s, %d used, %lld s ago\n", "GNSS",
-					gnss.fix != adsbee::Fix::none ? "VALID" : "NONE",
+					gnss.position.fix != adsbee::Fix::none ? "VALID" : "NONE",
 					gnss.satellites_used,
 					(long long)((now - state.last_gnss_report_us) / 1000000));
 	} else {

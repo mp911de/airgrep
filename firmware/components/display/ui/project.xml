@@ -3,5 +3,8 @@
 		<target name="touch_800x480">
 			<display width="800" height="480" />
 		</target>
+		<target name="rpi_1280x720">
+			<display width="1280" height="720" />
+		</target>
 	</targets>
 </project>

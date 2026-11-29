@@ -1,7 +1,7 @@
 #include <cstdio>
 #include <cstring>
 
-#include "argtable.hpp"
+#include "argtable3/argtable3.h"
 #include "command_status.hpp"
 #include "console.h"
 #include "esp_console.h"
@@ -45,7 +45,7 @@ int command(int argc, char** argv) {
 	const settings::Status status = settings::status();
 	size_t count = 0;
 	const settings::Field* fields = settings::fields(count);
-	char value[SETTINGS_ZONE_SIZE], standard[SETTINGS_ZONE_SIZE];
+	char value[settings::kZoneSize], standard[settings::kZoneSize];
 	for (size_t i = 0; i < count; i++) {
 		if (args.field->count &&
 			std::strcmp(fields[i].name, args.field->sval[0]) != 0) {

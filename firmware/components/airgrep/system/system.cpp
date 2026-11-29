@@ -1,11 +1,11 @@
 #include "system.h"
 
 #include <atomic>
+#include <utility>
 
 #include "adsbee/adsbee_link.hpp"
 #include "baro/barometer.hpp"
 #include "battery/max17048.hpp"
-#include "board.h"
 #include "charge_control.hpp"
 #include "charger/bq25798.hpp"
 #include "cpu_sampler.hpp"
@@ -18,18 +18,18 @@
 #include "health.hpp"
 #include "i2c_expander/tca9534.hpp"
 #include "loop.hpp"
+#include "sdkconfig.h"
 #include "usb/fusb303.hpp"
 
 namespace {
 
-constexpr int kCpuMhz = 80;
-constexpr bool kChargerLightSleep = false;
 constexpr uint32_t kHealthPeriodMs = 2000;
 constexpr unsigned kCpuLimitPercent = 50;
 constexpr uint32_t kWatchdogPeriodMs = 10000;
 
 std::atomic mode{POWER_MODE_UNKNOWN};
 std::atomic<unsigned> cpu_percent{0};
+std::atomic<bool (*)()> conflict_engine_last_step_failed{nullptr};
 bool check_pending;
 
 unsigned busiest_core_load_since_last_sample() {
@@ -69,8 +69,8 @@ health::HealthInputs health_snapshot() {
 	s.last_update.adsbee_us = link.updated_us;
 	s.adsbee_ready = adsbee::accepts_requests();
 	s.last_update.gnss_us = link.last_gnss_report_us;
-	s.gnss_bbr = link.gnss.bbr;
-	s.gnss_antenna = link.gnss.antenna;
+	s.gnss_bbr = link.last_gnss_report.bbr;
+	s.gnss_antenna = link.last_gnss_report.antenna;
 	const uint32_t internal = MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT,
 				   psram = MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT;
 	s.internal_free = heap_caps_get_free_size(internal);
@@ -78,19 +78,21 @@ health::HealthInputs health_snapshot() {
 	s.psram_free = heap_caps_get_free_size(psram);
 	s.psram_total = heap_caps_get_total_size(psram);
 	s.cpu_high = cpu_percent > kCpuLimitPercent;
+	const auto engine_failed = conflict_engine_last_step_failed.load();
+	s.conflict_engine_failed = engine_failed && engine_failed();
 	return s;
 }
 
 void check_health() {
-	static uint16_t last;
-	const uint16_t before = last, mask = system_health();
-	if (BOARD_PIN_USR_LED >= 0) {
-		gpio_set_level(gpio_num_t(BOARD_PIN_USR_LED), mask ? 0 : 1);
+	static uint32_t last;
+	const uint32_t mask = system_health();
+	if (CONFIG_AIRGREP_PIN_USR_LED >= 0) {
+		gpio_set_level(gpio_num_t(CONFIG_AIRGREP_PIN_USR_LED), mask ? 0 : 1);
 	}
 	char text[256];
 	health::format(mask, text, sizeof text);
 	ESP_LOGD("system", "health %s", text);
-	if (events::update_if_changed(last, mask)) {
+	if (const uint32_t before = std::exchange(last, mask); before != mask) {
 		events::publish(events::Event::health_changed({before, mask}));
 	}
 }
@@ -111,8 +113,8 @@ esp_err_t start_watchdog() {
 }
 
 esp_err_t start_health_task() {
-	if (BOARD_PIN_USR_LED >= 0) {
-		const gpio_num_t led = gpio_num_t(BOARD_PIN_USR_LED);
+	if (CONFIG_AIRGREP_PIN_USR_LED >= 0) {
+		const gpio_num_t led = gpio_num_t(CONFIG_AIRGREP_PIN_USR_LED);
 		gpio_set_level(led, 1);
 		esp_err_t err = gpio_set_direction(led, GPIO_MODE_OUTPUT);
 		if (err == ESP_OK) {
@@ -132,18 +134,6 @@ esp_err_t start_health_task() {
 	return periodic.valid() ? ESP_OK : ESP_ERR_NO_MEM;
 }
 
-void scale_clock(const bool charger) {
-	esp_pm_config_t config = {
-		.max_freq_mhz = kCpuMhz,
-		.min_freq_mhz = kCpuMhz,
-		.light_sleep_enable = charger && kChargerLightSleep,
-	};
-	const esp_err_t result = esp_pm_configure(&config);
-	if (result != ESP_OK) {
-		ESP_LOGE("system", "clock scaling: %s", esp_err_to_name(result));
-	}
-}
-
 void transition(const power_mode_t from, const power_mode_t to) {
 	ESP_LOGI("system", "mode %s to %s", power_mode_name(from),
 			 power_mode_name(to));
@@ -151,7 +141,7 @@ void transition(const power_mode_t from, const power_mode_t to) {
 }
 
 void apply_system_controls(const expander::State& controls, uint8_t, void*) {
-	const bool valid = controls.is_valid();
+	const bool valid = controls.usable(esp_timer_get_time());
 	const charger::State charger = charger::State::copy();
 	const power_mode_t from = mode;
 	const power_mode_t to = power_mode_decode(
@@ -169,18 +159,17 @@ void apply_system_controls(const expander::State& controls, uint8_t, void*) {
 }
 }
 
-esp_err_t system_prepare() {
-	return events::subscribe(
-			   events::mask_for(events::Type::mode_changed),
-			   [](const events::Event& event, void*) {
-				   scale_clock(event.data.mode.to == POWER_MODE_CHARGER);
-			   })
-			   ? ESP_OK
-			   : ESP_ERR_NO_MEM;
-}
-
 esp_err_t system_init() {
-	esp_err_t err = charge_control::init();
+	const esp_pm_config_t clock = {
+		.max_freq_mhz = CONFIG_AIRGREP_CPU_MHZ,
+		.min_freq_mhz = CONFIG_AIRGREP_CPU_MHZ,
+		.light_sleep_enable = false,
+	};
+	esp_err_t err = esp_pm_configure(&clock);
+	if (err != ESP_OK) {
+		ESP_LOGE("system", "clock: %s", esp_err_to_name(err));
+	}
+	err = charge_control::init();
 	if (err == ESP_OK) {
 		err = start_watchdog();
 	}
@@ -195,8 +184,10 @@ esp_err_t system_init() {
 
 power_mode_t system_mode() { return mode; }
 
-uint16_t system_health() {
+uint32_t system_health() {
 	return health::evaluate_health(mode, health_snapshot());
 }
 
-unsigned system_cpu_percent() { return cpu_percent; }
+void system_watch_conflict_engine(bool (*last_step_failed)()) {
+	conflict_engine_last_step_failed = last_step_failed;
+}

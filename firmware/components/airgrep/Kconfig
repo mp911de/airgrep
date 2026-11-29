@@ -14,21 +14,30 @@ menu "airgrep hardware"
             depends on IDF_TARGET_ESP32P4
     endchoice
 
+    config AIRGREP_BOARD_NAME
+        string
+        default "P4 Nano" if AIRGREP_BOARD_P4_NANO
+        default "S3 Plus"
+
     config AIRGREP_PIN_UART_RX
         int
         default 7 if AIRGREP_BOARD_PLUS
+        default 20 if AIRGREP_BOARD_P4_NANO
 
     config AIRGREP_PIN_UART_TX
         int
         default 44 if AIRGREP_BOARD_PLUS
+        default 21 if AIRGREP_BOARD_P4_NANO
 
     config AIRGREP_PIN_BUZZER
         int
         default 8 if AIRGREP_BOARD_PLUS
+        default 22 if AIRGREP_BOARD_P4_NANO
 
     config AIRGREP_PIN_USR_LED
         int
         default 21 if AIRGREP_BOARD_PLUS
+        default -1
         help
             Active-low user LED lit by the health check, -1 for none.
 
@@ -46,6 +55,30 @@ menu "airgrep hardware"
     config AIRGREP_PIN_SCL
         int
         default 6
+
+    config AIRGREP_I2C_PORT
+        int
+        default 1 if AIRGREP_BOARD_P4_NANO
+        default 0
+        help
+            I2C port of the device bus. The Touch Display 2 uses port 0 of the
+            P4 Nano, on GPIO7 and GPIO8.
+
+    config AIRGREP_I2C_INTERNAL_PULLUPS
+        bool
+        default y if AIRGREP_BOARD_P4_NANO
+        help
+            The carrier has the pull-ups of the bus. Without the carrier the
+            internal pull-ups hold the bus high, so a probe finds no device
+            and does not time out.
+
+    config AIRGREP_CPU_MHZ
+        int
+        default 80 if AIRGREP_BOARD_PLUS
+        default 400 if AIRGREP_BOARD_P4_NANO
+        help
+            CPU clock that is set when the system starts. The P4 keeps its
+            start clock: the display panel is not tested at a lower one.
 
     config AIRGREP_I2C_TIMEOUT_MS
         int "I2C transaction timeout in ms"

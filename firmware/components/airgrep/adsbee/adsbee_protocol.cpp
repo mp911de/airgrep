@@ -67,7 +67,7 @@ bool valid_csbee(const char* text, size_t length) {
 
 namespace {
 constexpr char kGnssPrefix[] = "#GNSS:";
-constexpr size_t kGnssFields = 34;
+constexpr size_t kGnssFields = 36;
 using csbee::copy;
 using csbee::decimal;
 using csbee::Field;
@@ -81,32 +81,43 @@ bool decode_gnss(const char* text, size_t length, Gnss& out) {
 		std::memcmp(text, kGnssPrefix, sizeof kGnssPrefix - 1) != 0) {
 		return false;
 	}
-	Field f[kGnssFields];
-	if (!split(text, length, sizeof kGnssPrefix - 1, kGnssFields, f)) {
+	Field fields[kGnssFields];
+	if (!split(text, length, sizeof kGnssPrefix - 1, kGnssFields, fields)) {
 		return false;
 	}
 	out = Gnss{};
-	// The frame says fix or none, not which kind.
-	uint8_t fix = 0;
-	if (!integer(f[0], fix) || fix > 1 ||
-		!optional_integer(f[1], out.quality) ||
-		!optional_integer(f[2], out.satellites_used)) {
+	uint8_t fix = 0, nav_mode = 0;
+	if (!integer(fields[0], fix) || fix > 1 ||
+		!optional_integer(fields[1], out.quality) ||
+		!optional_integer(fields[2], nav_mode) || nav_mode > 3 ||
+		(!fields[2].empty() && nav_mode < 1) ||
+		!optional_integer(fields[3], out.satellites_used)) {
 		return false;
 	}
 	if (fix) {
-		if (!csbee::position(f[3], f[4], out.latitude, out.longitude) ||
-			!integer(f[5], out.altitude_ft) || !decimal(f[6], out.speed_kt) ||
-			!decimal(f[7], out.track_deg)) {
+		int32_t geoid_separation_ft = 0;
+		if (!csbee::position(fields[4], fields[5], out.position.latitude,
+							 out.position.longitude) ||
+			!integer(fields[6], out.position.altitude_ft) ||
+			!optional_integer(fields[7], geoid_separation_ft) ||
+			!decimal(fields[8], out.position.speed_kt) ||
+			!decimal(fields[9], out.position.track_deg)) {
 			return false;
 		}
-		out.fix = Fix::fix_3d;
+		if (!fields[7].empty()) {
+			out.position.geoid_separation_ft = geoid_separation_ft;
+		}
+		// GSA navigation mode 3 is a 3D fix. A position that GSA does not
+		// confirm as 3D, or whose GSA is stale, proves two dimensions only.
+		out.position.fix = nav_mode == 3 ? Fix::fix_3d : Fix::fix_2d;
 	}
-	if (!f[8].empty() && !decimal(f[8], out.hdop)) {
+	const Field* f = fields + 10;
+	if (!f[0].empty() && !decimal(f[0], out.hdop)) {
 		return false;
 	}
-	if (!f[9].empty()) {
-		const char* utc = f[9].text;
-		if (f[9].length != 6 || !integer({utc, 2}, out.utc_hour) ||
+	if (!f[1].empty()) {
+		const char* utc = f[1].text;
+		if (f[1].length != 6 || !integer({utc, 2}, out.utc_hour) ||
 			!integer({utc + 2, 2}, out.utc_minute) ||
 			!integer({utc + 4, 2}, out.utc_second) || out.utc_hour > 23 ||
 			out.utc_minute > 59 || out.utc_second > 60) {
@@ -114,10 +125,10 @@ bool decode_gnss(const char* text, size_t length, Gnss& out) {
 		}
 		out.utc_known = true;
 	}
-	if (!optional_integer(f[10], out.epoch_ms) ||
-		!optional_integer(f[11], out.antenna) ||
-		!optional_integer(f[12], out.antenna_power) ||
-		!optional_integer(f[13], out.jamming)) {
+	if (!optional_integer(f[2], out.epoch_ms) ||
+		!optional_integer(f[3], out.antenna) ||
+		!optional_integer(f[4], out.antenna_power) ||
+		!optional_integer(f[5], out.jamming)) {
 		return false;
 	}
 	int16_t* const counts[] = {
@@ -125,22 +136,22 @@ bool decode_gnss(const char* text, size_t length, Gnss& out) {
 		&out.acquired,     &out.unusable, &out.locked,    &out.ephemeris,
 		&out.used,         &out.healthy,  &out.unhealthy};
 	for (size_t i = 0; i < std::size(counts); i++) {
-		if (!optional_integer(f[14 + i], *counts[i])) {
+		if (!optional_integer(f[6 + i], *counts[i])) {
 			return false;
 		}
 	}
-	copy(f[25], out.sbas_mode, sizeof out.sbas_mode);
-	copy(f[26], out.sbas_system, sizeof out.sbas_system);
-	if (!optional_integer(f[27], out.sbas_satellites) ||
-		!optional_integer(f[28], out.prc_cm) ||
-		!optional_integer(f[29], out.ic_cm)) {
+	copy(f[17], out.sbas_mode, sizeof out.sbas_mode);
+	copy(f[18], out.sbas_system, sizeof out.sbas_system);
+	if (!optional_integer(f[19], out.sbas_satellites) ||
+		!optional_integer(f[20], out.prc_cm) ||
+		!optional_integer(f[21], out.ic_cm)) {
 		return false;
 	}
-	out.sbas_corrections = !f[28].empty() && !f[29].empty();
-	copy(f[30], out.module, sizeof out.module);
-	copy(f[31], out.software, sizeof out.software);
-	copy(f[32], out.hardware, sizeof out.hardware);
-	out.bbr = f[33].length == 2 && std::memcmp(f[33].text, "OK", 2) == 0;
+	out.sbas_corrections = !f[20].empty() && !f[21].empty();
+	copy(f[22], out.module, sizeof out.module);
+	copy(f[23], out.software, sizeof out.software);
+	copy(f[24], out.hardware, sizeof out.hardware);
+	out.bbr = f[25].length == 2 && std::memcmp(f[25].text, "OK", 2) == 0;
 	return true;
 }
 

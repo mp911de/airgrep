@@ -2,6 +2,10 @@
 #define TZ_LOOKUP_H
 #include <stdint.h>
 
+#ifdef __cplusplus
+extern "C" {
+#endif
+
 #define TZ_INVALID UINT16_MAX
 
 typedef struct {
@@ -24,4 +28,8 @@ const char* tz_posix(const tz_table* table, uint16_t zone);
 uint32_t tz_rule_year(const tz_table* table);
 /* Source comment in the blob. NULL for an empty or NULL context. */
 const char* tz_source(const tz_table* table);
+
+#ifdef __cplusplus
+}
+#endif
 #endif

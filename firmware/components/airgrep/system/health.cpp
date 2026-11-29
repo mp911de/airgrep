@@ -1,5 +1,6 @@
 #include "health.hpp"
 
+#include <cinttypes>
 #include <cstdio>
 
 #include "device.h"
@@ -21,7 +22,7 @@ bool needs_gauge(power_mode_t mode, const HealthInputs& s) {
 
 // What the GNSS frame says. A missing fix is no cause, the receiver may
 // still search.
-uint16_t gnss_causes(const HealthInputs& s) {
+uint32_t gnss_causes(const HealthInputs& s) {
 	if (!state_usable(s.last_update.gnss_us, s.now_us)) {
 		return kGnss;
 	}
@@ -32,7 +33,7 @@ uint16_t gnss_causes(const HealthInputs& s) {
 }
 }
 
-uint16_t evaluate_health(power_mode_t mode, const HealthInputs& s) {
+uint32_t evaluate_health(power_mode_t mode, const HealthInputs& s) {
 	if (mode == POWER_MODE_UNKNOWN) {
 		return 0;
 	}
@@ -40,7 +41,7 @@ uint16_t evaluate_health(power_mode_t mode, const HealthInputs& s) {
 	const auto usable = [&](int64_t updated_us) {
 		return state_usable(updated_us, s.now_us);
 	};
-	uint16_t mask = 0;
+	uint32_t mask = 0;
 	// In OFF without a pack the charger has no supply, so it counts only
 	// when it answers.
 	const bool charger_usable = usable(s.last_update.charger_us);
@@ -90,6 +91,9 @@ uint16_t evaluate_health(power_mode_t mode, const HealthInputs& s) {
 	if (s.cpu_high) {
 		mask |= kCpu;
 	}
+	if (s.conflict_engine_failed) {
+		mask |= kConflictEngine;
+	}
 	return mask;
 }
 
@@ -109,7 +113,7 @@ bool ready(power_mode_t mode, const HealthInputs& s) {
 	}
 }
 
-void format(uint16_t mask, char* out, size_t size) {
+void format(uint32_t mask, char* out, size_t size) {
 	static const char* const names[] = {"i2c",
 										"adsbee",
 										"gnss",
@@ -125,12 +129,13 @@ void format(uint16_t mask, char* out, size_t size) {
 										"battery_low",
 										"battery_cold",
 										"memory",
-										"cpu"};
+										"cpu",
+										"conflict_engine"};
 	if (!mask) {
 		(void)snprintf(out, size, "OK (0x0)");
 		return;
 	}
-	size_t used = snprintf(out, size, "ALERT (0x%X", mask);
+	size_t used = snprintf(out, size, "ALERT (0x%" PRIX32, mask);
 	const char* separator = " ";
 	for (size_t bit = 0; bit < sizeof names / sizeof *names; bit++) {
 		if (mask & (1u << bit) && used < size) {

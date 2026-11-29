@@ -14,7 +14,6 @@
 namespace brightness {
 enum class Mode : uint8_t { manual, automatic };
 
-// Proposals from the literature, to be tuned on flight data.
 struct Parameters {
 	// The range of the sensor that matters, in log10 lux.
 	float floor_log_lux = 0;
@@ -63,6 +62,12 @@ struct Input {
 	float manual = 1;
 };
 
+// The adjustment of a display that counts steps from 1: the neutral step is
+// the curve as it is.
+constexpr float adjustment_at(int step, int neutral) {
+	return static_cast<float>(step - neutral) / static_cast<float>(neutral);
+}
+
 class Controller {
    public:
 	constexpr Controller() = default;
@@ -74,7 +79,6 @@ class Controller {
 	float update(const Input& input, float elapsed_s);
 
 	float level() const { return level_; }
-	// Where the level is heading.
 	float target() const { return target_; }
 	float adapted_log_lux() const { return adapted_; }
 

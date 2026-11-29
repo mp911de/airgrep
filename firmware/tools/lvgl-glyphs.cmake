@@ -1,5 +1,4 @@
-# LVGL Pro exports immutable A8 masks but omits their static_bitmap flag.
-# Only the upright software draw callback can also omit preparing a scratch buffer.
+# Only the upright software draw callback can omit preparing a scratch buffer for a static A8 glyph.
 function(airgrep_glyph_source source output)
     set(tool "${CMAKE_CURRENT_FUNCTION_LIST_DIR}/lvgl-glyphs.py")
     set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${source}" "${tool}")

@@ -1,5 +1,6 @@
 #pragma once
 
+#include <cstddef>
 #include <cstdint>
 
 #include "device.h"
@@ -29,6 +30,7 @@ enum class Role {
 	debug_source,
 	invalid
 };
+constexpr size_t role_count = static_cast<size_t>(Role::invalid) + 1;
 Role decode_type(uint8_t raw);
 struct Control {
 	bool enabled;
@@ -37,7 +39,6 @@ struct Control {
 Control decode_control1(uint8_t raw);
 unsigned cc_limit(const PortStatus& status, Role role);
 bool decode_remedy(uint8_t status1);
-bool negotiating(const PortStatus& status, bool remedy);
 
 struct StateData {
 	Status status = Status::unknown;
@@ -55,8 +56,6 @@ struct StateData {
 	bool usable(int64_t now_us) const {
 		return state_usable(updated_us, now_us);
 	}
-	bool negotiating() const { return fusb::negotiating(port, remedy); }
-	// 3000, 1500, or 0 for default current or no attached powered sink.
-	unsigned advertised_ma() const { return cc_limit_ma; }
+	bool negotiating() const { return (port.vbus && !port.attached) || remedy; }
 };
 }

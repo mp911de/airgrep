@@ -1,11 +1,10 @@
 #pragma once
 
-#include <atomic>
 #include <cstddef>
 #include <cstdint>
 
 #include "adsbee/adsbee_protocol.hpp"
-#include "charger/charge_target.hpp"
+#include "subscribers.hpp"
 #include "system/power_mode.h"
 
 // Events: facts a component publishes when its state changes, delivered to
@@ -21,19 +20,15 @@ enum class Type : uint8_t {
 	battery_low,
 	battery_normal,
 	barometer_reading,
-	fix_acquired,
 	fix_lost,
 	clock_set,
-	usb_plugged,
-	usb_unplugged,
-	usb_power_changed,
-	supply_changed,
 	charging_started,
 	charging_stopped,
-	charge_limit_changed,
-	charger_protection_changed,
 	adsbee_initialized,
 	adsbee_reply_window_closed,
+	gnss_position,
+	traffic_changed,
+	display_settings_changed,
 };
 
 struct Mode {
@@ -45,7 +40,7 @@ struct Position {
 };
 
 struct Health {
-	uint16_t previous_mask, current_mask;
+	uint32_t previous_mask, current_mask;
 };
 
 struct Battery {
@@ -60,30 +55,8 @@ struct Fix {
 	adsbee::AntennaStatus antenna;
 };
 
-struct Usb {
-	uint16_t advertised_ma;  // 3000, 1500, or 0 for default current
-};
-
-struct Supply {
-	charger::Supply source;
-	uint16_t input_ma;
-	bool operator==(const Supply&) const = default;
-};
-
 struct Charging {
 	uint8_t phase;  // BQ25798 CHG_STAT
-};
-
-struct ChargeLimit {
-	charger::ChargeStop stop;
-	uint16_t charge_ma;
-	bool operator==(const ChargeLimit&) const = default;
-};
-
-struct Protection {
-	bool cold, cool, warm, hot;
-	bool thermal_regulation, thermal_shutdown, fault;
-	bool operator==(const Protection&) const = default;
 };
 
 class Event {
@@ -95,11 +68,8 @@ class Event {
 		Battery battery;
 		Barometer barometer;
 		Fix fix;
-		Usb usb;
-		Supply supply;
+		adsbee::GnssPosition gnss_position;
 		Charging charging;
-		ChargeLimit charge_limit;
-		Protection protection;
 	};
 	Event(Type tag, Data payload) : type(tag), data(payload) {}
 
@@ -126,33 +96,25 @@ class Event {
 	static Event barometer_reading(Barometer value) {
 		return {Type::barometer_reading, {.barometer = value}};
 	}
-	static Event fix_changed(bool acquired, Fix value) {
-		return {acquired ? Type::fix_acquired : Type::fix_lost, {.fix = value}};
-	}
-	static Event usb_attachment_changed(bool attached, Usb value) {
-		return {attached ? Type::usb_plugged : Type::usb_unplugged,
-				{.usb = value}};
-	}
-	static Event usb_power_changed(Usb value) {
-		return {Type::usb_power_changed, {.usb = value}};
-	}
-	static Event supply_changed(Supply value) {
-		return {Type::supply_changed, {.supply = value}};
+	static Event fix_lost(Fix value) {
+		return {Type::fix_lost, {.fix = value}};
 	}
 	static Event charging_changed(bool started, Charging value) {
 		return {started ? Type::charging_started : Type::charging_stopped,
 				{.charging = value}};
 	}
-	static Event charge_limit_changed(ChargeLimit value) {
-		return {Type::charge_limit_changed, {.charge_limit = value}};
-	}
-	static Event charger_protection_changed(Protection value) {
-		return {Type::charger_protection_changed, {.protection = value}};
-	}
 	static Event clock_set() { return {Type::clock_set, {}}; }
 	static Event adsbee_initialized() { return {Type::adsbee_initialized, {}}; }
 	static Event adsbee_reply_window_closed() {
 		return {Type::adsbee_reply_window_closed, {}};
+	}
+	static Event gnss_position(adsbee::GnssPosition value) {
+		return {Type::gnss_position, {.gnss_position = value}};
+	}
+	// Traffic is too large for an Event: a subscriber reads it from the table.
+	static Event traffic_changed() { return {Type::traffic_changed, {}}; }
+	static Event display_settings_changed() {
+		return {Type::display_settings_changed, {}};
 	}
 };
 
@@ -163,34 +125,21 @@ constexpr uint32_t mask_for(Types... types) {
 	return ((uint32_t{1} << uint8_t(types)) | ...);
 }
 
-template <typename T>
-bool update_if_changed(T& last, const T& value) {
-	if (value == last) {
-		return false;
+struct Subscription {
+	uint32_t types;
+	Handler handler;
+
+	explicit operator bool() const { return handler; }
+	void operator()(const Event& event, void* context) const {
+		if (types & mask_for(event.type)) {
+			handler(event, context);
+		}
 	}
-	last = value;
-	return true;
-}
+};
 
 inline constexpr size_t kMaxSubscribers = 16;
 
-class Bus {
-   public:
-	// Any task subscribes. False when the bus is full.
-	bool subscribe(uint32_t types, Handler handler, void* context = nullptr);
-	void publish(const Event& event);
-
-   private:
-	struct Entry {
-		std::atomic<Handler> handler{nullptr};  // set last, publishes the entry
-		void* context{};
-		uint32_t types{};
-	};
-
-	Entry entries_[kMaxSubscribers];
-	std::atomic<size_t> claimed_{0};
-};
-
+// Any task subscribes. False when the bus is full.
 bool subscribe(uint32_t types, Handler handler, void* context = nullptr);
 void publish(const Event& event);
 }

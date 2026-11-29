@@ -1,5 +1,7 @@
 #pragma once
 
+#include <algorithm>
+#include <cmath>
 #include <cstdint>
 
 #include "charge_target.hpp"
@@ -8,14 +10,23 @@
 namespace charger {
 // Register fields shared by driver and decoder, BQ25798 datasheet
 // section 7.5.1.
-static constexpr uint8_t kWatchdogReset = 1 << 3;     // REG10 WD_RST
-static constexpr uint8_t kWatchdogFieldMask = 0x07;   // REG10 WATCHDOG_2:0
+static constexpr uint8_t kChargeEnable = 1 << 5;     // REG0F EN_CHG
+static constexpr uint8_t kWatchdogReset = 1 << 3;    // REG10 WD_RST
+static constexpr uint8_t kWatchdogFieldMask = 0x07;  // REG10 WATCHDOG_2:0
+inline constexpr unsigned kWatchdogPeriodsMs[] = {0,     500,   1000,  2000,
+												  20000, 40000, 80000, 160000};
+constexpr uint8_t encode_watchdog(unsigned period_ms) {
+	return static_cast<uint8_t>(
+		std::ranges::find(kWatchdogPeriodsMs, period_ms) - kWatchdogPeriodsMs);
+}
 static constexpr uint8_t kSfetPresent = 1 << 7;       // REG14 SFET_PRESENT
 static constexpr uint8_t kDischargeSensing = 1 << 5;  // REG14 EN_IBAT
 static constexpr uint8_t kExternalLimit = 1 << 1;     // REG14 EN_EXTILIM
 static constexpr uint8_t kAdcEnable = 1 << 7;         // REG2E ADC_EN
 static constexpr uint8_t kAdcOneShot = 1
 									   << 6;  // REG2E ADC_RATE, 0 is continuous
+static constexpr uint8_t kVbatAdcDisable = 1 << 4;  // REG2F VBAT_ADC_DIS
+static constexpr unsigned kLimitMaPerLsb = 10;      // REG03 ICHG, REG06 IINDPM
 
 struct Status0 {
 	bool input_limit, voltage_limit, watchdog, power_good, ac2, ac1, vbus;
@@ -73,8 +84,11 @@ struct Status2 {
 	bool thermal, detection, battery;
 };
 
-// CHG_STAT (data sheet 7.3.9): every code between these two charges.
-inline constexpr uint8_t kChargeNone = 0, kChargeDone = 7;
+// CHG_STAT (data sheet 7.3.9, table 7-37): every code between none and done
+// charges, fast charges with constant current.
+inline constexpr uint8_t kChargeNone = 0, kChargeFast = 3, kChargeDone = 7;
+
+enum class BatteryStatus : uint8_t { absent, discharging, charging, full };
 
 struct Status1 {
 	uint8_t charge, vbus;
@@ -87,14 +101,6 @@ struct Status1 {
 BatteryDetected detect_battery(unsigned vbat_charging_mv,
 							   unsigned vbat_disabled_mv);
 
-// Input current of the D+/D- detection result, BQ25798 table 7-4 with DCP at
-// the BC1.2 1.5 A and a non-standard adapter at its lowest divider, 1 A,
-// because VBUS_STAT does not name the divider. Unknown sources count as
-// 500 mA, no VBUS as 0.
-unsigned detected_ma(Status1 status1, bool vbus);
-bool detecting(bool vbus, Status1 status1);
-// The NTC estimate, NaN while the ADC is pending or out of range.
-float pack_celsius(bool adc_valid, float ts_percent);
 // ICHG and IINDPM share the 10 mA, 9 bit field of a big-endian register pair.
 uint16_t encode_current(uint16_t raw, unsigned ma);
 uint8_t encode_temperature_control(uint8_t raw, unsigned celsius);
@@ -107,20 +113,16 @@ float decode_ts(uint8_t high, uint8_t low);
 float estimate_ntc_c(float ts_percent);
 // VBUS, VBAT and VSYS ADC registers share the 1 mV per LSB format.
 unsigned decode_adc_mv(uint8_t high, uint8_t low);
-int decode_ibat(uint8_t high, uint8_t low);
-int decode_ibus(uint8_t high, uint8_t low);
+// IBUS and IBAT ADC registers share the signed 1 mA per LSB format.
+int decode_adc_ma(uint8_t high, uint8_t low);
 unsigned decode_input_current(uint8_t high, uint8_t low);
 unsigned decode_charge_current(uint8_t high, uint8_t low);
 Identity decode_identity(uint8_t raw);
-unsigned decode_adc_disable1(uint8_t raw);
-unsigned decode_adc_disable0(uint8_t raw);
 AdcControl decode_adc_control(uint8_t raw);
 unsigned decode_temperature_control(uint8_t raw);
 Control5 decode_control5(uint8_t raw);
 Control1 decode_control1(uint8_t raw);
 Control0 decode_control0(uint8_t raw);
-Fault1 decode_fault_flag1(uint8_t raw);
-Fault0 decode_fault_flag0(uint8_t raw);
 Flag0 decode_flag0(uint8_t raw);
 Fault1 decode_fault1(uint8_t raw);
 Fault0 decode_fault0(uint8_t raw);
@@ -175,17 +177,33 @@ struct StateData {
 		return BatteryDetected::unknown;
 	}
 
+	// The gauge detects a battery on its own. The battery is absent when the
+	// charger or the gauge finds none.
+	BatteryStatus battery_status(BatteryDetected gauge) const {
+		if (battery() == BatteryDetected::absent ||
+			gauge == BatteryDetected::absent) {
+			return BatteryStatus::absent;
+		}
+		const uint8_t charge = readings.status1.charge;
+		return charge == kChargeDone   ? BatteryStatus::full
+			   : charge != kChargeNone ? BatteryStatus::charging
+									   : BatteryStatus::discharging;
+	}
+
 	bool usable(int64_t now_us) const {
 		return state_usable(updated_us, now_us);
 	}
 	bool detecting() const {
-		return charger::detecting(readings.status0.vbus, readings.status1);
+		return readings.status0.vbus && !readings.status1.detection_done;
 	}
-	unsigned detected_ma() const {
-		return charger::detected_ma(readings.status1, readings.status0.vbus);
-	}
+	// Input current of the D+/D- detection result, BQ25798 table 7-4 with DCP
+	// at the BC1.2 1.5 A and a non-standard adapter at its lowest divider,
+	// 1 A, because VBUS_STAT does not name the divider. Unknown sources count
+	// as 500 mA, no VBUS as 0.
+	unsigned detected_ma() const;
+	// The NTC estimate, NaN while the ADC is pending or out of range.
 	float pack_celsius() const {
-		return charger::pack_celsius(adc_valid, ts_percent);
+		return adc_valid ? estimate_ntc_c(ts_percent) : NAN;
 	}
 };
 }

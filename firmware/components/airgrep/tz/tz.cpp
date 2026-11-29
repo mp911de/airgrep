@@ -10,9 +10,7 @@
 #include "esp_log.h"
 #include "esp_partition.h"
 #include "settings/settings.hpp"
-extern "C" {
 #include "tz_lookup.h"
-}
 
 namespace tz {
 namespace {
@@ -65,22 +63,25 @@ void apply() {
 	apply_locked();
 }
 
+const tz_table* mounted_table() { return ready ? &table : nullptr; }
+
 static void on_gnss(const adsbee::Gnss& gnss, int64_t received_us,
 					bool acquired, void*) {
-	if (!ready || gnss.fix == adsbee::Fix::none ||
-		!std::isfinite(gnss.latitude) || !std::isfinite(gnss.longitude)) {
+	if (!ready || gnss.position.fix == adsbee::Fix::none ||
+		!std::isfinite(gnss.position.latitude) ||
+		!std::isfinite(gnss.position.longitude)) {
 		return;
 	}
 	// The period only thins out a healthy 1 Hz stream. A fix regained or a
 	// stream that paused is looked up at once.
 	if (!acquired && last_lookup_us &&
-		received_us - last_lookup_us < int64_t(TZ_LOOKUP_PERIOD_MS) * 1000) {
+		received_us - last_lookup_us < int64_t(kLookupPeriodMs) * 1000) {
 		return;
 	}
 	last_lookup_us = received_us;
-	const uint16_t zone =
-		tz_lookup(&table, int32_t(std::lround(gnss.latitude * kMicrodegrees)),
-				  int32_t(std::lround(gnss.longitude * kMicrodegrees)));
+	const uint16_t zone = tz_lookup(
+		&table, int32_t(std::lround(gnss.position.latitude * kMicrodegrees)),
+		int32_t(std::lround(gnss.position.longitude * kMicrodegrees)));
 	if (zone == TZ_INVALID || zone == 0) {
 		return;  // ocean or outside the table, keep the last zone
 	}
@@ -103,8 +104,8 @@ static void on_gnss(const adsbee::Gnss& gnss, int64_t received_us,
 
 esp_err_t init() {
 	const esp_partition_t* partition = esp_partition_find_first(
-		ESP_PARTITION_TYPE_DATA, esp_partition_subtype_t(TZ_PARTITION_SUBTYPE),
-		TZ_PARTITION_LABEL);
+		ESP_PARTITION_TYPE_DATA, esp_partition_subtype_t(kPartitionSubtype),
+		kPartitionLabel);
 	esp_err_t result = ESP_OK;
 	const void* data = nullptr;
 	esp_partition_mmap_handle_t handle = 0;

@@ -23,21 +23,16 @@ VERSION = 1
 TIMEOUT = 3.0
 TIMEOUT_MS = int(TIMEOUT * 1000)
 APP_USB = (0xFA00, 0xFA01)
-LEGACY_USB = (0x303A, 0x4002)
-conversation_ns = 0
 COMMANDS = {"hello": 0x01, "read": 0x02, "write": 0x03, "reboot": 0x06, "dfu": 0x07}
 STATUS = 0x80
-# A component's ID and the size of its State in protocol version 1.
 COMPONENTS = {
-    "adsbee": (0x01, 240), "traffic": (0x02, 61440), "barometer": (0x03, 88), "battery": (0x04, 72),
-    "charger": (0x05, 288), "expander": (0x06, 64), "usb_c": (0x07, 72), "wifi": (0x08, 144),
-    "adsbee_clock": (0x09, 56),
+    "adsbee": 0x01, "traffic": 0x02, "barometer": 0x03, "battery": 0x04, "charger": 0x05, "expander": 0x06,
+    "usb_c": 0x07, "wifi": 0x08, "adsbee_clock": 0x09,
 }
 WRITE = struct.Struct("<BHH")
 
 
 def colors(file=sys.stdout):
-    """The rule of the private _colorize of Python 3.13: NO_COLOR, FORCE_COLOR, a dumb terminal, a pipe."""
     if os.environ.get("NO_COLOR"):
         return False
     if os.environ.get("FORCE_COLOR"):
@@ -45,22 +40,19 @@ def colors(file=sys.stdout):
     return os.environ.get("TERM") != "dumb" and file.isatty()
 
 
-# PROG and OPTION are the program and long option colors of the argparse help in Python 3.14.
-GREEN, ORANGE, BLUE, PROG, OPTION, RESET = (("\033[32m", "\033[38;5;208m", "\033[38;2;146;179;244m", "\033[1;35m",
-                                             "\033[1;36m", "\033[0m") if colors()
-                                            else ("",) * 6)
+GREEN, ORANGE, BLUE, RESET = ("\033[32m", "\033[38;5;208m", "\033[38;2;146;179;244m", "\033[0m") if colors() else ("",) * 4
 STATUS_NAMES = (
     "OK", "CRC_MISMATCH", "VERSION_MISMATCH", "UNKNOWN_COMMAND",
     "UNKNOWN_COMPONENT", "INVALID_LENGTH", "INVALID_RANGE", "INTERNAL_ERROR",
     "UNKNOWN_SETTINGS",
 )
-HELLO = struct.Struct("<Q32s32s6IH5Bx128s128s128s")
-# Whether READ and WRITE exist. Firmware that predates the field reports the first.
-SERVICE_NAMES = ("UNKNOWN, firmware predates the field", "UNAVAILABLE", "AVAILABLE")
+HELLO = struct.Struct("<Q32s32s7I5B7x128s128s128s")
+# Whether READ and WRITE exist.
+SERVICE_NAMES = ("UNAVAILABLE", "AVAILABLE")
 HEALTH_NAMES = (
     "i2c", "adsbee", "gnss", "antenna_short", "charger_overvoltage", "charger_overheated",
     "battery_overheated", "antenna_open", "backup_battery", "barometer", "gauge", "usb_c",
-    "battery_low", "battery_cold", "memory", "cpu",
+    "battery_low", "battery_cold", "memory", "cpu", "conflict_engine",
 )
 
 
@@ -78,27 +70,7 @@ def request(command, payload=b""):
     return bytes(frame)
 
 
-def read_payload(component):
-    return bytes([COMPONENTS[component][0]])
-
-
-def write_payload(component, offset, length, state):
-    """WRITE carries the complete State. The device copies length bytes of it at offset."""
-    return WRITE.pack(COMPONENTS[component][0], offset, length) + state
-
-
-def patched(component, state, offset, data):
-    """The State with data at offset, refused when the State is not the one this client knows."""
-    size = COMPONENTS[component][1]
-    if len(state) != size:
-        raise ProtocolError(f"{component} State has {len(state)} bytes, this client expects {size}. Not writing")
-    if offset < 0 or offset + len(data) > size:
-        raise ProtocolError(f"{len(data)} bytes at offset {offset} lie outside the {size} bytes of {component}")
-    return state[:offset] + data + state[offset + len(data):]
-
-
 def hexdump(data, start=0):
-    """Sixteen bytes a line behind their offset, in decimal and hex, so a dump can be pasted and compared."""
     lines = []
     for at in range(0, len(data), 16):
         chunk = data[at:at + 16]
@@ -133,8 +105,7 @@ def decode_response(frame, command):
     return frame[7:]
 
 
-def read_response(port, command, deadline, started_ns=None):
-    global conversation_ns
+def read_response(port, command, deadline):
     timed_out = ProtocolError(f"Response timed out after {TIMEOUT:g} seconds, command outcome unknown")
     frame = bytearray()
     expected = 7
@@ -151,8 +122,6 @@ def read_response(port, command, deadline, started_ns=None):
             expected = struct.unpack_from("<H", frame, 1)[0]
             if expected < 7:
                 raise ProtocolError("Response frame length is smaller than its header")
-    if started_ns is not None:
-        conversation_ns += time.perf_counter_ns() - started_ns
     return decode_response(frame, command)
 
 
@@ -203,16 +172,15 @@ def drain_stale(port):
 
 def converse(port, command, payload=b""):
     frame = request(command, payload)
-    started_ns = time.perf_counter_ns()
     if port.write(frame) != len(frame):
         raise ProtocolError("Incomplete request write, command outcome unknown")
-    return read_response(port, command, time.monotonic() + TIMEOUT, started_ns)
+    return read_response(port, command, time.monotonic() + TIMEOUT)
 
 
 def session(core, util, record, work):
     """Runs work(send) in one data session. The device restores session state on the reset that opens it."""
     if record.vendor is None:
-        raise ProtocolError(f"Vendor bulk data interface unavailable: {record.error}. Upgrade the firmware")
+        raise ProtocolError(f"Vendor bulk data interface unavailable: {record.error}")
     device = record.device
     channel = UsbChannel(device, record.vendor, core.USBTimeoutError)
 
@@ -243,10 +211,6 @@ def session(core, util, record, work):
             except OSError:
                 pass
         util.dispose_resources(device)
-
-
-def exchange(core, util, record, command, payload=b""):
-    return session(core, util, record, lambda send: send(command, payload))
 
 
 def vendor_interface(configuration):
@@ -323,7 +287,7 @@ def usb_devices(core, backend=None):
         devices = core.find(find_all=True, backend=backend)
         for device in devices:
             # Reading strings opens the device. Leave unrelated USB devices untouched.
-            if (device.idVendor, device.idProduct) not in (APP_USB, LEGACY_USB):
+            if (device.idVendor, device.idProduct) != APP_USB:
                 continue
             try:
                 product = device.product
@@ -340,8 +304,6 @@ def usb_devices(core, backend=None):
                 vendor = vendor_interface(device.get_active_configuration())
             except (ProtocolError, OSError, ValueError) as exception:
                 error = str(exception)
-                if (device.idVendor, device.idProduct) == LEGACY_USB:
-                    error = "legacy dual-CDC firmware, USB PID 0x4002"
             records.append(SimpleNamespace(device=device, product=product,
                                            serial_number=serial_number, vendor=vendor, error=error))
     except core.NoBackendError:
@@ -359,67 +321,7 @@ def select_usb(records, serial_number=None):
     raise ProtocolError("No AIRGREP USB device found")
 
 
-def is_legacy_cdc(record):
-    return (record.vendor is None and is_airgrep(record.product)
-            and (record.device.idVendor, record.device.idProduct) == LEGACY_USB)
-
-
-def legacy_data_port(record, ports, interfaces):
-    if not is_legacy_cdc(record) or not record.serial_number:
-        raise ProtocolError("Cannot identify the legacy AIRGREP data port without its USB serial number")
-    matches = [port.device for port in airgrep_ports(ports, record.serial_number)
-               if (port.vid, port.pid) == LEGACY_USB
-               and interfaces.get(port.device) in (2, 3)]
-    if len(matches) != 1:
-        raise ProtocolError("Cannot uniquely identify the selected AIRGREP legacy CDC data port")
-    return matches[0]
-
-
-def legacy_dfu(record):
-    """Enter the bootloader on firmware that predates the vendor bulk interface."""
-    serial, list_ports = load_serial(
-        "Legacy CDC upgrade requires pyserial. Install it with python3 -m pip install pyserial")
-    ports = list(list_ports.comports())
-    device = legacy_data_port(record, ports, interface_numbers(ports))
-    port = serial.Serial(port=None, baudrate=115200, timeout=TIMEOUT, write_timeout=TIMEOUT)
-    port.dtr = False
-    port.rts = False
-    port.port = device
-
-    def reset():
-        port.dtr = False
-        port.reset_input_buffer()
-        port.reset_output_buffer()
-
-    try:
-        port.open()
-        reset()
-        port.dtr = True
-        drain_stale(port)
-        return converse(port, COMMANDS["dfu"])
-    except (ProtocolError, OSError, KeyboardInterrupt):
-        if port.is_open:
-            try:
-                reset()
-            except OSError:
-                pass
-        raise
-    finally:
-        try:
-            port.close()
-        except OSError:
-            pass
-
-
-def send_dfu(core, util, record):
-    if is_legacy_cdc(record):
-        util.dispose_resources(record.device)
-        return legacy_dfu(record)
-    return exchange(core, util, record, COMMANDS["dfu"])
-
-
 def macos_interfaces(roots):
-    """Associate serial nodes with their nearest USB interface ancestor."""
     result = {}
 
     def visit(node, interface=None):
@@ -513,14 +415,13 @@ def bridge_command(port, command, arguments, force=False):
         esptool(port.device, "--after=no-reset", "read-mac", chip="esp32p4", rom=True)
         return
     image = Path(arguments[0])
-    data = image.read_bytes()
     if command == "flash":
+        data = image.read_bytes()
         if image_board(image, data, chip=18) != fields[1]:
             raise ProtocolError("The firmware declares another board")
         name, location = "factory", fields[5:7]
     else:
-        if len(data) < TZDATA_HEADER or data[:4] != b"TZL2" or int.from_bytes(data[40:44], "little") != len(data):
-            raise ProtocolError("Invalid TZL2 time zone table")
+        data = tzdata_table(image)
         name, location = "tzdata", fields[7:9]
     offset, size = partition(name)
     if tuple(map(int, location)) != (offset, size) or len(data) > size:
@@ -625,7 +526,7 @@ def print_hello(payload, serial_number=None):
     color = ORANGE if health else GREEN
     status = f"ALERT (0x{health:X}{' ' + ', '.join(failures) if failures else ''})" if health else "OK (0x0)"
     print(f"{'Health':20} {color}{status}{RESET}")
-    service = SERVICE_NAMES[hello.service] if hello.service < len(SERVICE_NAMES) else SERVICE_NAMES[0]
+    service = SERVICE_NAMES[hello.service] if hello.service < len(SERVICE_NAMES) else str(hello.service)
     print(f"{'Service commands':20} {service}")
     print(f"{'Load':20} core0 {percent(core0)}, core1 {percent(core1)}, overall {percent(overall)}")
     for label, memory in (("Internal RAM", hello.internal), ("PSRAM", hello.psram)):
@@ -634,53 +535,20 @@ def print_hello(payload, serial_number=None):
 
 
 def read_state(send, component):
-    """The State as hex, and a note when it is not as long as this client expects."""
-    state = send(COMMANDS["read"], read_payload(component))
-    size = COMPONENTS[component][1]
-    note = "" if len(state) == size else f", this client expects {size}"
-    return f"{component}: {len(state)} bytes{note}\n{hexdump(state)}"
+    state = send(COMMANDS["read"], bytes([COMPONENTS[component]]))
+    return f"{component}: {len(state)} bytes\n{hexdump(state)}"
 
 
 def write_state(send, component, offset, data):
     """Replaces bytes of a State and shows them as read before and after. A poll may replace them again."""
-    before = send(COMMANDS["read"], read_payload(component))
-    state = patched(component, before, offset, data)
-    send(COMMANDS["write"], write_payload(component, offset, len(data), state))
-    after = send(COMMANDS["read"], read_payload(component))
+    before = send(COMMANDS["read"], bytes([COMPONENTS[component]]))
+    # WRITE carries the complete State. The device copies length bytes of it at offset.
+    state = before[:offset] + data + before[offset + len(data):]
+    send(COMMANDS["write"], WRITE.pack(COMPONENTS[component], offset, len(data)) + state)
+    after = send(COMMANDS["read"], bytes([COMPONENTS[component]]))
     end = offset + len(data)
     return (f"{component}: wrote {len(data)} bytes at offset {offset}\n"
             f"before\n{hexdump(before[offset:end], offset)}\nafter\n{hexdump(after[offset:end], offset)}")
-
-
-def service_arguments(command, arguments):
-    """What a service command does with a way to send, or None for another command. ValueError names a misuse."""
-    if command == "flash":
-        if len(arguments) != 1:
-            raise ValueError("flash takes an image file")
-        return None
-    if command == "flash-tzdata":
-        if len(arguments) != 1:
-            raise ValueError("flash-tzdata takes a table file")
-        return None
-    if command not in ("read", "write"):
-        if arguments:
-            raise ValueError(f"{command or 'listing devices'} takes no arguments")
-        return None
-    if not arguments or arguments[0] not in COMPONENTS:
-        raise ValueError(f"{command} needs a component: {', '.join(COMPONENTS)}")
-    component = arguments[0]
-    if command == "read":
-        if len(arguments) != 1:
-            raise ValueError("read takes a component only")
-        return lambda send: read_state(send, component)
-    if len(arguments) < 3:
-        raise ValueError("write needs a component, an offset and the bytes as hex")
-    offset, data = int(arguments[1], 0), bytes.fromhex("".join(arguments[2:]))
-    if offset < 0:
-        raise ValueError("write offset must be non-negative")
-    if not data:
-        raise ValueError("write needs at least one byte")
-    return lambda send: write_state(send, component, offset, data)
 
 
 # Espressif's identity, shared by the ROM download port and the USB Serial/JTAG console of a build
@@ -716,23 +584,20 @@ def snapshot(usb):
         yield records, list(usb.ports())
 
 
-def is_espressif(port):
-    return (port.vid, port.pid) == ESPRESSIF_USB
-
-
 def flash_target(usb, selector, board, force):
     """The first matching device, or None when nothing enumerates.
 
     A confirmed device is flashed without asking: an AIRGREP whose HELLO reports the image's board,
-    legacy AIRGREP firmware, an Espressif port named by the selector, or with force any device that
-    gives no HELLO, an empty one or one in its ROM. A board mismatch against HELLO stays an error.
+    an Espressif port named by the selector, or with force any device that gives no HELLO, an empty
+    one or one in its ROM. A board mismatch against HELLO stays an error.
     """
     selected = identity(selector) if selector else None
     if selector and selected is None:
         raise ProtocolError("--serial must be a factory MAC, with optional airgrep- prefix or colons")
     with snapshot(usb) as (records, ports):
         candidates = [(identity(record.serial_number), record, True) for record in records]
-        candidates.extend((identity(port.serial_number), port, False) for port in ports if is_espressif(port))
+        candidates.extend((identity(port.serial_number), port, False) for port in ports
+                          if (port.vid, port.pid) == ESPRESSIF_USB)
         if selector:
             candidates = [candidate for candidate in candidates if candidate[0] == selected]
         if not candidates:
@@ -748,10 +613,8 @@ def flash_target(usb, selector, board, force):
             return SimpleNamespace(mac=mac, confirmed=bool(selector) or force)
         print_device(record, ports, interface_numbers(ports))
         print(flush=True)
-        if is_legacy_cdc(record):
-            return SimpleNamespace(mac=mac, confirmed=True)
         try:
-            payload = exchange(usb.core, usb.util, record, COMMANDS["hello"])
+            payload = session(usb.core, usb.util, record, lambda send: send(COMMANDS["hello"]))
         except (ProtocolError, OSError) as error:
             print(f"No HELLO reply: {error}\n", flush=True)
             return SimpleNamespace(mac=mac, confirmed=force)
@@ -772,9 +635,9 @@ def confirm(question):
 
 
 def enter_bootloader(usb, selected):
-    """Sends an AIRGREP into its ROM. An Espressif port needs nothing, esptool resets it into the ROM."""
     with snapshot(usb) as (records, ports):
-        espressif = [port for port in ports if is_espressif(port) and identity(port.serial_number) == selected]
+        espressif = [port for port in ports
+                     if (port.vid, port.pid) == ESPRESSIF_USB and identity(port.serial_number) == selected]
         if len(espressif) > 1:
             raise ProtocolError("Multiple Espressif ports report the selected factory MAC")
         if espressif:
@@ -783,15 +646,14 @@ def enter_bootloader(usb, selected):
         if len(matches) != 1:
             raise ProtocolError("Selected AIRGREP device disappeared or has ambiguous USB identity")
         print(f"Entering bootloader on {selected}.", flush=True)
-        send_dfu(usb.core, usb.util, matches[0])
+        session(usb.core, usb.util, matches[0], lambda send: send(COMMANDS["dfu"]))
 
 
 def wait_rom_port(usb, selected):
-    """The Espressif ROM port of the selected device, once it enumerates."""
     deadline = time.monotonic() + FLASH_TIMEOUT
     while True:
         ports = list(usb.ports())
-        matches = [port.device for port in ports if is_espressif(port)
+        matches = [port.device for port in ports if (port.vid, port.pid) == ESPRESSIF_USB
                    and identity(port.serial_number) == selected]
         if len(matches) > 1:
             raise ProtocolError("Multiple ports report the selected factory MAC")
@@ -803,8 +665,7 @@ def wait_rom_port(usb, selected):
         time.sleep(min(0.2, remaining))
 
 
-def into_rom(usb, selector, board, image, force):
-    """The MAC and ROM port of the device to flash with image, or None when the user declines."""
+def enter_rom(usb, selector, board, image, force):
     target = flash_target(usb, selector, board, force)
     if target is None:
         raise ProtocolError("Not flashed. Connect the device, or hold BOOT while connecting for ROM download mode")
@@ -827,6 +688,13 @@ def partition(name):
         if fields[0] == name:
             return int(fields[3], 0), int(fields[4], 0)
     raise ProtocolError(f"partitions.csv has no {name} partition")
+
+
+def tzdata_table(path):
+    data = path.read_bytes()
+    if len(data) < TZDATA_HEADER or data[:4] != b"TZL2" or int.from_bytes(data[40:44], "little") != len(data):
+        raise ProtocolError(f"{path} is no TZL2 time zone table")
+    return data
 
 
 def image_board(image, data, chip=9):
@@ -856,7 +724,7 @@ def wait_console(usb, selected):
         interfaces = interface_numbers(ports)
         mine = [port for port in ports if identity(port.serial_number) == selected]
         airgrep = [port.device for port in console_ports(mine, interfaces)]
-        espressif = [port.device for port in mine if is_espressif(port)]
+        espressif = [port.device for port in mine if (port.vid, port.pid) == ESPRESSIF_USB]
         if len(airgrep) > 1 or len(espressif) > 1:
             raise ProtocolError("Multiple ports report the selected factory MAC")
         if airgrep:
@@ -878,7 +746,7 @@ def flash(image, selector, force):
     board = image_board(image, data)
     require_picocom()
     usb = flash_usb()
-    target = into_rom(usb, selector, board, image.name, force)
+    target = enter_rom(usb, selector, board, image.name, force)
     if target is None:
         return
     mac, port = target
@@ -894,13 +762,11 @@ def flash_tzdata(table, selector, force):
     The TZL2 header names release, dataset, cell size and length, so an equal header is an equal table.
     """
     offset, size = partition("tzdata")
-    data = table.read_bytes()
-    if len(data) < TZDATA_HEADER or data[:4] != b"TZL2":
-        raise ProtocolError(f"{table} is no TZL2 time zone table")
+    data = tzdata_table(table)
     if len(data) > size:
         raise ProtocolError(f"{table} has {len(data)} bytes, the tzdata partition {size}")
     usb = flash_usb()
-    target = into_rom(usb, selector, None, table.name, force)
+    target = enter_rom(usb, selector, None, table.name, force)
     if target is None:
         return
     _, port = target
@@ -917,68 +783,59 @@ def flash_tzdata(table, selector, force):
     print(f"Time zone table written, {len(data)} bytes at {hex(offset)}.")
 
 
-# Orange needs your hands or deletes data, blue is yours to adapt, the rest is copied as it stands.
-def command(line):
-    """A command colored as the argparse help: options in OPTION, the rest in PROG, ${VERSION} to fill in."""
-    def word(text):
-        color = OPTION if text.startswith("--") else PROG
-        return color + text.replace("${VERSION}", f"{ORANGE}${{VERSION}}{color}") + RESET if text else text
-    return " ".join(word(text) for text in line.split(" "))
-
-
-BRICKED = f"""\
+BRICKED = """\
 
 🧱🧱🧱🧱🧱🧱🧱🧱🧱🧱🧱🧱🧱🧱
 My device is 🧱. What now?
 🧱🧱🧱🧱🧱🧱🧱🧱🧱🧱🧱🧱🧱🧱
 
-    0. Activate ESP-IDF ({command("source ~/.espressif/tools/activate_idf_….sh")})
+    0. Activate ESP-IDF (source ~/.espressif/tools/activate_idf_….sh)
        Also, build the images as per README.adoc or download them.
 
-    1. Hold {ORANGE}BOOT{RESET} while connecting the device
+    1. Hold BOOT while connecting the device
 
-    2. $ {command("python -m esptool --chip esp32s3 --after no-reset erase-flash")}
+    2. $ python -m esptool --chip esp32s3 --after no-reset erase-flash
 
-    3. $ {command("python -m esptool --chip esp32s3 --after no-reset write-flash \\")}
-         {command("  0x0 build/s3/bootloader/bootloader.bin 0x8000 build/s3/partition_table/partition-table.bin")}
+    3. $ python -m esptool --chip esp32s3 --after no-reset write-flash \\
+           0x0 build/s3/bootloader/bootloader.bin 0x8000 build/s3/partition_table/partition-table.bin
 
-    4. $ {command("tools/airgrep.py flash build/images/airgrep-s3-${VERSION}.bin --force")}
+    4. $ tools/airgrep.py flash build/images/airgrep-s3-${VERSION}.bin --force
 
-    5. $ {command("tools/airgrep.py flash-tzdata tzdb/build/tzdata.bin --force")}
+    5. $ tools/airgrep.py flash-tzdata tzdb/build/tzdata.bin --force
 
-    6. {GREEN}Done{RESET} 🛩️
+    6. Done 🛩️
 
- ℹ️ {ORANGE}erase-flash{RESET} also clears the stored settings, skip it when only the image is broken.
+ ℹ️ erase-flash also clears the stored settings, skip it when only the image is broken.
 """
 
 
 def main(argv=None):
-    global conversation_ns
-    conversation_ns = 0
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("command", nargs="?", choices=(*COMMANDS, "console", "flash", "flash-tzdata", "bricked"),
-                        help="Command to execute, or omit to list connected devices")
-    parser.add_argument("arguments", nargs="*", metavar="ARGUMENT",
-                        help="read COMPONENT prints a State as hex. write COMPONENT OFFSET HEX replaces bytes of it. "
-                             f"Components: {', '.join(COMPONENTS)}. Both need firmware with service commands")
-    parser.add_argument("--port", help="Explicit console serial device, only for console")
-    parser.add_argument("--serial", help="Select an AIRGREP device by its USB serial number")
-    parser.add_argument("--force", action="store_true",
-                        help="flash and flash-tzdata write without asking a device that gives no HELLO, empty or in its "
-                             "ROM. flash-tzdata also writes a table the device holds already")
+    serial = {"help": "Select an AIRGREP device by its USB serial number"}
+    parser.add_argument("--serial", **serial)
+    parser.set_defaults(port=None, force=False, file=None)
+    commands = parser.add_subparsers(dest="command", help="Command to execute, or omit to list connected devices")
+    for name in ("hello", "reboot", "dfu"):
+        commands.add_parser(name).add_argument("--serial", default=argparse.SUPPRESS, **serial)
+    read = commands.add_parser("read", help="Print a State as hex. Needs firmware with service commands")
+    write = commands.add_parser("write", help="Replace bytes of a State. Needs firmware with service commands")
+    for command in (read, write):
+        command.add_argument("--serial", default=argparse.SUPPRESS, **serial)
+        command.add_argument("component", choices=COMPONENTS)
+    write.add_argument("offset", type=lambda text: int(text, 0))
+    write.add_argument("data", nargs="+", type=bytes.fromhex, metavar="HEX")
+    console = commands.add_parser("console").add_mutually_exclusive_group()
+    console.add_argument("--port", help="Explicit console serial device")
+    console.add_argument("--serial", default=argparse.SUPPRESS, **serial)
+    for name, file in (("flash", "IMAGE"), ("flash-tzdata", "TABLE")):
+        command = commands.add_parser(name)
+        command.add_argument("--serial", default=argparse.SUPPRESS, **serial)
+        command.add_argument("file", type=Path, metavar=file)
+        command.add_argument("--force", action="store_true",
+                             help="Write without asking a device that gives no HELLO, empty or in its ROM. "
+                                  "flash-tzdata also writes a table the device holds already")
+    commands.add_parser("bricked")
     args = parser.parse_args(argv)
-    try:
-        service = service_arguments(args.command, args.arguments)
-    except ValueError as error:
-        parser.error(str(error))
-    if args.port and args.serial:
-        parser.error("Use either --port or --serial")
-    if args.port and args.command != "console":
-        parser.error("--port is only supported for console")
-    if args.force and args.command not in ("flash", "flash-tzdata"):
-        parser.error("--force is only supported for flash and flash-tzdata")
-    if args.serial and args.command == "bricked":
-        parser.error("--serial is not supported for bricked")
     if args.command == "bricked":
         print(BRICKED)
         return 0
@@ -1001,41 +858,40 @@ def main(argv=None):
             bridge_ports = uart_bridges(ports, selector)
             if bridge_ports:
                 if len(bridge_ports) != 1 or (not selector and any(
-                        (p.vid, p.pid) in (APP_USB, LEGACY_USB, ESPRESSIF_USB) for p in ports)):
+                        (p.vid, p.pid) in (APP_USB, ESPRESSIF_USB) for p in ports)):
                     raise ProtocolError("Multiple devices connected, select one with --serial")
                 if not selector:
                     usb = load_usb()
                     with usb_snapshot(usb.core, usb.util, usb.backend) as records:
                         if records:
                             raise ProtocolError("Multiple devices connected, select one with --serial")
-                bridge_command(bridge_ports[0], args.command, args.arguments, args.force)
+                bridge_command(bridge_ports[0], args.command, [args.file], args.force)
                 return 0
         if args.command == "flash":
-            flash(Path(args.arguments[0]), selector, args.force)
+            flash(args.file, selector, args.force)
             return 0
         if args.command == "flash-tzdata":
-            flash_tzdata(Path(args.arguments[0]), selector, args.force)
+            flash_tzdata(args.file, selector, args.force)
             return 0
         if args.command == "console":
             require_picocom()
-        if args.command == "console":
-            device = args.port or select_port(ports, interfaces, selector)
-            open_console(device)
+            open_console(args.port or select_port(ports, interfaces, selector))
         usb = load_usb()
         with usb_snapshot(usb.core, usb.util, usb.backend) as records:
             if args.command is None:
-                print_devices(records, ports, interfaces, args.serial or None)
+                print_devices(records, ports, interfaces, selector)
                 return 0
             record = select_usb(records, selector)
             print_device(record, ports, interfaces)
             print(flush=True)
-            if args.command == "dfu":
-                payload = send_dfu(usb.core, usb.util, record)
-            elif service:
-                print(session(usb.core, usb.util, record, service))
+            if args.command == "read":
+                print(session(usb.core, usb.util, record, lambda send: read_state(send, args.component)))
                 return 0
-            else:
-                payload = exchange(usb.core, usb.util, record, COMMANDS[args.command])
+            if args.command == "write":
+                print(session(usb.core, usb.util, record,
+                              lambda send: write_state(send, args.component, args.offset, b"".join(args.data))))
+                return 0
+            payload = session(usb.core, usb.util, record, lambda send: send(COMMANDS[args.command]))
             if args.command == "hello":
                 print_hello(payload, record.serial_number)
             elif args.command == "dfu":
@@ -1043,7 +899,7 @@ def main(argv=None):
             else:
                 print("Reboot acknowledged.")
         return 0
-    except (ProtocolError, OSError) as error:
+    except (ProtocolError, OSError, struct.error) as error:
         print(f"airgrep: {error}", file=sys.stderr)
         return 1
     except subprocess.CalledProcessError as error:
@@ -1051,9 +907,6 @@ def main(argv=None):
         return error.returncode if error.returncode > 0 else 1
     except KeyboardInterrupt:
         return 130
-    finally:
-        if conversation_ns:
-            print(f"\nStats: {conversation_ns / 1_000_000:.0f} ms USB I/O")
 
 
 if __name__ == "__main__":

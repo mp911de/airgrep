@@ -1,10 +1,8 @@
 #!/usr/bin/env python3
 """Use the display of a fixture device and check what it does, not how it looks.
 
-Two parts. The walk taps every sequence of header left, header right and back up to a length and checks
-which page ends up in front, against a model of the navigation in docs/ui-design/screens.md. The cases
-are single behaviours: each names its gestures, the page in front at the end and the actions the display
-must have asked for, exactly.
+The cases are single behaviours: each names its gestures, the page in front at the end and the actions the
+display must have asked for, exactly.
 
 The page in front is read from a snapshot. check-screens.py compares the same pages with the design.
 Needs Pillow.
@@ -12,8 +10,8 @@ Needs Pillow.
 
 import argparse
 from concurrent.futures import ThreadPoolExecutor
-import itertools
 from pathlib import Path
+import re
 import subprocess
 import sys
 
@@ -23,6 +21,8 @@ FIRMWARE = Path(__file__).resolve().parents[1]
 DISPLAY = "800x480-touch"
 RENDER = FIRMWARE / "utility/build/test_render"
 DISPLAY_LIBRARY = FIRMWARE / f"utility/build/airgrep Utility.app/Contents/Frameworks/display-{DISPLAY}.dylib"
+VARIANT = (FIRMWARE / "components/display/variants" / DISPLAY / "variant.hpp").read_text()
+SIZE = tuple(int(re.search(rf"{side} = (\d+);", VARIANT).group(1)) for side in ("WIDTH", "HEIGHT"))
 OUTPUT = FIRMWARE / "utility/build/behaviour"
 
 LEFT, RIGHT, BACK = "tap:100,32", "tap:700,32", "tap:30,96"
@@ -32,6 +32,10 @@ TO_INFO, LICENSES, FIRST_LICENSE = "drag:200,460,200,70", "tap:200,448", "tap:20
 # Theme is on the page as it opens, Track history, the Simple half of Symbols and Conflict Indicator at its end.
 DARK, TRACK_HISTORY, SIMPLE_SYMBOLS, CONFLICT_INDICATOR = "tap:735,453", "tap:745,157", "tap:745,221", "tap:745,285"
 PLANE_SYMBOLS = "tap:640,221"
+# A display with a backlight to dim has the brightness rows below Theme, the automatic row only with a light sensor.
+# At the end of System they take the places of Track history and Symbols, which follow them.
+DIMMABLE, SENSOR = "normal backlight", "normal light-sensor"
+AUTO_BRIGHTNESS, DIMMER, BRIGHTER, TRACK_HISTORY_BELOW = "tap:745,157", "tap:585,221", "tap:762,221", "tap:745,285"
 TRACK, ZOOM_OUT, ZOOM_IN = "tap:344,104", "tap:56,440", "tap:344,440"
 # On System and on the pages of the time zone choice. A fixture starts with Automatic on and detects Berlin, no-fix
 # detects no zone.
@@ -68,46 +72,50 @@ PAGES = {
     "altitude": [LEFT, ALTITUDE_ROW],
 }
 
-# Page in front and tap to the page in front after it. The back position is the radar on Home.
-TAPS = {"left": LEFT, "right": RIGHT, "back": BACK}
-NEXT = {
-    ("home", "left"): "system", ("home", "right"): "wifi", ("home", "back"): "home",
-    ("system", "left"): "system", ("system", "right"): "wifi", ("system", "back"): "home",
-    ("wifi", "left"): "system", ("wifi", "right"): "wifi", ("wifi", "back"): "home",
-}
-
-TO_LICENSES = PAGES["licenses"]
-TO_LICENSE = PAGES["license"]
-TO_ICAO = PAGES["icao"]
-TO_CALLSIGN = PAGES["callsign"]
-TO_ALTITUDE = PAGES["altitude"]
-
 
 def typed(text):
     return [HEX[character] for character in text]
 
 
 # Name, fixture with its display settings, gestures, page in front at the end, actions.
-# A page of None is not checked. A fixture stores the address 3D2A7F and the callsign DEABC.
+# A page of None is not checked.
 MUTE = [SWIPE_LEFT, TRAILING_ACTION]
 CASES = [
-    ("swipe and tap mutes", "advisory", [SWIPE_LEFT, TRAILING_ACTION], "home", ["mute DDE4A1"]),
+    ("swipe and tap mutes", "advisory", MUTE, "home", ["mute DDE4A1"]),
     ("swipe alone mutes nothing", "advisory", [SWIPE_LEFT], "home", []),
     ("tap elsewhere closes the row", "advisory", [SWIPE_LEFT, RADAR, TRAILING_ACTION], "home", []),
     ("idle closes the row", "advisory", [SWIPE_LEFT, IDLE, TRAILING_ACTION], "home", []),
     ("bell ends the mute", "advisory", MUTE + [BELL], "home", ["mute DDE4A1", "unmute DDE4A1"]),
     ("swipe and tap ends the mute", "advisory", MUTE + [SWIPE_LEFT, TRAILING_ACTION], "home",
      ["mute DDE4A1", "unmute DDE4A1"]),
-    ("swipe and tap sets own ship", "own-ship", [SWIPE_RIGHT, LEADING_ACTION], "home", ["set_own_ship 3D2A7F"]),
+    ("swipe and tap sets own ship", "own-ship no-own-ship", [SWIPE_RIGHT, LEADING_ACTION], "home", ["set_own_ship 3D2A7F"]),
     ("no own ship on another target", "normal", [SWIPE_RIGHT, LEADING_ACTION], "home", []),
-    ("theme", "normal", [LEFT, DARK], None, ["set_dark_theme 1"]),
+    ("theme", "normal", [LEFT, DARK], None, ["set_theme 1"]),
     ("track history", "normal", [LEFT, TO_INFO, TRACK_HISTORY], "system", ["set_track_history 1"]),
-    ("simple symbols", "normal", [LEFT, TO_INFO, SIMPLE_SYMBOLS], "system", ["set_simple_symbols 1"]),
+    ("simple symbols", "normal", [LEFT, TO_INFO, SIMPLE_SYMBOLS], "system", ["set_symbol_style 1"]),
     ("the chosen symbols again", "normal", [LEFT, TO_INFO, PLANE_SYMBOLS], "system", []),
-    ("plane symbols", "normal simple-symbols", [LEFT, TO_INFO, PLANE_SYMBOLS], "system", ["set_simple_symbols 0"]),
+    ("plane symbols", "normal simple-symbols", [LEFT, TO_INFO, PLANE_SYMBOLS], "system", ["set_symbol_style 0"]),
     ("conflict indicator", "normal", [LEFT, TO_INFO, CONFLICT_INDICATOR], "system", ["set_conflict_indicator 1"]),
     ("conflict indicator off", "normal conflict-indicator", [LEFT, TO_INFO, CONFLICT_INDICATOR], "system",
      ["set_conflict_indicator 0"]),
+    ("brighter", f"{SENSOR} brightness=5", [LEFT, TO_INFO, BRIGHTER], "system", ["set_brightness_step 6"]),
+    ("dimmer", f"{SENSOR} brightness=5", [LEFT, TO_INFO, DIMMER], "system", ["set_brightness_step 4"]),
+    ("brighter stops at step 10", f"{SENSOR} brightness=9", [LEFT, TO_INFO, BRIGHTER, BRIGHTER], "system",
+     ["set_brightness_step 10"]),
+    ("dimmer stops at step 1", f"{SENSOR} brightness=2", [LEFT, TO_INFO, DIMMER, DIMMER], "system",
+     ["set_brightness_step 1"]),
+    ("the edge of the row is the plus", f"{SENSOR} brightness=5", [LEFT, TO_INFO, "tap:762,191"], "system",
+     ["set_brightness_step 6"]),
+    ("automatic brightness", f"{SENSOR} brightness=5", [LEFT, TO_INFO, AUTO_BRIGHTNESS], "system",
+     ["set_brightness_mode 1"]),
+    ("automatic brightness off", f"{SENSOR} auto-brightness=5", [LEFT, TO_INFO, AUTO_BRIGHTNESS], "system",
+     ["set_brightness_mode 0"]),
+    ("automatic is moved from its own step", f"{SENSOR} brightness=9 auto-brightness=5", [LEFT, TO_INFO, DIMMER], "system",
+     ["set_brightness_step 4"]),
+    ("no automatic row without a light sensor", f"{DIMMABLE} brightness=3", [LEFT, TO_INFO, "tap:762,157"], "system",
+     ["set_brightness_step 4"]),
+    ("track history below the brightness rows", SENSOR, [LEFT, TO_INFO, TRACK_HISTORY_BELOW], "system",
+     ["set_track_history 1"]),
     ("track button", "normal", [TRACK], None, ["set_track_history 1"]),
     ("time zone row is display only", "normal", [LEFT, TIME_ZONE], "system", []),
     ("automatic off", "normal", [LEFT, AUTOMATIC], None, ["set_time_zone_automatic 0"]),
@@ -124,58 +132,66 @@ CASES = [
     ("zoom out", "normal", [ZOOM_OUT], None, ["set_radar_range 8"]),
     ("zoom in stops at the nearest range", "normal", [ZOOM_IN, ZOOM_IN], None, ["set_radar_range 2"]),
     ("zoom out and in", "normal", [ZOOM_OUT, ZOOM_IN], "home", ["set_radar_range 8", "set_radar_range 4"]),
-    ("licenses and back", "normal", TO_LICENSES + [BACK], "system", []),
-    ("licenses twice", "normal", TO_LICENSES + [BACK, LICENSES], "licenses", []),
-    ("license and back", "normal", TO_LICENSE + [BACK], "licenses", []),
-    ("license title goes back one level", "normal", TO_LICENSE + ["tap:100,96"], "licenses", []),
+    ("header left from System returns home", "normal", [LEFT, LEFT], "home", []),
+    ("header right from System returns home", "normal", [LEFT, RIGHT], "home", []),
+    ("back from System returns home", "normal", [LEFT, BACK], "home", []),
+    ("header right opens Wi-Fi and Battery", "normal", [RIGHT], "wifi", []),
+    ("header left from Wi-Fi and Battery returns home", "normal", [RIGHT, LEFT], "home", []),
+    ("header right from Wi-Fi and Battery returns home", "normal", [RIGHT, RIGHT], "home", []),
+    ("back from Wi-Fi and Battery returns home", "normal", [RIGHT, BACK], "home", []),
+    ("the radar under the back position opens nothing", "normal", [BACK, BACK], "home", []),
+    ("header left opens System after a tap on the radar", "normal", [BACK, LEFT], "system", []),
+    ("header right opens Wi-Fi and Battery after a tap on the radar", "normal", [BACK, RIGHT], "wifi", []),
+    ("licenses and back", "normal", PAGES["licenses"] + [BACK], "system", []),
+    ("licenses twice", "normal", PAGES["licenses"] + [BACK, LICENSES], "licenses", []),
+    ("license and back", "normal", PAGES["license"] + [BACK], "licenses", []),
+    ("license title goes back one level", "normal", PAGES["license"] + ["tap:100,96"], "licenses", []),
     ("wifi back row reaches the far edge", "normal", [RIGHT, "tap:799,96"], "home", []),
-    ("altitude field goes back", "normal", TO_ALTITUDE + ["tap:740,96"], "system", []),
-    ("license twice", "normal", TO_LICENSE + [BACK, FIRST_LICENSE], "license", []),
-    ("license and back to system", "normal", TO_LICENSE + [BACK, BACK], "system", []),
-    ("license and back to home", "normal", TO_LICENSE + [BACK, BACK, BACK], "home", []),
-    ("header left from license", "normal", TO_LICENSE + [LEFT], "system", []),
-    ("header right from license", "normal", TO_LICENSE + [RIGHT], "wifi", []),
-    ("header right from license and back", "normal", TO_LICENSE + [RIGHT, BACK], "home", []),
-    ("system after license", "normal", TO_LICENSE + [RIGHT, BACK, LEFT], "system", []),
+    ("altitude field goes back", "normal", PAGES["altitude"] + ["tap:740,96"], "system", []),
+    ("license twice", "normal", PAGES["license"] + [BACK, FIRST_LICENSE], "license", []),
+    ("license and back to system", "normal", PAGES["license"] + [BACK, BACK], "system", []),
+    ("license and back to home", "normal", PAGES["license"] + [BACK, BACK, BACK], "home", []),
+    ("header left from license returns home", "normal", PAGES["license"] + [LEFT], "home", []),
+    ("header right from license returns home", "normal", PAGES["license"] + [RIGHT], "home", []),
+    ("header opens its page after the return", "normal", PAGES["license"] + [RIGHT, LEFT], "system", []),
     ("idle returns home", "normal", [LEFT, IDLE], "home", []),
     ("idle returns home from wifi", "normal", [RIGHT, IDLE], "home", []),
-    ("licenses stay longer", "normal", TO_LICENSES + [IDLE], "licenses", []),
-    ("idle returns home from licenses", "normal", TO_LICENSES + [IDLE_READING], "home", []),
-    ("idle returns home from license", "normal", TO_LICENSE + [IDLE_READING], "home", []),
-    ("address entry stays longer", "normal", TO_ICAO + [IDLE], "icao", []),
-    ("idle returns home from address entry", "normal", TO_ICAO + [IDLE_READING], "home", []),
-    ("idle returns home from callsign entry", "normal", TO_CALLSIGN + [IDLE_READING], "home", []),
-    ("address typed and saved", "normal", TO_ICAO + typed("3C65A9") + [HEX_SAVE], "system", ["set_own_ship 3C65A9"]),
-    ("back drops the address", "normal", TO_ICAO + typed("3C65A9") + [BACK], "system", []),
-    ("five characters are not saved", "normal", TO_ICAO + typed("3C65A") + [HEX_SAVE], "icao", []),
-    ("the stored address is not saved again", "normal", TO_ICAO + [HEX_SAVE], "icao", []),
-    ("a seventh character is ignored", "normal", TO_ICAO + typed("3C65A91") + [HEX_SAVE], "system",
+    ("licenses stay longer", "normal", PAGES["licenses"] + [IDLE], "licenses", []),
+    ("idle returns home from licenses", "normal", PAGES["licenses"] + [IDLE_READING], "home", []),
+    ("idle returns home from license", "normal", PAGES["license"] + [IDLE_READING], "home", []),
+    ("address entry stays longer", "normal", PAGES["icao"] + [IDLE], "icao", []),
+    ("idle returns home from address entry", "normal", PAGES["icao"] + [IDLE_READING], "home", []),
+    ("idle returns home from callsign entry", "normal", PAGES["callsign"] + [IDLE_READING], "home", []),
+    ("address typed and saved", "normal", PAGES["icao"] + typed("3C65A9") + [HEX_SAVE], "system", ["set_own_ship 3C65A9"]),
+    ("back drops the address", "normal", PAGES["icao"] + typed("3C65A9") + [BACK], "system", []),
+    ("five characters are not saved", "normal", PAGES["icao"] + typed("3C65A") + [HEX_SAVE], "icao", []),
+    ("the stored address is not saved again", "normal", PAGES["icao"] + [HEX_SAVE], "icao", []),
+    ("a seventh character is ignored", "normal", PAGES["icao"] + typed("3C65A91") + [HEX_SAVE], "system",
      ["set_own_ship 3C65A9"]),
-    ("delete removes the last character", "normal", TO_ICAO + typed("3C65A9") + [HEX_DELETE] + typed("8") + [HEX_SAVE],
+    ("delete removes the last character", "normal", PAGES["icao"] + typed("3C65A9") + [HEX_DELETE] + typed("8") + [HEX_SAVE],
      "system", ["set_own_ship 3C65A8"]),
-    ("delete first empties the field, save removes the address", "normal", TO_ICAO + [HEX_DELETE, HEX_SAVE], "system",
+    ("delete first empties the field, save removes the address", "normal", PAGES["icao"] + [HEX_DELETE, HEX_SAVE], "system",
      ["set_own_ship none"]),
-    ("nothing to remove without an address", "normal no-own-ship", TO_ICAO + [HEX_DELETE, HEX_SAVE], "icao", []),
-    ("a draft does not survive back", "normal", TO_ICAO + typed("3C65A9") + [BACK, ICAO_ROW, HEX_SAVE], "icao", []),
-    ("callsign typed and saved", "normal", TO_CALLSIGN + [LAST_ROW_FIRST, KEYBOARD_SAVE], "system",
+    ("nothing to remove without an address", "normal no-own-ship", PAGES["icao"] + [HEX_DELETE, HEX_SAVE], "icao", []),
+    ("a draft does not survive back", "normal", PAGES["icao"] + typed("3C65A9") + [BACK, ICAO_ROW, HEX_SAVE], "icao", []),
+    ("callsign typed and saved", "normal", PAGES["callsign"] + [LAST_ROW_FIRST, KEYBOARD_SAVE], "system",
      ["set_own_callsign Z"]),
-    ("german keyboard", "normal language=de", TO_CALLSIGN + [LAST_ROW_FIRST, KEYBOARD_SAVE], "system",
+    ("german keyboard", "normal language=de", PAGES["callsign"] + [LAST_ROW_FIRST, KEYBOARD_SAVE], "system",
      ["set_own_callsign Y"]),
-    # A fixture stores an altitude filter of 3000 ft.
-    ("altitude typed and saved", "normal", TO_ALTITUDE + typed("2700") + [HEX_SAVE], "system", ["set_altitude_filter 2700"]),
-    ("a fifth digit of the altitude is ignored", "normal", TO_ALTITUDE + typed("99991") + [HEX_SAVE], "system",
+    ("altitude typed and saved", "normal", PAGES["altitude"] + typed("2700") + [HEX_SAVE], "system", ["set_altitude_filter 2700"]),
+    ("a fifth digit of the altitude is ignored", "normal", PAGES["altitude"] + typed("99991") + [HEX_SAVE], "system",
      ["set_altitude_filter 9999"]),
-    ("zero switches the altitude filter off", "normal", TO_ALTITUDE + typed("0") + [HEX_SAVE], "system",
+    ("zero switches the altitude filter off", "normal", PAGES["altitude"] + typed("0") + [HEX_SAVE], "system",
      ["set_altitude_filter 0"]),
-    ("a number has no leading zero", "normal", TO_ALTITUDE + typed("0300") + [HEX_SAVE], "system",
+    ("a number has no leading zero", "normal", PAGES["altitude"] + typed("0300") + [HEX_SAVE], "system",
      ["set_altitude_filter 300"]),
-    ("zeros before the stored number are not saved", "normal", TO_ALTITUDE + typed("003000") + [HEX_SAVE], "altitude", []),
-    ("the stored number is not saved again", "normal", TO_ALTITUDE + [HEX_SAVE], "altitude", []),
-    ("a number that was typed again is not saved", "normal", TO_ALTITUDE + typed("3000") + [HEX_SAVE], "altitude", []),
-    ("no number is not saved", "normal", TO_ALTITUDE + [HEX_DELETE, HEX_SAVE], "altitude", []),
-    ("back drops the number", "normal", TO_ALTITUDE + typed("5") + [BACK], "system", []),
-    ("number entry stays longer", "normal", TO_ALTITUDE + [IDLE], "altitude", []),
-    ("idle returns home from number entry", "normal", TO_ALTITUDE + [IDLE_READING], "home", []),
+    ("zeros before the stored number are not saved", "normal altitude-filter=3000", PAGES["altitude"] + typed("003000") + [HEX_SAVE], "altitude", []),
+    ("the stored number is not saved again", "normal", PAGES["altitude"] + [HEX_SAVE], "altitude", []),
+    ("a number that was typed again is not saved", "normal altitude-filter=3000", PAGES["altitude"] + typed("3000") + [HEX_SAVE], "altitude", []),
+    ("no number is not saved", "normal", PAGES["altitude"] + [HEX_DELETE, HEX_SAVE], "altitude", []),
+    ("back drops the number", "normal", PAGES["altitude"] + typed("5") + [BACK], "system", []),
+    ("number entry stays longer", "normal", PAGES["altitude"] + [IDLE], "altitude", []),
+    ("idle returns home from number entry", "normal", PAGES["altitude"] + [IDLE_READING], "home", []),
     ("a row below the band mutes its target", "normal range=2", [BEYOND_SWIPE_LEFT, BEYOND_TRAILING_ACTION], None,
      ["mute DD9F31"]),
 ]
@@ -186,8 +202,6 @@ CASES = [
 # Where the name says that the picture changes, a third way is the state before the change. It shows another picture:
 # two ways that draw nothing agree as well.
 MANUAL = "normal zone=Europe/Berlin"
-# Chosen by hand with no zone stored, which is UTC: components/airgrep/tz/tz.hpp.
-MANUAL_NONE = "normal zone="
 # A fixture stays at its scene until the device is let run.
 NEXT_SECOND = "device:1000"
 SAME = [
@@ -200,6 +214,10 @@ SAME = [
      ("preventive conflict-indicator", [NEXT_SECOND]), ("preventive", [NEXT_SECOND])),
     ("the switch hides the Bands", ("preventive conflict-indicator", [LEFT, TO_INFO, CONFLICT_INDICATOR, BACK]),
      ("preventive", []), ("preventive conflict-indicator", [])),
+    ("plus shows the next step", (f"{SENSOR} brightness=5", [LEFT, TO_INFO, BRIGHTER]),
+     (f"{SENSOR} brightness=6", [LEFT, TO_INFO]), (f"{SENSOR} brightness=5", [LEFT, TO_INFO])),
+    ("the switch shows automatic at its own step", (f"{SENSOR} brightness=3", [LEFT, TO_INFO, AUTO_BRIGHTNESS]),
+     (f"{SENSOR} auto-brightness=5", [LEFT, TO_INFO]), (f"{SENSOR} brightness=3", [LEFT, TO_INFO])),
     ("zoom in reaches 2 NM", ("normal tracks", [ZOOM_IN]), ("normal tracks range=2", []), ("normal tracks", [])),
     ("zoom out twice reaches 16 NM", ("busy tracks", [ZOOM_OUT, ZOOM_OUT]), ("busy tracks range=16", []),
      ("busy tracks", [])),
@@ -207,27 +225,32 @@ SAME = [
     # A mute is kept by the display, so no fixture starts with one: the second way mutes, ends the mute and mutes.
     ("swipe and tap shows the target muted", ("advisory", MUTE), ("advisory", MUTE + [BELL] + MUTE), ("advisory", [])),
     ("the bell shows the target as before", ("advisory", MUTE + [BELL]), ("advisory", []), ("advisory", MUTE)),
-    ("automatic off shows the manual zone", ("normal", [LEFT, AUTOMATIC]), (MANUAL_NONE, [LEFT]), ("normal", [LEFT])),
+    # A fixture detects Berlin.
+    ("automatic off keeps the zone in use", ("normal", [LEFT, AUTOMATIC]), (MANUAL, [LEFT]), ("normal", [LEFT])),
+    # The device stores what the screen changed, so it starts with it again.
+    ("automatic off holds over a restart of the device", ("normal", [LEFT, AUTOMATIC, "restart"]), (MANUAL, [LEFT]),
+     ("normal", [LEFT])),
     ("time zone and back leaves System as it was", (MANUAL, [LEFT, TIME_ZONE, BACK]), (MANUAL, [LEFT])),
-    ("altitude and back leaves System as it was", ("normal", TO_ALTITUDE + [BACK]), ("normal", [LEFT])),
-    ("license and back twice rests where System was scrolled to", ("normal", TO_LICENSE + [BACK, BACK]),
+    ("altitude and back leaves System as it was", ("normal", PAGES["altitude"] + [BACK]), ("normal", [LEFT])),
+    ("license and back twice rests where System was scrolled to", ("normal", PAGES["license"] + [BACK, BACK]),
      ("normal", [LEFT, TO_INFO])),
+    ("System opens at its top", ("normal", [LEFT, TO_INFO, LEFT, LEFT]), ("normal", [LEFT]), ("normal", [LEFT, TO_INFO])),
 ]
 # docs/ui-design/guidance-bands.md: in a warning the alert bars take the place of both tapes and the wedges stay.
 # So the strips beside the radar are those of the same warning without Bands, and the radar is not.
 STRIPS = ((0, 64, 16, 480), (384, 64, 400, 480))
-RADAR = (16, 64, 384, 480)
+RADAR_BOX = (16, 64, 384, 480)
 WARNING = "conflict tracks range=2"
 
 
 def run(name, gestures, fixture="normal"):
     """Picture after the gestures and the actions the display was asked for."""
-    target = OUTPUT / f"{name.replace(' ', '-').replace(',', '')}.png"
+    target = OUTPUT / f"{name.replace(' ', '-').replace(',', '')}.bgrx"
     options = [option for gesture in gestures for option in ("--do", gesture)]
     output = subprocess.run([RENDER, DISPLAY_LIBRARY, fixture, target, *options], check=True, capture_output=True,
                             text=True).stdout
     actions = [line.removeprefix("asked ") for line in output.splitlines() if line.startswith("asked ")]
-    return Image.open(target).convert("RGB"), actions
+    return Image.frombuffer("RGB", SIZE, target.read_bytes(), "raw", "BGRX"), actions
 
 
 def same(a, b, box=None):
@@ -236,19 +259,9 @@ def same(a, b, box=None):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    # The page after a tap depends on the page before it alone, so two taps pass every transition once.
-    # A longer walk only finds a page that remembers how it was reached.
-    parser.add_argument("--length", type=int, default=2, help="Longest sequence of the walk, default 2")
-    args = parser.parse_args()
+    parser.parse_args()
     OUTPUT.mkdir(parents=True, exist_ok=True)
     reference = {page: run(page, gestures)[0] for page, gestures in PAGES.items()}
-
-    def walk(taps):
-        page = "home"
-        for tap in taps:
-            page = NEXT[page, tap]
-        image, _ = run("-".join(taps), [TAPS[tap] for tap in taps])
-        return " ".join(taps), None if same(image, reference[page]) else f"expected {page}"
 
     def case(entry):
         name, fixture, gestures, page, actions = entry
@@ -274,21 +287,18 @@ def main():
                                for side, fixture in (("bands", f"{WARNING} conflict-indicator"), ("bars", WARNING)))
         if not all(same(with_bands, without, strip) for strip in STRIPS):
             return "the strips differ from those of the warning without Bands"
-        return "the wedges are gone" if same(with_bands, without, RADAR) else None
+        return "the wedges are gone" if same(with_bands, without, RADAR_BOX) else None
 
-    sequences = [taps for length in range(2, args.length + 1) for taps in itertools.product(TAPS, repeat=length)]
     with ThreadPoolExecutor(8) as pool:
-        walked = list(pool.map(walk, sequences))
         cases = list(pool.map(case, CASES))
         pictures = list(pool.map(one_picture, SAME))
     pictures.append(("an alert takes the place of the tapes alone", bars_for_tapes()))
-    for name, wrong in walked + cases + pictures:
+    for name, wrong in cases + pictures:
         if wrong:
             print(f"FAIL {name}: {wrong}")
-    print(f"walk: {sum(not wrong for _, wrong in walked)} of {len(walked)} sequences end on the expected page")
     print(f"cases: {sum(not wrong for _, wrong in cases)} of {len(cases)} behave as expected")
     print(f"same: {sum(not wrong for _, wrong in pictures)} of {len(pictures)} pairs of ways show one picture")
-    return 1 if any(wrong for _, wrong in walked + cases + pictures) else 0
+    return 1 if any(wrong for _, wrong in cases + pictures) else 0
 
 
 if __name__ == "__main__":

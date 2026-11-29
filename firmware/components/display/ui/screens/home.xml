@@ -9,13 +9,13 @@
 	>
 		<status_header name="header" />
 
-		<!-- 16 px at each side stay free for the alert bars, so nothing moves in an alert. -->
+		<!-- 16 points at each side stay free for the alert bars, so nothing moves in an alert. -->
 		<lv_obj
 			name="radar_area"
 			x="0"
 			y="{touch}"
-			width="400"
-			height="416"
+			width="{stage_width - traffic_width}"
+			height="{stage_height - touch}"
 			scrollable="false"
 			style_border_color="{color_separator}"
 			style_border_width="{hairline}"
@@ -26,7 +26,7 @@
 				name="radar"
 				range_nm="{subject_radar_range}"
 				tracks="{subject_track_history EQ 1}"
-				simple="{subject_simple_symbols EQ 1}"
+				simple="{subject_symbol_style EQ 1}"
 				indicator="{subject_conflict_indicator EQ 1}"
 			/>
 			<lv_obj
@@ -56,31 +56,31 @@
 				translation_tag="no_gps_fix"
 				hidden="{subject_gps NE 0}"
 				align="top_mid"
-				y="104"
+				y="{p104}"
 				style_text_font="font_title"
 				style_text_color="0x000000"
 				style_bg_color="{color_yellow}"
 				style_bg_opa="100%"
-				style_radius="32"
-				style_pad_hor="20"
-				style_pad_top="6"
-				style_pad_bottom="8"
+				style_radius="{p32}"
+				style_pad_hor="{p20}"
+				style_pad_top="{no_fix_pad_top}"
+				style_pad_bottom="{no_fix_pad_bottom}"
 			/>
 			<!-- While tracks show, the button carries a ring and the filled symbol, both in tint. -->
 			<lv_obj
 				name="track"
 				align="top_right"
-				x="-24"
-				y="8"
+				x="{0 - p24}"
+				y="{p8}"
 				width="{touch}"
 				height="{touch}"
 				clickable="true"
 				scrollable="false"
-				style_radius="32"
+				style_radius="{p32}"
 				style_bg_opa="100%"
 				style_bg_color="{color_control}"
 				style_border_color="{color_tint}"
-				style_border_width="{subject_track_history EQ 1 ? 2 : 0}"
+				style_border_width="{subject_track_history EQ 1 ? p2 : 0}"
 			>
 				<remove_theme selector="main" />
 				<style name="style_pressed" selector="pressed" />
@@ -104,13 +104,13 @@
 			<lv_obj
 				name="zoom_out"
 				align="bottom_left"
-				x="24"
-				y="-8"
+				x="{p24}"
+				y="{0 - p8}"
 				width="{touch}"
 				height="{touch}"
 				clickable="true"
 				scrollable="false"
-				style_radius="32"
+				style_radius="{p32}"
 				style_bg_opa="100%"
 				style_bg_color="{color_control}"
 			>
@@ -127,13 +127,13 @@
 			<lv_obj
 				name="zoom_in"
 				align="bottom_right"
-				x="-24"
-				y="-8"
+				x="{0 - p24}"
+				y="{0 - p8}"
 				width="{touch}"
 				height="{touch}"
 				clickable="true"
 				scrollable="false"
-				style_radius="32"
+				style_radius="{p32}"
 				style_bg_opa="100%"
 				style_bg_color="{color_control}"
 			>
@@ -149,8 +149,8 @@
 			</lv_obj>
 		</lv_obj>
 
-		<traffic_header name="traffic_header" x="400" y="{touch}" />
-		<traffic_table name="traffic" x="400" y="{touch + 32}" />
+		<traffic_header name="traffic_header" align="top_right" y="{touch}" />
+		<traffic_table name="traffic" align="top_right" y="{touch + p32}" />
 
 		<page_system name="page_system" />
 		<page_wifi name="page_wifi" />

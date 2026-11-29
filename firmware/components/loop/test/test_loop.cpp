@@ -15,11 +15,10 @@ struct Probe {
 	std::atomic<int> runs{0};
 	std::atomic<int> successes{0};
 	std::atomic<int> errors{0};
-	std::atomic<uint32_t> value{0};
+	std::atomic<void*> value{nullptr};
 	std::atomic<int> outcome{-1};
 	std::atomic<int> order[4]{};
 	std::atomic<int64_t> ran_at{0};
-	std::atomic<int64_t> last_run_at{0};
 	std::atomic<TaskHandle_t> listener_task{nullptr};
 	std::atomic<bool> dropped_ran{false};
 	Handle handle;
@@ -49,7 +48,7 @@ static bool wait_for(std::atomic<int>& counter, int target, int ms) {
 
 static SuccessListener count_success(Probe* p) {
 	return [p](Value v) {
-		p->value = v.u;
+		p->value = v;
 		p->listener_task = xTaskGetCurrentTaskHandle();
 		p->successes++;
 	};
@@ -97,14 +96,15 @@ TEST_CASE(
 
 	"Success listener receives the action value", "[loop]") {
 	Probe& p = fresh();
+	static int answer;
 	const Action a = [](Handle, Value& v) {
-		v.u = 0xC0FFEE;
+		v = &answer;
 		return Result::done;
 	};
 	TEST_ASSERT_TRUE(
 		submit(Task{"value", a}, count_success(&p), count_error(&p)).valid());
 	TEST_ASSERT_TRUE(wait_for(p.successes, 1, 200));
-	TEST_ASSERT_EQUAL_HEX32(0xC0FFEE, p.value.load());
+	TEST_ASSERT_EQUAL_PTR(&answer, p.value.load());
 	TEST_ASSERT_EQUAL(0, p.errors.load());
 }
 
@@ -162,6 +162,7 @@ TEST_CASE(
 		submit(Task{"done", a}, count_success(&p), count_error(&p));
 	TEST_ASSERT_TRUE(wait_for(p.successes, 1, 200));
 	TEST_ASSERT_FALSE(cancel(h));
+	TEST_ASSERT_FALSE(cancel(Handle{}));
 	TEST_ASSERT_EQUAL(0, p.errors.load());
 }
 
@@ -174,7 +175,7 @@ TEST_CASE(
 							count_success(&p), count_error(&p));
 	TEST_ASSERT_TRUE(wait_for(p.runs, 1, 200));
 	TEST_ASSERT_TRUE(cancel(h));
-	TEST_ASSERT_FALSE(complete(h, Value{.u = 1}));
+	TEST_ASSERT_FALSE(complete(h, nullptr));
 	TEST_ASSERT_EQUAL((int)Outcome::cancelled, p.outcome.load());
 	TEST_ASSERT_EQUAL(0, p.successes.load());
 }
@@ -201,6 +202,7 @@ TEST_CASE(
 
 	"Pending action times out", "[loop]") {
 	Probe& p = fresh();
+	const Handle without_timeout = submit(Task{"forever", pending_action(&p)});
 	const int64_t submitted = esp_timer_get_time();
 	const Handle h = submit(Task{"slow", pending_action(&p), 50},
 							count_success(&p), count_error(&p));
@@ -209,8 +211,10 @@ TEST_CASE(
 	const int64_t elapsed_ms = (esp_timer_get_time() - submitted) / 1000;
 	TEST_ASSERT_EQUAL((int)Outcome::timeout, p.outcome.load());
 	TEST_ASSERT_GREATER_OR_EQUAL(50, elapsed_ms);
-	TEST_ASSERT_LESS_THAN(120, elapsed_ms);
+	TEST_ASSERT_LESS_THAN(50 + CONFIG_AIRGREP_LOOP_TICK_MS, elapsed_ms);
 	TEST_ASSERT_FALSE(cancel(h));
+	TEST_ASSERT_TRUE(pending(without_timeout));
+	TEST_ASSERT_TRUE(cancel(without_timeout));
 }
 
 TEST_CASE("An overdue scheduled action expires at its original deadline",
@@ -222,7 +226,7 @@ TEST_CASE("An overdue scheduled action expires at its original deadline",
 		busy_us(30000);
 		return Result::done;
 	};
-	TEST_ASSERT_TRUE(submit("occupy loop", arm).valid());
+	TEST_ASSERT_TRUE(submit({"occupy loop", arm}).valid());
 	TEST_ASSERT_TRUE(wait_for(p.errors, 1, 300));
 	TEST_ASSERT_TRUE(p.handle.valid());
 	TEST_ASSERT_EQUAL((int)Outcome::timeout, p.outcome.load());
@@ -231,26 +235,19 @@ TEST_CASE("An overdue scheduled action expires at its original deadline",
 
 TEST_CASE("A completion listener sees its promise as finished", "[loop]") {
 	Probe& p = fresh();
+	static std::atomic<bool> pending_in_listener;
+	pending_in_listener = true;
 	auto action = [&p](Handle self, Value&) {
 		p.handle = self;
 		return Result::done;
 	};
 	auto listener = [&p](Value) {
-		p.value = pending(p.handle);
+		pending_in_listener = pending(p.handle);
 		++p.successes;
 	};
 	TEST_ASSERT_TRUE(submit({"listener", action}, listener).valid());
 	TEST_ASSERT_TRUE(wait_for(p.successes, 1, 200));
-	TEST_ASSERT_EQUAL(0u, p.value.load());
-}
-
-TEST_CASE("No timeout when disabled", "[loop]") {
-	Probe& p = fresh();
-	const Handle h = submit(Task{"forever", pending_action(&p)},
-							count_success(&p), count_error(&p));
-	vTaskDelay(pdMS_TO_TICKS(150));
-	TEST_ASSERT_EQUAL(0, p.errors.load());
-	TEST_ASSERT_TRUE(cancel(h));
+	TEST_ASSERT_FALSE(pending_in_listener.load());
 }
 
 TEST_CASE(
@@ -279,20 +276,6 @@ TEST_CASE(
 	TEST_ASSERT_TRUE(wait_for(p.successes, p.accepted, 2000));
 	TEST_ASSERT_FALSE(p.handle.valid());
 	TEST_ASSERT_FALSE(p.dropped_ran.load());
-}
-
-TEST_CASE(
-
-	"Stale handle cancel is a no-op", "[loop]") {
-	Probe& p = fresh();
-	const Action a = [](Handle, Value&) { return Result::done; };
-	const Handle h =
-		submit(Task{"done", a}, count_success(&p), count_error(&p));
-	TEST_ASSERT_TRUE(wait_for(p.successes, 1, 200));
-	TEST_ASSERT_FALSE(cancel(h));
-	TEST_ASSERT_FALSE(cancel(h));
-	TEST_ASSERT_FALSE(cancel(Handle{}));
-	TEST_ASSERT_EQUAL(0, p.errors.load());
 }
 
 TEST_CASE(
@@ -345,12 +328,15 @@ TEST_CASE(
 	TEST_ASSERT_EQUAL(32, p.errors.load());
 }
 
+static std::atomic<int> s_completions_won;
+static std::atomic<int> s_completer_returned;
+
 static void completer(void* arg) {
 	Probe* p = static_cast<Probe*>(arg);
-	if (complete(p->handle, Value{.u = 2})) {
-		p->order[0]++;
+	if (complete(p->handle, nullptr)) {
+		s_completions_won++;
 	}
-	p->order[1] = 1;
+	s_completer_returned = 1;
 	vTaskDelete(nullptr);
 }
 
@@ -362,15 +348,15 @@ TEST_CASE(
 		p.handle = submit(Task{"race", pending_action(&p)}, count_success(&p),
 						  count_error(&p));
 		TEST_ASSERT_TRUE(wait_for(p.runs, round + 1, 200));
-		p.order[0] = 0;
-		p.order[1] = 0;
+		s_completions_won = 0;
+		s_completer_returned = 0;
 		xTaskCreatePinnedToCore(completer, "completer", 2048, &p, 6, nullptr,
 								1);
-		if (complete(p.handle, Value{.u = 1})) {
-			p.order[0]++;
+		if (complete(p.handle, nullptr)) {
+			s_completions_won++;
 		}
-		TEST_ASSERT_TRUE(wait_for(p.order[1], 1, 200));
-		TEST_ASSERT_EQUAL(1, p.order[0].load());
+		TEST_ASSERT_TRUE(wait_for(s_completer_returned, 1, 200));
+		TEST_ASSERT_EQUAL(1, s_completions_won.load());
 		TEST_ASSERT_EQUAL(round + 1, p.successes.load());
 		TEST_ASSERT_EQUAL(0, p.errors.load());
 	}
@@ -389,9 +375,9 @@ TEST_CASE(
 	const Handle h = submit(Task{"pending", pending_action(&p)},
 							count_success(&p), count_error(&p));
 	TEST_ASSERT_TRUE(wait_for(p.runs, 1, 200));
-	TEST_ASSERT_TRUE(complete(h, Value{.u = 7}));
+	TEST_ASSERT_TRUE(complete(h, &p));
 	TEST_ASSERT_EQUAL_PTR(xTaskGetCurrentTaskHandle(), p.listener_task.load());
-	TEST_ASSERT_EQUAL(7, p.value.load());
+	TEST_ASSERT_EQUAL_PTR(&p, p.value.load());
 }
 
 TEST_CASE(
@@ -419,13 +405,14 @@ TEST_CASE(
 	"Delayed task runs after its delay even while the queue is saturated",
 	"[loop]") {
 	Probe& p = fresh();
+	static std::atomic<int> runs_before_delayed;
 	const Action filler = [&p](Handle, Value&) {
 		const Action slow = [&p](Handle, Value&) {
 			if (p.runs == 0) {
 				const int64_t scheduled_at = esp_timer_get_time();
 				const Action delayed = [&p, scheduled_at](Handle, Value&) {
 					p.ran_at = esp_timer_get_time() - scheduled_at;
-					p.value = p.runs.load();
+					runs_before_delayed = p.runs.load();
 					p.successes++;
 					return Result::done;
 				};
@@ -447,8 +434,9 @@ TEST_CASE(
 	TEST_ASSERT_GREATER_THAN(0, p.accepted);
 	TEST_ASSERT_TRUE(wait_for(p.runs, p.accepted, 2000));
 	TEST_ASSERT_GREATER_OR_EQUAL(100000, p.ran_at.load());
-	TEST_ASSERT_LESS_THAN(150000, p.ran_at.load());
-	TEST_ASSERT_LESS_THAN_UINT(p.accepted, p.value.load());
+	TEST_ASSERT_LESS_THAN((100 + CONFIG_AIRGREP_LOOP_TICK_MS) * 1000,
+						  p.ran_at.load());
+	TEST_ASSERT_LESS_THAN(p.accepted, runs_before_delayed.load());
 }
 
 TEST_CASE(
@@ -468,7 +456,12 @@ TEST_CASE(
 TEST_CASE("A full scheduler keeps a periodic poll and a reserved release",
 		  "[loop]") {
 	Probe& p = fresh();
-	static Handle fillers[CONFIG_AIRGREP_LOOP_SCHEDULED];
+	static Handle fillers[scheduled_capacity];
+	static std::atomic<int64_t> postponed_at;
+	static std::atomic<bool> postponed;
+	static std::atomic<bool> accepted_when_full;
+	postponed = false;
+	accepted_when_full = true;
 	auto fill = [&p](Handle poll, Value&) {
 		if (++p.runs == 1) {
 			p.other = schedule(1, {"release", [&p](Handle, Value&) {
@@ -477,16 +470,16 @@ TEST_CASE("A full scheduler keeps a periodic poll and a reserved release",
 									   return Result::done;
 								   }});
 			const Action noop = [](Handle, Value&) { return Result::done; };
-			while (p.accepted < CONFIG_AIRGREP_LOOP_SCHEDULED) {
-				const Handle h = schedule(5000, {"filler", noop});
-				if (!h.valid()) {
+			for (Handle& filler : fillers) {
+				filler = schedule(5000, {"filler", noop});
+				if (!filler.valid()) {
 					break;
 				}
-				fillers[p.accepted++] = h;
+				p.accepted++;
 			}
-			p.last_run_at = esp_timer_get_time();
-			p.order[0] = postpone(p.other, 40);
-			p.dropped_ran = schedule(5000, {"full", noop}).valid();
+			postponed_at = esp_timer_get_time();
+			postponed = postpone(p.other, 40);
+			accepted_when_full = schedule(5000, {"full", noop}).valid();
 		} else {
 			cancel(poll);
 		}
@@ -500,9 +493,9 @@ TEST_CASE("A full scheduler keeps a periodic poll and a reserved release",
 	}
 	TEST_ASSERT_TRUE(polled);
 	TEST_ASSERT_TRUE(released);
-	TEST_ASSERT_FALSE(p.dropped_ran.load());
-	TEST_ASSERT_EQUAL(1, p.order[0].load());
-	TEST_ASSERT_TRUE(p.ran_at.load() - p.last_run_at.load() >= 40000);
+	TEST_ASSERT_FALSE(accepted_when_full.load());
+	TEST_ASSERT_TRUE(postponed.load());
+	TEST_ASSERT_TRUE(p.ran_at.load() - postponed_at.load() >= 40000);
 }
 
 TEST_CASE(
@@ -512,11 +505,12 @@ TEST_CASE(
 	const Handle h = submit(Task{"once", pending_action(&p)}, count_success(&p),
 							count_error(&p));
 	TEST_ASSERT_TRUE(wait_for(p.runs, 1, 200));
-	TEST_ASSERT_TRUE(complete(h, Value{.u = 1}));
-	TEST_ASSERT_FALSE(complete(h, Value{.u = 2}));
+	static int first, second;
+	TEST_ASSERT_TRUE(complete(h, &first));
+	TEST_ASSERT_FALSE(complete(h, &second));
 	TEST_ASSERT_FALSE(fail(h, Outcome::error));
 	TEST_ASSERT_FALSE(cancel(h));
 	TEST_ASSERT_EQUAL(1, p.successes.load());
 	TEST_ASSERT_EQUAL(0, p.errors.load());
-	TEST_ASSERT_EQUAL(1, p.value.load());
+	TEST_ASSERT_EQUAL_PTR(&first, p.value.load());
 }

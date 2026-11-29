@@ -1,13 +1,17 @@
 #pragma once
 
+#include <cstddef>
 #include <cstdint>
 
 namespace charger {
 // ILIM_HIZ divider, docs/firmware.md: the input limit while EN_EXTILIM is set.
-#define CHARGER_HARDWARE_INPUT_LIMIT_MA 1500
+inline constexpr int kHardwareInputLimitMa = 1500;
 
 enum class ControlMode : uint8_t { automatic, manual };
+constexpr size_t control_mode_count =
+	static_cast<size_t>(ControlMode::manual) + 1;
 enum class Supply : uint8_t { none, waiting, usb_c, detection };
+constexpr size_t supply_count = static_cast<size_t>(Supply::detection) + 1;
 enum class ChargeStop : uint8_t {
 	none,
 	cold,
@@ -16,6 +20,8 @@ enum class ChargeStop : uint8_t {
 	no_battery,
 	locked
 };
+constexpr size_t charge_stop_count =
+	static_cast<size_t>(ChargeStop::locked) + 1;
 
 struct TargetState {
 	ControlMode mode = ControlMode::automatic;

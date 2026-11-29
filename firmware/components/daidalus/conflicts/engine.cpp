@@ -3,58 +3,73 @@
 #include <cmath>
 #include <concepts>
 #include <exception>
-#include <iterator>
 #include <string>
 
 #include "Daidalus.h"
 #include "conflicts/conflicts.hpp"
 #include "conflicts/limits.hpp"
 #include "conflicts/traffic_filter.hpp"
-#include "navigation/units.h"
+#include "earth/units.hpp"
 
 namespace conflicts {
 namespace {
 using larcfm::Daidalus;
 using larcfm::real;
 
-// DAIDALUS computes in radians, metres and seconds. One of ours in its.
-constexpr double kDeg = units::radians_per_degree<double>;
-constexpr double kFt = units::metres_per_foot;
-constexpr double kKt = units::metres_per_second_per_knot;
-constexpr double kFpm = units::metres_per_second_per_fpm;
+constexpr auto kMetresPerFoot = static_cast<real>(earth::metres_per_foot);
+constexpr auto kMetresPerSecondPerKnot =
+	static_cast<real>(earth::metres_per_second_per_knot);
+constexpr auto kMetresPerSecondPerFpm =
+	static_cast<real>(earth::metres_per_second_per_fpm);
 
-real to_si(std::floating_point auto value, double unit) {
-	return static_cast<real>(static_cast<double>(value) * unit);
+real to_si(std::floating_point auto value, real unit) {
+	return static_cast<real>(value) * unit;
 }
 
-float from_si(real value, double unit) {
-	return static_cast<float>(static_cast<double>(value) / unit);
+float from_si(real value, real unit) {
+	return static_cast<float>(value / unit);
 }
 
-// DAIDALUS counts its alert levels from 1: preventive, corrective, warning.
-constexpr Level kLevels[] = {Level::other, Level::proximate, Level::advisory,
-							 Level::alert};
+Level to_level(int alert_level) {
+	switch (alert_level) {
+		case 1:
+			return Level::proximate;
+		case 2:
+			return Level::advisory;
+		default:
+			return Level::alert;
+	}
+}
 
 struct GuideBands {
 	int (Daidalus::*length)();
 	larcfm::Interval (Daidalus::*stretch)(int);
 	larcfm::BandsRegion::Region (Daidalus::*region)(int);
-	double unit;
+	real unit;
 };
 
-// In the order of Guide.
-constexpr GuideBands kGuideBands[] = {
-	{&Daidalus::horizontalDirectionBandsLength,
-	 &Daidalus::horizontalDirectionIntervalAt,
-	 &Daidalus::horizontalDirectionRegionAt, kDeg},
-	{&Daidalus::horizontalSpeedBandsLength,
-	 &Daidalus::horizontalSpeedIntervalAt, &Daidalus::horizontalSpeedRegionAt,
-	 kKt},
-	{&Daidalus::verticalSpeedBandsLength, &Daidalus::verticalSpeedIntervalAt,
-	 &Daidalus::verticalSpeedRegionAt, kFpm},
-	{&Daidalus::altitudeBandsLength, &Daidalus::altitudeIntervalAt,
-	 &Daidalus::altitudeRegionAt, kFt},
-};
+GuideBands bands_of(Guide guide) {
+	switch (guide) {
+		case Guide::track:
+			return {&Daidalus::horizontalDirectionBandsLength,
+					&Daidalus::horizontalDirectionIntervalAt,
+					&Daidalus::horizontalDirectionRegionAt,
+					earth::radians_per_degree<real>};
+		case Guide::ground_speed:
+			return {&Daidalus::horizontalSpeedBandsLength,
+					&Daidalus::horizontalSpeedIntervalAt,
+					&Daidalus::horizontalSpeedRegionAt,
+					kMetresPerSecondPerKnot};
+		case Guide::vertical_speed:
+			return {&Daidalus::verticalSpeedBandsLength,
+					&Daidalus::verticalSpeedIntervalAt,
+					&Daidalus::verticalSpeedRegionAt, kMetresPerSecondPerFpm};
+		case Guide::altitude:
+			return {&Daidalus::altitudeBandsLength,
+					&Daidalus::altitudeIntervalAt, &Daidalus::altitudeRegionAt,
+					kMetresPerFoot};
+	}
+}
 
 bool to_band_region(larcfm::BandsRegion::Region from, BandRegion& region) {
 	using larcfm::BandsRegion;
@@ -75,21 +90,25 @@ bool to_band_region(larcfm::BandsRegion::Region from, BandRegion& region) {
 			return false;
 	}
 }
+
+larcfm::Position position(const Flight& flight) {
+	return larcfm::Position::mkLatLonAlt(
+		to_si(flight.latitude_deg, earth::radians_per_degree<real>),
+		to_si(flight.longitude_deg, earth::radians_per_degree<real>),
+		to_si(flight.altitude_ft, kMetresPerFoot));
 }
 
-larcfm::Position Flight::position() const {
-	return larcfm::Position::mkLatLonAlt(to_si(latitude_deg, kDeg),
-										 to_si(longitude_deg, kDeg),
-										 to_si(altitude_ft, kFt));
+larcfm::Velocity velocity(const Flight& flight) {
+	return larcfm::Velocity::mkTrkGsVs(
+		to_si(flight.true_track_deg, earth::radians_per_degree<real>),
+		to_si(flight.groundspeed_kt, kMetresPerSecondPerKnot),
+		to_si(flight.vertical_fpm, kMetresPerSecondPerFpm));
 }
 
-larcfm::Velocity Flight::velocity() const {
-	return larcfm::Velocity::mkTrkGsVs(to_si(true_track_deg, kDeg),
-									   to_si(groundspeed_kt, kKt),
-									   to_si(vertical_fpm, kFpm));
+std::string identifier(const Flight& flight) {
+	return std::to_string(flight.id);
 }
-
-std::string Flight::identifier() const { return std::to_string(id); }
+}
 
 struct ConflictEngine::Engine {
 	Engine() {
@@ -102,19 +121,30 @@ struct ConflictEngine::Engine {
 		daidalus.clearAlerters();
 		daidalus.addAlerter(alerter);
 
-		daidalus.setHorizontalDirectionStep(to_si(kTrackStepDeg, kDeg));
-		daidalus.setHorizontalSpeedStep(to_si(kSpeedStepKt, kKt));
-		daidalus.setMinHorizontalSpeed(to_si(kMinSpeedKt, kKt));
-		daidalus.setMaxHorizontalSpeed(to_si(kMaxSpeedKt, kKt));
-		daidalus.setBelowRelativeHorizontalSpeed(to_si(kSpeedBandSpanKt, kKt));
-		daidalus.setAboveRelativeHorizontalSpeed(to_si(kSpeedBandSpanKt, kKt));
-		daidalus.setVerticalSpeedStep(to_si(kVerticalStepFpm, kFpm));
-		daidalus.setMinVerticalSpeed(to_si(-kMaxVerticalSpeedFpm, kFpm));
-		daidalus.setMaxVerticalSpeed(to_si(kMaxVerticalSpeedFpm, kFpm));
-		daidalus.setAltitudeStep(to_si(kAltitudeStepFt, kFt));
-		daidalus.setMinAltitude(to_si(kMinAltitudeFt, kFt));
-		daidalus.setBelowRelativeAltitude(to_si(kAltitudeBandSpanFt, kFt));
-		daidalus.setAboveRelativeAltitude(to_si(kAltitudeBandSpanFt, kFt));
+		daidalus.setHorizontalDirectionStep(
+			to_si(kTrackStepDeg, earth::radians_per_degree<real>));
+		daidalus.setHorizontalSpeedStep(
+			to_si(kSpeedStepKt, kMetresPerSecondPerKnot));
+		daidalus.setMinHorizontalSpeed(
+			to_si(kMinSpeedKt, kMetresPerSecondPerKnot));
+		daidalus.setMaxHorizontalSpeed(
+			to_si(kMaxSpeedKt, kMetresPerSecondPerKnot));
+		daidalus.setBelowRelativeHorizontalSpeed(
+			to_si(kSpeedBandSpanKt, kMetresPerSecondPerKnot));
+		daidalus.setAboveRelativeHorizontalSpeed(
+			to_si(kSpeedBandSpanKt, kMetresPerSecondPerKnot));
+		daidalus.setVerticalSpeedStep(
+			to_si(kVerticalStepFpm, kMetresPerSecondPerFpm));
+		daidalus.setMinVerticalSpeed(
+			to_si(-kMaxVerticalSpeedFpm, kMetresPerSecondPerFpm));
+		daidalus.setMaxVerticalSpeed(
+			to_si(kMaxVerticalSpeedFpm, kMetresPerSecondPerFpm));
+		daidalus.setAltitudeStep(to_si(kAltitudeStepFt, kMetresPerFoot));
+		daidalus.setMinAltitude(to_si(kMinAltitudeFt, kMetresPerFoot));
+		daidalus.setBelowRelativeAltitude(
+			to_si(kAltitudeBandSpanFt, kMetresPerFoot));
+		daidalus.setAboveRelativeAltitude(
+			to_si(kAltitudeBandSpanFt, kMetresPerFoot));
 		daidalus.setRecoveryStabilityTime(to_si(kRecoveryStableS, 1));
 	}
 
@@ -127,9 +157,9 @@ struct ConflictEngine::Engine {
 		std::bitset<kMaxAlertTargets> retained;
 		for (size_t n = 0; n < count; ++n) {
 			const Flight& flight = flight_at(n);
-			const int index = daidalus.aircraftIndex(flight.identifier());
-			if (index > 0 && !flight.position().isInvalid() &&
-				!flight.velocity().isInvalid()) {
+			const int index = daidalus.aircraftIndex(identifier(flight));
+			if (index > 0 && !position(flight).isInvalid() &&
+				!velocity(flight).isInvalid()) {
 				retained.set(static_cast<size_t>(index - 1));
 			}
 		}
@@ -139,12 +169,12 @@ struct ConflictEngine::Engine {
 					daidalus.getAircraftStateAt(i).getId());
 			}
 		}
-		daidalus.setOwnshipState("own", own.position(), own.velocity(),
+		daidalus.setOwnshipState("own", position(own), velocity(own),
 								 static_cast<real>(own.time_s));
 		for (size_t n = 0; n < count; ++n) {
 			const Flight& flight = flight_at(n);
 			const int index = daidalus.addTrafficState(
-				flight.identifier(), flight.position(), flight.velocity(),
+				identifier(flight), position(flight), velocity(flight),
 				static_cast<real>(flight.time_s));
 			if (index > 0) {
 				on_loaded(n, index);
@@ -163,11 +193,12 @@ ConflictEngine::~ConflictEngine() = default;
 void ConflictEngine::detect(const Flight& own, std::span<const Flight> traffic,
 							std::span<Conflict> results) {
 	std::ranges::fill(results, Conflict{});
-	std::array<uint16_t, kMaxAlertTargets> ranked{};
+	std::array<uint16_t, kMaxAlertTargets> alert_targets{};
 	const size_t count = filter_traffic(
-		own, traffic.first(std::min(traffic.size(), results.size())), ranked);
+		own, traffic.first(std::min(traffic.size(), results.size())),
+		alert_targets);
 	const auto flight_at = [&](size_t n) -> const Flight& {
-		return traffic[ranked[n]];
+		return traffic[alert_targets[n]];
 	};
 	own_ = own;
 	band_traffic_count_ = std::min(count, band_traffic_.size());
@@ -176,10 +207,9 @@ void ConflictEngine::detect(const Flight& own, std::span<const Flight> traffic,
 	}
 	band_traffic_loaded_ = false;
 	Daidalus& daidalus = alerting_->daidalus;
-	bool failed = false;
 	try {
 		alerting_->load(own, count, flight_at, [&](size_t n, int index) {
-			Conflict& conflict = results[ranked[n]];
+			Conflict& conflict = results[alert_targets[n]];
 			conflict.enters_corrective_volume =
 				std::isfinite(daidalus.timeToCorrectiveVolume(index));
 			const int level = daidalus.alertLevel(index);
@@ -188,30 +218,38 @@ void ConflictEngine::detect(const Flight& own, std::span<const Flight> traffic,
 			}
 			const real begins =
 				daidalus.violationOfAlertThresholds(index, level).getTimeIn();
-			conflict.level =
-				kLevels[std::min<int>(level, std::size(kLevels) - 1)];
+			conflict.level = to_level(level);
 			conflict.within_s = std::isfinite(begins)
 									? static_cast<uint16_t>(std::clamp<real>(
-										  begins, 0, NO_CONFLICT - 1))
+										  begins, 0, UINT16_MAX))
 									: 0;
 		});
-		failed = daidalus.hasError();
-	} catch (const std::exception&) {
-		failed = true;
-	}
-	if (!failed) {
-		return;
+		if (!daidalus.hasError()) {
+			return;
+		}
+		keep_error(daidalus.getMessageNoClear());
+	} catch (const std::exception& error) {
+		keep_error(error.what());
 	}
 	std::ranges::fill(results, Conflict{});
 	alerting_ = std::make_unique<Engine>();
 	failures_++;
 }
 
+// DAIDALUS joins the messages of its error logs with "; " and ends each one
+// with a newline.
+void ConflictEngine::keep_error(std::string_view message) {
+	message.remove_prefix(
+		std::min(message.find_first_not_of("; \n"), message.size()));
+	message =
+		message.substr(0, std::min(message.find('\n'), error_.size() - 1));
+	error_[message.copy(error_.data(), message.size())] = '\0';
+}
+
 size_t ConflictEngine::bands(Guide guide, std::span<Band> results) {
 	Daidalus& daidalus = banding_->daidalus;
-	const GuideBands& of = kGuideBands[static_cast<size_t>(guide)];
+	const GuideBands of = bands_of(guide);
 	size_t count = 0;
-	bool failed = false;
 	try {
 		if (!band_traffic_loaded_) {
 			banding_->load(
@@ -230,12 +268,12 @@ size_t ConflictEngine::bands(Guide guide, std::span<Band> results) {
 				count++;
 			}
 		}
-		failed = daidalus.hasError();
-	} catch (const std::exception&) {
-		failed = true;
-	}
-	if (!failed) {
-		return count;
+		if (!daidalus.hasError()) {
+			return count;
+		}
+		keep_error(daidalus.getMessageNoClear());
+	} catch (const std::exception& error) {
+		keep_error(error.what());
 	}
 	banding_ = std::make_unique<Engine>();
 	band_traffic_loaded_ = false;

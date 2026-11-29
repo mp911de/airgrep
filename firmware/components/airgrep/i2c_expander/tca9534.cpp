@@ -1,5 +1,7 @@
 #include "tca9534.hpp"
 
+#include <optional>
+
 #include "esp_log.h"
 #include "esp_timer.h"
 #include "events/events.hpp"
@@ -8,28 +10,20 @@
 #include "subscribers.hpp"
 
 namespace expander {
-bool State::is_valid() {
-	return state_usable(copy().updated_us, esp_timer_get_time());
-}
-
 namespace {
 i2c_master_dev_handle_t device;
 loop::Handle periodic;
 unsigned configuration_step;
-unsigned pulse_pin;  // zero while idle
+std::optional<unsigned> pulse_pin;
 using PulseStep = loop::Result (*)(loop::Handle, loop::Value&);
 PulseStep retry_pulse;
 
-Subscribers<Handler, EXPANDER_MAX_SUBSCRIBERS> subscribers;
+Subscribers<Handler, kMaxSubscribers> subscribers;
 
 void notify(uint8_t changed) { subscribers.notify(State::copy(), changed); }
 
 void record_error(esp_err_t result) {
-	int64_t now = esp_timer_get_time();
-	State::update([&](State& state) {
-		state.last_error = result;
-		state.error_us = now;
-	});
+	State::record_error(result);
 	notify(0);
 }
 
@@ -78,7 +72,7 @@ loop::Result poll_expander(loop::Handle handle, loop::Value& value) {
 		if (++configuration_step == 3) {
 			State::update([](State& state) { state.configured = true; });
 		}
-		if (!loop::try_submit("exp configure", poll_expander)) {
+		if (!loop::submit({"exp configure", poll_expander}).valid()) {
 			record_error(ESP_ERR_NO_MEM);
 		}
 		return loop::Result::done;
@@ -116,29 +110,35 @@ void retry_on_poll(PulseStep action, esp_err_t error) {
 }
 
 loop::Result restore_latch(loop::Handle, loop::Value&) {
+	if (!pulse_pin) {
+		return loop::Result::done;
+	}
 	const esp_err_t result =
-		write(1, State::copy().raw_output | (1u << pulse_pin));
+		write(1, State::copy().raw_output | (1u << *pulse_pin));
 	if (result != ESP_OK) {
 		retry_on_poll(restore_latch, result);
 	} else {
 		retry_pulse = nullptr;
-		pulse_pin = 0;
+		pulse_pin.reset();
 	}
 	return loop::Result::done;
 }
 
 void finish_release() {
 	retry_pulse = nullptr;
-	if (pulse_pin < 4) {
-		pulse_pin = 0;
-	} else if (!loop::try_submit("exp restore latch", restore_latch)) {
+	if (!pulse_pin || *pulse_pin < 4) {
+		pulse_pin.reset();
+	} else if (!loop::submit({"exp restore latch", restore_latch}).valid()) {
 		retry_on_poll(restore_latch, ESP_ERR_NO_MEM);
 	}
 }
 
 loop::Result release_pin(loop::Handle, loop::Value&) {
+	if (!pulse_pin) {
+		return loop::Result::done;
+	}
 	const esp_err_t result =
-		write(3, State::copy().raw_configuration | (1u << pulse_pin));
+		write(3, State::copy().raw_configuration | (1u << *pulse_pin));
 	if (result != ESP_OK) {
 		retry_on_poll(release_pin, result);
 	} else {
@@ -148,18 +148,20 @@ loop::Result release_pin(loop::Handle, loop::Value&) {
 }
 
 loop::Result assert_pin(loop::Handle, loop::Value&) {
-	const auto release =
-		loop::schedule(EXPANDER_PULSE_MS, {"exp release", release_pin});
+	if (!pulse_pin) {
+		return loop::Result::done;
+	}
+	const auto release = loop::schedule(kPulseMs, {"exp release", release_pin});
 	if (!release.valid()) {
 		record_error(ESP_ERR_NO_MEM);
 		finish_release();
 		return loop::Result::done;
 	}
 	const esp_err_t result =
-		write(3, State::copy().raw_configuration & ~(1u << pulse_pin));
+		write(3, State::copy().raw_configuration & ~(1u << *pulse_pin));
 	// The width starts at the direction write, including one with a lost ACK.
 	// Only this loop can dispatch the release and this action still owns it.
-	if (!loop::postpone(release, EXPANDER_PULSE_MS)) {
+	if (!loop::postpone(release, kPulseMs)) {
 		retry_on_poll(release_pin, ESP_ERR_INVALID_STATE);
 	}
 	if (result != ESP_OK) {
@@ -197,19 +199,19 @@ loop::Result identify_at_init(loop::Handle, loop::Value&) {
 		state.identity_known = true;
 		state.raw_input = raw;
 	});
-	periodic = loop::schedule_periodic(EXPANDER_POLL_PERIOD_MS,
-									   {"exp poll", poll_expander});
+	periodic =
+		loop::schedule_periodic(kPollPeriodMs, {"exp poll", poll_expander});
 	finish_init(periodic.valid() ? ESP_OK : ESP_ERR_NO_MEM);
 	return loop::Result::done;
 }
 
 loop::Result probe(loop::Handle, loop::Value&) {
-	esp_err_t result = i2c_bus_add_if_present(&device_config, &device);
+	esp_err_t result = i2c_bus_add_if_present(kI2cAddress, &device);
 	if (result == ESP_ERR_NOT_FOUND) {
 		State::update([](State& shared) { shared.status = Status::off; });
 	}
 	if (result == ESP_OK &&
-		!loop::try_submit("exp identity", identify_at_init)) {
+		!loop::submit({"exp identity", identify_at_init}).valid()) {
 		result = ESP_ERR_NO_MEM;
 	}
 	if (result != ESP_OK) {
@@ -224,7 +226,7 @@ void init(Completion complete) {
 		return;
 	}
 	init_complete = complete;
-	if (!loop::try_submit("exp probe", probe)) {
+	if (!loop::submit({"exp probe", probe}).valid()) {
 		finish_init(ESP_ERR_NO_MEM);
 	}
 }
@@ -233,28 +235,31 @@ esp_err_t trigger(unsigned pin) {
 	if (pin < 2 || pin > 5) {
 		return ESP_ERR_INVALID_ARG;
 	}
-	const bool queued = loop::try_submit(
-		"exp trigger", [pin](loop::Handle handle, loop::Value& value) {
-			const State current = State::copy();
-			if (pulse_pin || !current.configured) {
-				record_error(ESP_ERR_INVALID_STATE);
-				return loop::Result::done;
-			}
-			pulse_pin = pin;
-			if (pin < 4) {
-				return assert_pin(handle, value);
-			}
-			const esp_err_t result =
-				write(1, current.raw_output & ~(1u << pin));
-			if (result != ESP_OK) {
-				record_error(result);
-				finish_release();
-			} else if (!loop::try_submit("exp assert", assert_pin)) {
-				record_error(ESP_ERR_NO_MEM);
-				finish_release();
-			}
-			return loop::Result::done;
-		});
+	const bool queued =
+		loop::submit(
+			{"exp trigger",
+			 [pin](loop::Handle handle, loop::Value& value) {
+				 const State current = State::copy();
+				 if (pulse_pin || !current.configured) {
+					 record_error(ESP_ERR_INVALID_STATE);
+					 return loop::Result::done;
+				 }
+				 pulse_pin = pin;
+				 if (pin < 4) {
+					 return assert_pin(handle, value);
+				 }
+				 const esp_err_t result =
+					 write(1, current.raw_output & ~(1u << pin));
+				 if (result != ESP_OK) {
+					 record_error(result);
+					 finish_release();
+				 } else if (!loop::submit({"exp assert", assert_pin}).valid()) {
+					 record_error(ESP_ERR_NO_MEM);
+					 finish_release();
+				 }
+				 return loop::Result::done;
+			 }})
+			.valid();
 	return queued ? ESP_OK : ESP_ERR_NO_MEM;
 }
 }

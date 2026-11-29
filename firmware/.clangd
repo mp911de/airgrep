@@ -15,7 +15,7 @@ If:
   PathMatch:
     - utility/.*
     - components/display/.*
-    - main/display/(display_mapping|settings_store)\..*
+    - main/display/display_model\..*
     - main/daidalus/(detection|monitor)\..*
     - main/usb/usb_(commands|protocol|layout)\..*
     - components/airgrep/system/health\..*
@@ -29,7 +29,7 @@ If:
   PathExclude:
     - utility/.*
     - components/display/.*
-    - main/display/(display_mapping|settings_store)\..*
+    - main/display/display_model\..*
     - main/daidalus/(detection|monitor)\..*
     - main/usb/usb_(commands|protocol|layout)\..*
     - components/airgrep/system/health\..*

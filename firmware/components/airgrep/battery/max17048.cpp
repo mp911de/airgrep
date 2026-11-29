@@ -35,11 +35,7 @@ unsigned step;
 Threshold low_soc_percent{10, 10.5f};
 
 void fail_poll(esp_err_t result) {
-	int64_t now = esp_timer_get_time();
-	State::update([&](State& state) {
-		state.last_error = result;
-		state.error_us = now;
-	});
+	State::record_error(result);
 	busy = false;
 }
 
@@ -80,7 +76,7 @@ loop::Result i2c_read(loop::Handle, loop::Value&) {
 		return loop::Result::done;
 	}
 	if (step < std::size(kSample)) {
-		if (!loop::try_submit("battery sample", i2c_read)) {
+		if (!loop::submit({"battery sample", i2c_read}).valid()) {
 			fail_poll(ESP_ERR_NO_MEM);
 		}
 		return loop::Result::done;
@@ -101,7 +97,7 @@ loop::Result i2c_read(loop::Handle, loop::Value&) {
 			events::Event::battery_changed(sample.low, {sample.soc}));
 	}
 	if (sample.alerts.reset &&
-		!loop::try_submit("battery ack reset", acknowledge_reset)) {
+		!loop::submit({"battery ack reset", acknowledge_reset}).valid()) {
 		fail_poll(ESP_ERR_NO_MEM);
 	}
 	return loop::Result::done;
@@ -140,21 +136,20 @@ loop::Result identify_at_init(loop::Handle, loop::Value&) {
 		state.status = Status::ok;
 		state.identity_known = true;
 		state.raw_version = raw;
-		state.version = raw;
 	});
-	periodic = loop::schedule_periodic(BATTERY_POLL_PERIOD_MS,
-									   {"battery poll", poll_gauge});
+	periodic =
+		loop::schedule_periodic(kPollPeriodMs, {"battery poll", poll_gauge});
 	finish_init(periodic.valid() ? ESP_OK : ESP_ERR_NO_MEM);
 	return loop::Result::done;
 }
 
 loop::Result probe(loop::Handle, loop::Value&) {
-	esp_err_t result = i2c_bus_add_if_present(&i2c_config, &device);
+	esp_err_t result = i2c_bus_add_if_present(kI2cAddress, &device);
 	if (result == ESP_ERR_NOT_FOUND) {
 		State::update([](State& shared) { shared.status = Status::off; });
 	}
 	if (result == ESP_OK &&
-		!loop::try_submit("battery identity", identify_at_init)) {
+		!loop::submit({"battery identity", identify_at_init}).valid()) {
 		result = ESP_ERR_NO_MEM;
 	}
 	if (result != ESP_OK) {
@@ -169,7 +164,7 @@ void init(Completion complete) {
 		return;
 	}
 	init_complete = complete;
-	if (!loop::try_submit("battery probe", probe)) {
+	if (!loop::submit({"battery probe", probe}).valid()) {
 		finish_init(ESP_ERR_NO_MEM);
 	}
 }

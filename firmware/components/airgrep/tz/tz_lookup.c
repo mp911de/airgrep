@@ -58,11 +58,7 @@ int tz_init(tz_table* t, const void* blob, uint32_t bytes) {
 		if (payload - index != h * 3 || u32(d + 44) || u32(d + 48)) {
 			return 0;
 		}
-		/* Every row's record block must lie inside the payload. The
-		   records themselves are not decoded here: that walk over the
-		   whole payload costs about 450 ms from memory-mapped flash, and a
-		   mis-sorted run only yields a wrong zone, never an out-of-bounds
-		   read. */
+		/* Every row's record block must lie inside the payload. */
 		for (i = 0; i < h; ++i) {
 			uint32_t offset = u24(d + index + (size_t)i * 3), n = 0;
 			if (zi - payload < 2 || offset > zi - payload - 2) {

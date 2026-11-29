@@ -14,8 +14,8 @@
 namespace loop {
 namespace {
 const char* TAG = "loop";
-constexpr uint16_t SLOTS = CONFIG_AIRGREP_LOOP_QUEUE_DEPTH;
-constexpr size_t SCHEDULED = CONFIG_AIRGREP_LOOP_SCHEDULED;
+constexpr uint16_t SLOTS = 256;
+constexpr UBaseType_t PRIORITY = 5;
 constexpr int64_t TICK_US = int64_t{CONFIG_AIRGREP_LOOP_TICK_MS} * 1000;
 
 // One word per slot: the low bits hold the state, the rest the generation.
@@ -58,18 +58,14 @@ struct ScheduledTask {
 
 Slot s_slots[SLOTS];
 portMUX_TYPE s_deadline_mux = portMUX_INITIALIZER_UNLOCKED;
-ScheduledTask s_scheduled[SCHEDULED];
+ScheduledTask s_scheduled[scheduled_capacity];
 size_t s_scheduled_count;
 portMUX_TYPE s_scheduled_mux = portMUX_INITIALIZER_UNLOCKED;
 QueueHandle_t s_queue;
 
-int64_t now_us() { return esp_timer_get_time(); }
-
 int64_t deadline(int64_t now, uint32_t timeout_ms) {
 	return timeout_ms ? now + int64_t{timeout_ms} * 1000 : no_deadline;
 }
-
-uint32_t at_least_one_ms(uint32_t ms) { return ms ? ms : 1; }
 
 bool cas(Slot& slot, uint32_t expected, uint32_t desired) {
 	return slot.word.compare_exchange_strong(expected, desired,
@@ -107,32 +103,35 @@ void abandon(Handle handle) {
 		pack(handle.generation + 1, FREE));
 }
 
-// Takes a live or running promise to done, runs one listener and frees
-// the slot. The winner owns the slot until release, so listeners run
-// exactly once.
-bool finish(Handle handle, bool success, Value value, Outcome outcome) {
-	Slot& slot = s_slots[handle.slot];
-	const uint32_t generation = handle.generation;
-	if (!cas(slot, pack(generation, LIVE), pack(generation, DONE)) &&
-		!cas(slot, pack(generation, RUNNING), pack(generation, DONE))) {
-		return false;
-	}
-	if (success && slot.on_success) {
-		slot.on_success(value);
-	}
-	if (!success && slot.on_error) {
-		slot.on_error(outcome);
-	}
-	release(slot, generation);
-	return true;
+// Takes a live or running promise to done. The winner owns the slot until
+// release, so listeners run exactly once.
+bool finish(Slot& slot, uint32_t generation) {
+	return cas(slot, pack(generation, LIVE), pack(generation, DONE)) ||
+		   cas(slot, pack(generation, RUNNING), pack(generation, DONE));
 }
 
 bool succeed(Handle handle, Value value) {
-	return finish(handle, true, value, Outcome::error);
+	Slot& slot = s_slots[handle.slot];
+	if (!finish(slot, handle.generation)) {
+		return false;
+	}
+	if (slot.on_success) {
+		slot.on_success(value);
+	}
+	release(slot, handle.generation);
+	return true;
 }
 
 bool fail_promise(Handle handle, Outcome outcome) {
-	return finish(handle, false, Value{}, outcome);
+	Slot& slot = s_slots[handle.slot];
+	if (!finish(slot, handle.generation)) {
+		return false;
+	}
+	if (slot.on_error) {
+		slot.on_error(outcome);
+	}
+	release(slot, handle.generation);
+	return true;
 }
 
 bool is_live(Handle handle) {
@@ -153,7 +152,7 @@ void insert_locked(const ScheduledTask& item) {
 
 bool insert_scheduled(const ScheduledTask& item) {
 	portENTER_CRITICAL(&s_scheduled_mux);
-	if (s_scheduled_count == SCHEDULED) {
+	if (s_scheduled_count == scheduled_capacity) {
 		portEXIT_CRITICAL(&s_scheduled_mux);
 		return false;
 	}
@@ -296,7 +295,7 @@ int64_t expire_and_find_next_deadline(int64_t now) {
 // the sweep began, no more, so a re-arming task cannot starve the queue.
 // Returns the next wake time, 0 when nothing is pending.
 int64_t sweep() {
-	int64_t now = now_us();
+	int64_t now = esp_timer_get_time();
 	int64_t next = expire_and_find_next_deadline(now);
 	ScheduledTask item;
 	for (size_t budget = count_due(now); budget > 0 && pop_due(now, item);
@@ -312,7 +311,7 @@ int64_t sweep() {
 				run_once(item.task);
 			}
 		}
-		now = now_us();
+		now = esp_timer_get_time();
 		next = expire_and_find_next_deadline(now);
 	}
 	const int64_t due = next_due();
@@ -325,7 +324,7 @@ int64_t sweep() {
 TickType_t wait_ticks(int64_t next_wake) {
 	int64_t wait = TICK_US;
 	if (next_wake) {
-		const int64_t until = next_wake - now_us();
+		const int64_t until = next_wake - esp_timer_get_time();
 		wait = std::min(wait, until);
 	}
 	if (wait <= 0) {
@@ -334,26 +333,21 @@ TickType_t wait_ticks(int64_t next_wake) {
 	return (TickType_t)((wait * configTICK_RATE_HZ + 999999) / 1000000);
 }
 
-void watchdog_reset() {
-#if CONFIG_ESP_TASK_WDT_EN
-	esp_task_wdt_reset();
-#endif
-}
-
 void run_loop(void*) {
 #if CONFIG_ESP_TASK_WDT_EN
 	ESP_ERROR_CHECK(esp_task_wdt_add(nullptr));
 #endif
+	QueuedTask task;
+	bool received = false;
 	for (;;) {
-		watchdog_reset();
-		int64_t next_wake = sweep();
-		QueuedTask task;
-		while (xQueueReceive(s_queue, &task, wait_ticks(next_wake)) == pdTRUE) {
-			watchdog_reset();
+#if CONFIG_ESP_TASK_WDT_EN
+		esp_task_wdt_reset();
+#endif
+		if (received) {
 			publish_if_reserved(task.handle);
 			run_once(task);
-			next_wake = sweep();
 		}
+		received = xQueueReceive(s_queue, &task, wait_ticks(sweep())) == pdTRUE;
 	}
 }
 
@@ -372,7 +366,7 @@ Handle enqueue(const Task& task, uint32_t delay_ms, uint32_t period_ms,
 		ESP_LOGW(TAG, "slots full, dropped %s", task.name);
 		return handle;
 	}
-	const int64_t now = now_us();
+	const int64_t now = esp_timer_get_time();
 	QueuedTask queued{task.name, task.action, handle,
 					  delay_ms ? no_deadline : deadline(now, task.timeout_ms)};
 	portENTER_CRITICAL(&s_deadline_mux);
@@ -410,18 +404,9 @@ void start() {
 								 &queue_storage);
 	xTaskCreateStaticPinnedToCore(
 		run_loop, "loop", CONFIG_AIRGREP_LOOP_STACK / sizeof(StackType_t),
-		nullptr, CONFIG_AIRGREP_LOOP_PRIORITY, stack, &task_storage, 0);
+		nullptr, PRIORITY, stack, &task_storage, 0);
 	ESP_LOGI(TAG, "tick %d ms, %d slots, %d scheduled",
-			 CONFIG_AIRGREP_LOOP_TICK_MS, SLOTS, (int)SCHEDULED);
-}
-
-bool try_submit(const Task& task, SuccessListener on_success,
-				ErrorListener on_error) {
-	return enqueue(task, 0, one_shot, on_success, on_error).valid();
-}
-
-bool try_submit(const char* name, Action action) {
-	return enqueue(Task{name, action}, 0, one_shot, {}, {}).valid();
+			 CONFIG_AIRGREP_LOOP_TICK_MS, SLOTS, (int)scheduled_capacity);
 }
 
 Handle submit(const Task& task, SuccessListener on_success,
@@ -429,19 +414,15 @@ Handle submit(const Task& task, SuccessListener on_success,
 	return enqueue(task, 0, one_shot, on_success, on_error);
 }
 
-Handle submit(const char* name, Action action) {
-	return enqueue(Task{name, action}, 0, one_shot, {}, {});
-}
-
 Handle schedule(uint32_t delay_ms, const Task& task, SuccessListener on_success,
 				ErrorListener on_error) {
-	return enqueue(task, at_least_one_ms(delay_ms), one_shot, on_success,
+	return enqueue(task, std::max<uint32_t>(delay_ms, 1), one_shot, on_success,
 				   on_error);
 }
 
 Handle schedule_periodic(uint32_t period_ms, const PeriodicTask& task,
 						 ErrorListener on_error) {
-	const uint32_t period = at_least_one_ms(period_ms);
+	const uint32_t period = std::max<uint32_t>(period_ms, 1);
 	return enqueue({task.name, task.action}, period, period, {}, on_error);
 }
 
@@ -451,7 +432,7 @@ bool postpone(Handle handle, uint32_t delay_ms) {
 	const bool scheduled = i < s_scheduled_count && is_live(handle);
 	if (scheduled) {
 		ScheduledTask item = s_scheduled[i];
-		const int64_t due = now_us() + int64_t{delay_ms} * 1000;
+		const int64_t due = esp_timer_get_time() + int64_t{delay_ms} * 1000;
 		if (due > item.due_us) {
 			erase_locked(i);
 			item.due_us = due;

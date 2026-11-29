@@ -5,12 +5,12 @@
 #include <cstring>
 
 #include "adsbee/adsbee_link.hpp"
-#include "argtable.hpp"
+#include "argtable3/argtable3.h"
 #include "console.h"
+#include "earth/great_circle.hpp"
 #include "esp_console.h"
 #include "esp_heap_caps.h"
 #include "esp_timer.h"
-#include "navigation/great_circle.hpp"
 #include "traffic/traffic.hpp"
 
 namespace {
@@ -23,7 +23,7 @@ struct {
 struct Row {
 	uint32_t address;
 	traffic::Source source;
-	char callsign[TRAFFIC_CALLSIGN_SIZE];
+	char callsign[traffic::kCallsignSize];
 	int16_t squawk;
 	bool alt_valid, speed_valid, direction_valid, position_valid,
 		relative_valid;
@@ -72,7 +72,7 @@ int nearest_first(const void* a, const void* b) {
 
 int overview() {
 	Collect c{};
-	c.capacity = TRAFFIC_MAX_TARGETS;
+	c.capacity = traffic::kMaxTargets;
 	c.rows = static_cast<Row*>(heap_caps_malloc(
 		sizeof(Row) * c.capacity, MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT));
 	if (!c.rows) {
@@ -82,15 +82,16 @@ int overview() {
 	traffic::each(collect, &c);
 	const auto link = adsbee::State::copy();
 	const auto& own = link.gnss_at(esp_timer_get_time());
-	const bool own_valid = own.fix != adsbee::Fix::none;
+	const bool own_valid = own.position.fix != adsbee::Fix::none;
 	for (size_t i = 0; i < c.count; i++) {
 		Row& r = c.rows[i];
 		r.relative_valid = own_valid && r.position_valid;
 		if (r.relative_valid) {
-			auto position = navigation::great_circle(
-				own.latitude, own.longitude, r.latitude, r.longitude);
+			auto position = earth::great_circle(own.position.latitude,
+												own.position.longitude,
+												r.latitude, r.longitude);
 			r.distance_nm = position.distance_nm;
-			r.bearing_deg = position.bearing_deg;
+			r.bearing_deg = position.initial_true_bearing_deg;
 		}
 	}
 	std::qsort(c.rows, c.count, sizeof(Row), nearest_first);
@@ -154,12 +155,14 @@ void detail(const traffic::Target& t, int64_t now) {
 				(long long)((now - t.last_seen_us) / 1000000));
 	const auto link = adsbee::State::copy();
 	const auto& own = link.gnss_at(now);
-	float distance = NAN, bearing = NAN;
-	if (own.fix != adsbee::Fix::none &&
-		traffic::relative_position(t, own.latitude, own.longitude, distance,
-								   bearing)) {
-		std::printf("%-20s %.1f NM, bearing %03d\n", "Relative", distance,
-					int(std::lround(bearing)) % 360);
+	if (const auto position =
+			own.position.fix != adsbee::Fix::none
+				? traffic::relative_position(t, own.position.latitude,
+											 own.position.longitude)
+				: std::nullopt) {
+		std::printf("%-20s %.1f NM, bearing %03d\n", "Relative",
+					position->distance_nm,
+					int(std::lround(position->true_bearing_deg)) % 360);
 	}
 	if (t.position_valid) {
 		std::printf("%-20s %.5f, %.5f\n", "Position", t.latitude, t.longitude);

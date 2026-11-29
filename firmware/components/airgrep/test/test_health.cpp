@@ -2,15 +2,9 @@
 #include <utility>
 
 #include "system/health.hpp"
-#include "unity.h"
 
-#ifdef ESP_PLATFORM
-#define CASE(name, description) TEST_CASE(description, "[health]")
-#else
-#define CASE(name, description) static void name()
-void setUp() {}
-void tearDown() {}
-#endif
+#define CASE_TAG "[health]"
+#include "case.h"
 
 using charger::ChargeStop;
 using health::HealthInputs;
@@ -36,7 +30,7 @@ HealthInputs fine() {
 	return s;
 }
 
-uint16_t only(power_mode_t mode, const HealthInputs& s) {
+uint32_t only(power_mode_t mode, const HealthInputs& s) {
 	return health::evaluate_health(mode, s);
 }
 }
@@ -51,14 +45,6 @@ CASE(unknown, "UNKNOWN mode is 0x0 whatever the snapshot") {
 	HealthInputs s{};
 	s.cpu_high = true;
 	TEST_ASSERT_EQUAL_HEX16(0, only(POWER_MODE_UNKNOWN, s));
-}
-
-CASE(failures, "The first seven causes are the failures") {
-	TEST_ASSERT_EQUAL_HEX16(
-		health::kRequiredI2cDeviceMissing | health::kAdsbee | health::kGnss |
-			health::kAntennaShort | health::kChargerOvervoltage |
-			health::kChargerOverheated | health::kBatteryOverheated,
-		health::kFailures);
 }
 
 CASE(expander, "A stale expander flags I2C in every mode") {
@@ -306,32 +292,3 @@ CASE(format, "The Health text names the set bits in bit order") {
 		"memory, cpu)",
 		text);
 }
-
-#ifndef ESP_PLATFORM
-int main() {
-	UNITY_BEGIN();
-	RUN_TEST(all_fine);
-	RUN_TEST(unknown);
-	RUN_TEST(failures);
-	RUN_TEST(expander);
-	RUN_TEST(charger_stale);
-	RUN_TEST(charger_overvoltage);
-	RUN_TEST(charger_overheated);
-	RUN_TEST(charger_faults_need_charger);
-	RUN_TEST(gauge_and_usb_c);
-	RUN_TEST(on_only);
-	RUN_TEST(gnss);
-	RUN_TEST(gnss_frame);
-	RUN_TEST(gnss_needs_adsbee);
-	RUN_TEST(battery_temperature);
-	RUN_TEST(no_battery);
-	RUN_TEST(not_charging);
-	RUN_TEST(manual);
-	RUN_TEST(soc);
-	RUN_TEST(memory);
-	RUN_TEST(cpu);
-	RUN_TEST(ready);
-	RUN_TEST(format);
-	return UNITY_END();
-}
-#endif

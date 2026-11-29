@@ -29,7 +29,7 @@ size_t task_stats_rows(const task_sample_t* before, size_t before_count,
 		const task_sample_t* earlier =
 			find_task(before, before_count, after[j].number);
 		task_row_t* row = &rows[count++];
-		row->sample = &after[j];
+		row->later_or_last_sample = &after[j];
 		row->kind = earlier ? TASK_ROW_SAMPLED : TASK_ROW_CREATED;
 		uint64_t spent = earlier ? after[j].run_time - earlier->run_time : 0;
 		row->core_cpu_percent =

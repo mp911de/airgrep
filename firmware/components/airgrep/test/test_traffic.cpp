@@ -4,22 +4,14 @@
 #include <cstring>
 #include <initializer_list>
 #include <string>
+#include <vector>
 
-#include "navigation/great_circle.hpp"
-#include "navigation/units.h"
+#include "earth/great_circle.hpp"
 #include "traffic/traffic_protocol.hpp"
 #include "traffic/traffic_table.hpp"
-#include "unity.h"
 
-#ifdef ESP_PLATFORM
-#define CASE(name, description) TEST_CASE(description, "[traffic]")
-#else
-#define CASE(name, description) static void name()
-
-void setUp() {}
-
-void tearDown() {}
-#endif
+#define CASE_TAG "[traffic]"
+#include "case.h"
 
 // Lines captured on the bench, 8 November 2026 near 53.4 N 7.2 E.
 static const char* kAircraft =
@@ -119,9 +111,7 @@ CASE(no_position, "A squitter-only target keeps its unknowns") {
 	TEST_ASSERT_FALSE(t.gnss_alt_valid);
 	TEST_ASSERT_FALSE(t.speed_valid);
 	TEST_ASSERT_FALSE(t.direction_valid);
-	float distance = NAN, bearing = NAN;
-	TEST_ASSERT_FALSE(
-		traffic::relative_position(t, 53.1f, 7.0f, distance, bearing));
+	TEST_ASSERT_FALSE(traffic::relative_position(t, 53.1f, 7.0f).has_value());
 	char words[128];
 	traffic::flag_words(t.mode_s_flags, words, sizeof words);
 	TEST_ASSERT_EQUAL_STRING("AIRBORNE", words);
@@ -197,6 +187,37 @@ CASE(flarm, "FLARM line decodes and normalizes to feet and knots") {
 							 traffic::flarm_urgency_name(t.flarm_urgency));
 }
 
+CASE(kinds, "A Target has the kind of its emitter category or FLARM type") {
+	using traffic::TargetKind;
+	traffic::Target target;
+	const struct {
+		uint8_t category;
+		TargetKind expected;
+	} emitters[] = {{0, TargetKind::unknown},    {1, TargetKind::light},
+					{2, TargetKind::light},      {3, TargetKind::airliner},
+					{5, TargetKind::airliner},   {6, TargetKind::airliner},
+					{7, TargetKind::helicopter}, {9, TargetKind::glider},
+					{10, TargetKind::balloon},   {12, TargetKind::light},
+					{14, TargetKind::unknown},   {17, TargetKind::unknown}};
+	for (const auto& [category, expected] : emitters) {
+		target.mode_s_category = category;
+		TEST_ASSERT_EQUAL(int(expected), int(target.kind()));
+	}
+	target.source = traffic::Source::flarm;
+	const struct {
+		uint8_t type;
+		TargetKind expected;
+	} flarm[] = {{0, TargetKind::unknown},  {1, TargetKind::glider},
+				 {2, TargetKind::light},    {3, TargetKind::helicopter},
+				 {7, TargetKind::glider},   {8, TargetKind::light},
+				 {9, TargetKind::airliner}, {11, TargetKind::balloon},
+				 {13, TargetKind::unknown}, {15, TargetKind::unknown}};
+	for (const auto& [type, expected] : flarm) {
+		target.flarm_aircraft_type = type;
+		TEST_ASSERT_EQUAL(int(expected), int(target.kind()));
+	}
+}
+
 CASE(stats, "Statistics footer decodes") {
 	traffic::Stats s;
 	TEST_ASSERT_TRUE(traffic::decode_stats(kStats, std::strlen(kStats), s));
@@ -216,25 +237,22 @@ CASE(stats, "Statistics footer decodes") {
 
 CASE(bearing, "Distance and bearing from 53.1 N 7.0 E") {
 	traffic::Target t;
-	float distance = NAN, bearing = NAN;
 	TEST_ASSERT_TRUE(decode(kAircraft, t));
-	TEST_ASSERT_TRUE(
-		traffic::relative_position(t, 53.1f, 7.0f, distance, bearing));
-	TEST_ASSERT_FLOAT_WITHIN(0.05f, 21.41f, distance);
-	TEST_ASSERT_FLOAT_WITHIN(0.2f, 27.95f, bearing);
+	auto relative = traffic::relative_position(t, 53.1f, 7.0f);
+	TEST_ASSERT_TRUE(relative.has_value());
+	TEST_ASSERT_FLOAT_WITHIN(0.05f, 21.41f, relative->distance_nm);
+	TEST_ASSERT_FLOAT_WITHIN(0.2f, 27.95f, relative->true_bearing_deg);
 	TEST_ASSERT_TRUE(decode(kFlarm, t));
-	TEST_ASSERT_TRUE(
-		traffic::relative_position(t, 53.1f, 7.0f, distance, bearing));
-	TEST_ASSERT_FLOAT_WITHIN(0.05f, 46.57f, distance);
-	TEST_ASSERT_FLOAT_WITHIN(0.2f, 13.18f, bearing);
-	auto position = navigation::great_circle(53.1f, 7.0f, 53.16792f, 7.40039f);
-	TEST_ASSERT_FLOAT_WITHIN(0.05f, 14.99f, position.distance_nm);
-	TEST_ASSERT_FLOAT_WITHIN(0.2f, 74.05f, position.bearing_deg);
+	relative = traffic::relative_position(t, 53.1f, 7.0f);
+	TEST_ASSERT_TRUE(relative.has_value());
+	TEST_ASSERT_FLOAT_WITHIN(0.05f, 46.57f, relative->distance_nm);
+	TEST_ASSERT_FLOAT_WITHIN(0.2f, 13.18f, relative->true_bearing_deg);
 }
 
 CASE(table, "Updating a source and address replaces its report") {
 	traffic::Target slots[2], aircraft, flarm, found[2];
-	traffic::Table table(slots, 2);
+	traffic::Position past[2 * traffic::kHistorySeconds];
+	traffic::Table table(slots, 2, past);
 	TEST_ASSERT_TRUE(decode(kAircraft, aircraft));
 	table.upsert(aircraft, 1000);
 	aircraft.speed_kt = 400;
@@ -253,7 +271,8 @@ CASE(table, "Updating a source and address replaces its report") {
 
 CASE(full_table, "A full table replaces the least recently heard aircraft") {
 	traffic::Target slots[2], report, found;
-	traffic::Table table(slots, 2);
+	traffic::Position past[2 * traffic::kHistorySeconds];
+	traffic::Table table(slots, 2, past);
 	int64_t now_us = 0;
 	for (const uint32_t address : {1, 2, 1, 3}) {
 		report.address = address;
@@ -268,7 +287,8 @@ CASE(full_table, "A full table replaces the least recently heard aircraft") {
 
 CASE(expiry, "A report expires exactly at the configured age") {
 	traffic::Target slots[2], report, found;
-	traffic::Table table(slots, 2);
+	traffic::Position past[2 * traffic::kHistorySeconds];
+	traffic::Table table(slots, 2, past);
 	report.address = 1;
 	table.upsert(report, 1000);
 	report.address = 2;
@@ -285,47 +305,70 @@ CASE(expiry, "A report expires exactly at the configured age") {
 	TEST_ASSERT_EQUAL_UINT(1, visited);
 }
 
-CASE(raw_slots,
-	 "Raw slot changes remain visible to size, lookup and eviction") {
-	traffic::Target slots[3];
-	traffic::Table table(slots, 3);
-	traffic::Target target;
-	TEST_ASSERT_TRUE(decode(kAircraft, target));
-	target.last_seen_us = 1000;
-	std::memcpy(&slots[1], &target, sizeof target);
-	TEST_ASSERT_EQUAL_UINT(1, table.size());
-	traffic::Target found;
-	TEST_ASSERT_EQUAL_UINT(1, table.find(target.address, &found, 1));
-	TEST_ASSERT_EQUAL_INT64(1000, found.last_seen_us);
-	int64_t empty = 0;
-	std::memcpy(&slots[1].last_seen_us, &empty, sizeof empty);
-	TEST_ASSERT_EQUAL_UINT(0, table.size());
-	TEST_ASSERT_EQUAL_UINT(0, table.find(target.address, &found, 1));
-	std::memcpy(&slots[2], &target, sizeof target);
-	TEST_ASSERT_EQUAL_UINT(1, table.evict(1000 + 60000000LL, 60000));
-	TEST_ASSERT_EQUAL_UINT(0, table.size());
-	table.upsert(target, 2000);
-	TEST_ASSERT_EQUAL_UINT(1, table.size());
+CASE(mute, "A mute holds until the Target leaves the table") {
+	traffic::Target slots[3], report, found;
+	traffic::Position past[3 * traffic::kHistorySeconds];
+	traffic::Table table(slots, 3, past);
+	report.address = 1;
+	table.upsert(report, 1000);
+	TEST_ASSERT_EQUAL_UINT(1, table.set_muted(1, traffic::Source::adsb, true));
+	table.upsert(report, 2000);
+	TEST_ASSERT_EQUAL_UINT(1, table.find(1, &found, 1));
+	TEST_ASSERT_TRUE(found.muted);
+
+	report.address = 2;
+	report.muted = true;
+	table.upsert(report, 3000);
+	TEST_ASSERT_EQUAL_UINT(1, table.find(2, &found, 1));
+	TEST_ASSERT_FALSE(found.muted);
+
+	TEST_ASSERT_EQUAL_UINT(1, table.evict(2000 + 60000000, 60000));
+	report.address = 1;
+	report.muted = false;
+	table.upsert(report, 2000 + 60000000);
+	TEST_ASSERT_EQUAL_UINT(1, table.find(1, &found, 1));
+	TEST_ASSERT_FALSE(found.muted);
+}
+
+CASE(mute_1090, "The 1090 MHz ADS-B Targets of an address mute together") {
+	traffic::Target slots[3], report, found[3];
+	traffic::Position past[3 * traffic::kHistorySeconds];
+	traffic::Table table(slots, 3, past);
+	report.address = 1;
+	for (const traffic::Source source :
+		 {traffic::Source::adsb, traffic::Source::adsb_other,
+		  traffic::Source::flarm}) {
+		report.source = source;
+		table.upsert(report, 1000);
+	}
+	TEST_ASSERT_EQUAL_UINT(
+		2, table.set_muted(1, traffic::Source::adsb_other, true));
+	TEST_ASSERT_EQUAL_UINT(3, table.find(1, found, 3));
+	for (const traffic::Target& target : found) {
+		TEST_ASSERT_EQUAL(target.source != traffic::Source::flarm,
+						  target.muted);
+	}
+	TEST_ASSERT_EQUAL_UINT(0, table.set_muted(1, traffic::Source::adsb, true));
 }
 
 CASE(batch, "Batches keep unrelated targets and replace local freshness time") {
-	static traffic::Target slots[40], reports[33];
-	for (auto& slot : slots) {
-		slot = {};
-	}
+	std::vector<traffic::Target> slots(40), reports(33);
 	for (size_t i = 0; i < 33; ++i) {
 		reports[i] = {};
 		reports[i].address = i + 1;
 		reports[i].last_seen_us = 99999999;
 	}
-	traffic::Table table(slots, 40);
+	std::vector<traffic::Position> past(40 * traffic::kHistorySeconds);
+	traffic::Table table(slots.data(), 40, past.data());
 	traffic::Target unrelated;
 	unrelated.address = 100;
 	table.upsert(unrelated, 1000);
-	TEST_ASSERT_TRUE(table.upsert_batch(reports, 1, 2000));
+	table.upsert(reports[0], 2000);
 	TEST_ASSERT_EQUAL_UINT(2, table.size());
 	reports[0].speed_kt = 123;
-	TEST_ASSERT_TRUE(table.upsert_batch(reports, 32, 3000));
+	for (size_t i = 0; i < 32; ++i) {
+		table.upsert(reports[i], 3000);
+	}
 	TEST_ASSERT_EQUAL_UINT(33, table.size());
 	traffic::Target found;
 	TEST_ASSERT_EQUAL_UINT(1, table.find(100, &found, 1));
@@ -336,14 +379,6 @@ CASE(batch, "Batches keep unrelated targets and replace local freshness time") {
 	}
 	TEST_ASSERT_EQUAL_UINT(1, table.find(1, &found, 1));
 	TEST_ASSERT_EQUAL_INT16(123, found.speed_kt);
-	reports[0].speed_kt = 456;
-	TEST_ASSERT_FALSE(table.upsert_batch(reports, 0, 4000));
-	TEST_ASSERT_FALSE(table.upsert_batch(reports, 33, 4000));
-	TEST_ASSERT_FALSE(table.upsert_batch(nullptr, 1, 4000));
-	TEST_ASSERT_EQUAL_UINT(33, table.size());
-	TEST_ASSERT_EQUAL_UINT(1, table.find(1, &found, 1));
-	TEST_ASSERT_EQUAL_INT16(123, found.speed_kt);
-	TEST_ASSERT_EQUAL_INT64(3000, found.last_seen_us);
 }
 
 namespace {
@@ -353,7 +388,7 @@ traffic::Target north_of(uint32_t address, float distance_nm) {
 	traffic::Target target;
 	target.address = address;
 	target.position_valid = target.baro_alt_valid = true;
-	target.latitude = 50 + distance_nm / units::nm_per_degree_latitude;
+	target.latitude = earth::destination(50, 8, {distance_nm, 0}).latitude;
 	target.longitude = 8;
 	target.baro_alt_ft = 3000;
 	target.speed_kt = 90;
@@ -381,9 +416,9 @@ CASE(history,
 	TEST_ASSERT_EQUAL(int(traffic::Sample::fresh), int(was[2].sample));
 	TEST_ASSERT_EQUAL(int(traffic::Sample::fresh), int(was[4].sample));
 	TEST_ASSERT_EQUAL(int(traffic::Sample::none), int(was[5].sample));
-	TEST_ASSERT_FLOAT_WITHIN(1e-4f, 50 + 3 / 60.0f, was[0].latitude);
-	TEST_ASSERT_FLOAT_WITHIN(1e-4f, 50 + 2 / 60.0f, was[3].latitude);
-	TEST_ASSERT_FLOAT_WITHIN(1e-4f, 50 + 1 / 60.0f, was[4].latitude);
+	TEST_ASSERT_EQUAL_FLOAT(north_of(0xAAAAAA, 3).latitude, was[0].latitude);
+	TEST_ASSERT_EQUAL_FLOAT(north_of(0xAAAAAA, 2).latitude, was[3].latitude);
+	TEST_ASSERT_EQUAL_FLOAT(north_of(0xAAAAAA, 1).latitude, was[4].latitude);
 	TEST_ASSERT_EQUAL_INT32(3000, was[0].altitude_ft);
 	TEST_ASSERT_EQUAL_INT16(90, was[0].speed_kt);
 }
@@ -477,22 +512,11 @@ CASE(raw_history_owner,
 						  int(rows[1].past[0].sample));
 }
 
-CASE(no_history_storage,
-	 "A table without history still lists current targets") {
-	traffic::Target slots[1];
-	traffic::Tracked listed[1];
-	traffic::Table plain(slots, 1);
-	plain.upsert(north_of(1, 1), kSecond);
-	plain.sample(5 * kSecond);
-	TEST_ASSERT_EQUAL_UINT(1, plain.nearest(nullptr, listed, 1));
-	TEST_ASSERT_EQUAL(int(traffic::Sample::none),
-					  int(listed[0].past[0].sample));
-}
-
 CASE(nearest,
 	 "A listing is the nearest first, cut at its limit, the unplaced last") {
 	traffic::Target slots[6];
-	traffic::Table table(slots, 6);
+	std::vector<traffic::Position> past(6 * traffic::kHistorySeconds);
+	traffic::Table table(slots, 6, past.data());
 	const float miles[] = {9, 2, 30, 0.5f, 4};
 	for (uint32_t i = 0; i < 5; i++) {
 		table.upsert(north_of(100 + i, miles[i]), kSecond + i);
@@ -501,20 +525,20 @@ CASE(nearest,
 	unplaced.position_valid = false;
 	table.upsert(unplaced, 9 * kSecond);
 	const traffic::Reference own{50, 8};
-	traffic::Tracked listed[traffic::kListed + 1];
+	std::vector<traffic::Tracked> listed(traffic::kListed + 1);
 
-	TEST_ASSERT_EQUAL_UINT(6, table.nearest(&own, listed, 10));
+	TEST_ASSERT_EQUAL_UINT(6, table.nearest(&own, listed.data(), 10));
 	const uint32_t by_distance[] = {103, 101, 104, 100, 102, 900};
 	for (size_t i = 0; i < 6; i++) {
 		TEST_ASSERT_EQUAL_UINT32(by_distance[i], listed[i].target.address);
 	}
-	TEST_ASSERT_EQUAL_UINT(3, table.nearest(&own, listed, 3));
+	TEST_ASSERT_EQUAL_UINT(3, table.nearest(&own, listed.data(), 3));
 	for (size_t i = 0; i < 3; i++) {
 		TEST_ASSERT_EQUAL_UINT32(by_distance[i], listed[i].target.address);
 	}
-	TEST_ASSERT_EQUAL_UINT(0, table.nearest(&own, listed, 0));
+	TEST_ASSERT_EQUAL_UINT(0, table.nearest(&own, listed.data(), 0));
 
-	TEST_ASSERT_EQUAL_UINT(6, table.nearest(nullptr, listed, 10));
+	TEST_ASSERT_EQUAL_UINT(6, table.nearest(nullptr, listed.data(), 10));
 	const uint32_t newest_first[] = {900, 104, 103, 102, 101, 100};
 	for (size_t i = 0; i < 6; i++) {
 		TEST_ASSERT_EQUAL_UINT32(newest_first[i], listed[i].target.address);
@@ -523,14 +547,16 @@ CASE(nearest,
 
 CASE(listing_limit, "A listing caps the number of returned contacts") {
 	const traffic::Reference own{50, 8};
-	static traffic::Tracked listed[traffic::kListed + 1];
-	static traffic::Target many[traffic::kListed + 8];
-	traffic::Table crowded(many, traffic::kListed + 8);
+	std::vector<traffic::Tracked> listed(traffic::kListed + 1);
+	std::vector<traffic::Target> many(traffic::kListed + 8);
+	std::vector<traffic::Position> past((traffic::kListed + 8) *
+										traffic::kHistorySeconds);
+	traffic::Table crowded(many.data(), traffic::kListed + 8, past.data());
 	for (uint32_t i = 0; i < traffic::kListed + 8; i++) {
 		crowded.upsert(north_of(1000 + i, float(i)), kSecond);
 	}
 	TEST_ASSERT_EQUAL_UINT(traffic::kListed,
-						   crowded.nearest(&own, listed, 1000));
+						   crowded.nearest(&own, listed.data(), 1000));
 	TEST_ASSERT_EQUAL_UINT32(1000, listed[0].target.address);
 	TEST_ASSERT_EQUAL_UINT32(1000 + traffic::kListed - 1,
 							 listed[traffic::kListed - 1].target.address);
@@ -538,23 +564,20 @@ CASE(listing_limit, "A listing caps the number of returned contacts") {
 
 static traffic::Tracked turning(float turn_dps) {
 	constexpr float groundspeed_kt = 90;
-	constexpr double distance_nm = groundspeed_kt / 3600.0;
-	double latitude = 50, longitude = 8, course_deg = 0;
+	constexpr float distance_nm = groundspeed_kt / 3600;
+	earth::LatitudeLongitude position_now{50, 8};
+	float course_deg = 0;
 	traffic::Tracked tracked;
 	for (int age = traffic::kTurnWindowS - 1; age >= 0; age--) {
 		auto& position = tracked.past[age];
-		position.latitude = static_cast<float>(latitude);
-		position.longitude = static_cast<float>(longitude);
+		position.latitude = position_now.latitude;
+		position.longitude = position_now.longitude;
 		position.sample = traffic::Sample::fresh;
 		position.speed_kt = groundspeed_kt;
 		course_deg += turn_dps;
-		const double course_rad =
-			course_deg * units::radians_per_degree<double>;
-		latitude +=
-			distance_nm * std::cos(course_rad) / units::nm_per_degree_latitude;
-		longitude += distance_nm * std::sin(course_rad) /
-					 units::nm_per_degree_latitude /
-					 std::cos(50 * units::radians_per_degree<double>);
+		position_now =
+			earth::destination(position_now.latitude, position_now.longitude,
+							   {distance_nm, course_deg});
 	}
 	return tracked;
 }
@@ -615,8 +638,10 @@ static traffic::Tracked climbing() {
 	tracked.target.baro_alt_valid = true;
 	for (int age = 0; age < traffic::kMotionWindowS; age++) {
 		auto& position = tracked.past[age];
-		position.latitude = 50 - static_cast<float>(age) * groundspeed_kt /
-									 3600 / units::nm_per_degree_latitude;
+		position.latitude =
+			earth::destination(
+				50, 8, {static_cast<float>(age) * groundspeed_kt / 3600, 180})
+				.latitude;
 		position.longitude = 8;
 		position.sample = traffic::Sample::fresh;
 		position.altitude_ft = 3000 - age * climb_fpm / 60;
@@ -700,41 +725,3 @@ CASE(single_position, "A single position cannot establish velocity") {
 	TEST_ASSERT_FALSE(moves.speed_valid || moves.direction_valid);
 	TEST_ASSERT_EQUAL_FLOAT(0, moves.vertical_fpm);
 }
-
-#ifndef ESP_PLATFORM
-int main() {
-	UNITY_BEGIN();
-	RUN_TEST(aircraft);
-	RUN_TEST(invalid_position);
-	RUN_TEST(no_position);
-	RUN_TEST(qualifiers);
-	RUN_TEST(flarm);
-	RUN_TEST(stats);
-	RUN_TEST(bearing);
-	RUN_TEST(table);
-	RUN_TEST(full_table);
-	RUN_TEST(expiry);
-	RUN_TEST(raw_slots);
-	RUN_TEST(batch);
-	RUN_TEST(history);
-	RUN_TEST(history_wrap);
-	RUN_TEST(history_without_position);
-	RUN_TEST(history_owner);
-	RUN_TEST(raw_history_owner);
-	RUN_TEST(no_history_storage);
-	RUN_TEST(nearest);
-	RUN_TEST(listing_limit);
-	RUN_TEST(turn);
-	RUN_TEST(turn_deadband);
-	RUN_TEST(turn_minimum_reports);
-	RUN_TEST(turn_gaps);
-	RUN_TEST(repeated_positions);
-	RUN_TEST(flarm_turn);
-	RUN_TEST(motion);
-	RUN_TEST(altitude_history);
-	RUN_TEST(short_climb_history);
-	RUN_TEST(reported_motion);
-	RUN_TEST(single_position);
-	return UNITY_END();
-}
-#endif

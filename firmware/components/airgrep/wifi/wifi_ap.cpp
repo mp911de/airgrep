@@ -23,20 +23,6 @@ void want_apply() {
 	dispatch();
 }
 
-void record_error(esp_err_t result) {
-	int64_t now = esp_timer_get_time();
-	State::update([&](State& state) {
-		state.last_error = result;
-		state.error_us = now;
-	});
-}
-
-bool is_reply(const adsbee::Message& message) {
-	return message.kind == DECODER_AT_REPLY &&
-		   std::strncmp(message.text, WIFI_AP_REPLY,
-						sizeof WIFI_AP_REPLY - 1) == 0;
-}
-
 void on_reply(const adsbee::Message& message, void*) {
 	Config reported;
 	if (!decode_config(message.text, message.len, reported)) {
@@ -94,11 +80,10 @@ void dispatch() {
 	if (work == Command::none) {
 		return;
 	}
-	char command[sizeof WIFI_AP_SET_COMMAND + 8 + WIFI_AP_SSID_SIZE +
-				 WIFI_AP_PASSWORD_SIZE];
+	char command[sizeof kApSetCommand + 8 + kApSsidSize + kApPasswordSize];
 	if (work == Command::set && !format_set(wanted, command, sizeof command)) {
 		requests.finished();
-		record_error(ESP_ERR_INVALID_SIZE);
+		State::record_error(ESP_ERR_INVALID_SIZE);
 		return;
 	}
 	const auto written = [work, enabled = wanted.enabled] {
@@ -112,18 +97,18 @@ void dispatch() {
 			});
 		}
 	};
-	const char* line = work == Command::set ? command : WIFI_AP_QUERY_COMMAND;
+	const char* line = work == Command::set ? command : kApQueryCommand;
 	auto handle = adsbee::request(
 		line, [](loop::Value) { requests.finished(); },
 		[](loop::Outcome outcome) {
 			requests.finished();
-			record_error(outcome == loop::Outcome::timeout ? ESP_ERR_TIMEOUT
-														   : ESP_FAIL);
+			State::record_error(
+				outcome == loop::Outcome::timeout ? ESP_ERR_TIMEOUT : ESP_FAIL);
 		},
-		ADSBEE_REQUEST_TIMEOUT_MS, written);
+		adsbee::kRequestTimeoutMs, written);
 	if (!handle.valid()) {
 		requests.finished();
-		record_error(ESP_ERR_NO_MEM);
+		State::record_error(ESP_ERR_NO_MEM);
 	}
 }
 }
@@ -132,11 +117,12 @@ esp_err_t apply_wifi_state() {
 	if (!State::copy().slider_sampled || !adsbee::accepts_requests()) {
 		return ESP_ERR_INVALID_STATE;
 	}
-	return loop::try_submit("wifi apply",
-							[](loop::Handle, loop::Value&) {
-								want_apply();
-								return loop::Result::done;
-							})
+	return loop::submit(
+			   {"wifi apply",
+				[](loop::Handle, loop::Value&) {
+					want_apply();
+					return loop::Result::done;
+				}}).valid()
 			   ? ESP_OK
 			   : ESP_ERR_NO_MEM;
 }
@@ -145,15 +131,19 @@ esp_err_t query_access_point() {
 	if (!adsbee::accepts_requests()) {
 		return ESP_ERR_INVALID_STATE;
 	}
-	return loop::try_submit("wifi query", periodic) ? ESP_OK : ESP_ERR_NO_MEM;
+	return loop::submit({"wifi query", periodic}).valid() ? ESP_OK
+														  : ESP_ERR_NO_MEM;
 }
 
 esp_err_t start() {
-	if (!adsbee::subscribe(is_reply, on_reply, nullptr)) {
+	if (!adsbee::subscribe(
+			[](const adsbee::Message& message) {
+				return message.kind == DECODER_AT_REPLY;
+			},
+			on_reply, nullptr)) {
 		return ESP_ERR_NO_MEM;
 	}
-	if (!loop::schedule_periodic(WIFI_AP_POLL_PERIOD_MS,
-								 {"wifi poll", periodic})
+	if (!loop::schedule_periodic(kApPollPeriodMs, {"wifi poll", periodic})
 			 .valid()) {
 		return ESP_ERR_NO_MEM;
 	}
@@ -161,10 +151,10 @@ esp_err_t start() {
 	return ESP_OK;
 }
 
-esp_err_t prepare(const char* ssid) {
-	std::strncpy(wanted.ssid, ssid, sizeof wanted.ssid - 1);
-	std::strncpy(wanted.password, WIFI_AP_PASSWORD, sizeof wanted.password - 1);
-	wanted.channel = WIFI_AP_CHANNEL;
+esp_err_t prepare(const char* device_id) {
+	std::strncpy(wanted.ssid, device_id, sizeof wanted.ssid - 1);
+	std::strncpy(wanted.password, kApPassword, sizeof wanted.password - 1);
+	wanted.channel = kApChannel;
 	return events::subscribe(
 			   events::mask_for(events::Type::wifi_switch_changed,
 								events::Type::adsbee_initialized,

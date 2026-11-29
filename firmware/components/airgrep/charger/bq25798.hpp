@@ -4,23 +4,14 @@
 #include "charge_target.hpp"
 #include "device.h"
 #include "esp_err.h"
-#include "i2c_bus.h"
 #include "locked_state.hpp"
 #include "loop.hpp"
 
 namespace charger {
-#define CHARGER_I2C_ADDR 0x6b
-#define CHARGER_POLL_PERIOD_MS 250
-#define CHARGER_WATCHDOG_MS 20000
-#define CHARGER_MAX_SUBSCRIBERS 2
-
-const i2c_device_config_t i2c_config = {
-	.dev_addr_length = I2C_ADDR_BIT_LEN_7,
-	.device_address = CHARGER_I2C_ADDR,
-	.scl_speed_hz = I2C_BUS_SPEED,
-	.scl_wait_us = 0,
-	.flags = {},
-};
+inline constexpr int kI2cAddress = 0x6b;
+inline constexpr int kPollPeriodMs = 250;
+inline constexpr int kWatchdogMs = 20000;
+inline constexpr int kMaxSubscribers = 2;
 
 struct State : StateData, LockedState<State> {};
 
@@ -40,9 +31,8 @@ bool battery_test_running();
 // Writes ICHG or IINDPM in mA with a read-back.
 esp_err_t set_charge_limit(unsigned ma, ChargeCompletion complete);
 esp_err_t set_input_limit(unsigned ma, ChargeCompletion complete);
-// Called on the loop after every complete Poll. A change of charging or of the
-// chip's protection is also published as charging_started, charging_stopped
-// and charger_protection_changed.
+// Called on the loop after every complete Poll. A change of charging is also
+// published as charging_started and charging_stopped.
 using Handler = void (*)(const State&, void*);
 bool subscribe(Handler handler, void* context = nullptr);
 // On the loop: writes the registers the last Poll read back differently from

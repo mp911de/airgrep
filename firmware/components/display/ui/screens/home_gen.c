@@ -57,8 +57,8 @@ lv_obj_t * home_create(void)
         lv_obj_set_name(radar_area, "radar_area");
         lv_obj_set_x(radar_area, 0);
         lv_obj_set_y(radar_area, TOUCH);
-        lv_obj_set_width(radar_area, 400);
-        lv_obj_set_height(radar_area, 416);
+        lv_obj_set_width(radar_area, STAGE_WIDTH - TRAFFIC_WIDTH);
+        lv_obj_set_height(radar_area, STAGE_HEIGHT - TOUCH);
         lv_obj_set_scrollable(radar_area, false);
         lv_subject_add_observer_obj(color_separator, home_radar_area_style_border_color_binding_cb, radar_area, NULL);
         lv_obj_set_style_border_width(radar_area, HAIRLINE, 0);
@@ -68,7 +68,7 @@ lv_obj_t * home_create(void)
         lv_obj_set_name(radar, "radar");
         lv_subject_add_observer_obj(subject_radar_range, home_radar_range_nm_binding_cb, radar, NULL);
         lv_subject_add_observer_obj(subject_track_history, home_radar_tracks_binding_cb, radar, NULL);
-        lv_subject_add_observer_obj(subject_simple_symbols, home_radar_simple_binding_cb, radar, NULL);
+        lv_subject_add_observer_obj(subject_symbol_style, home_radar_simple_binding_cb, radar, NULL);
         lv_subject_add_observer_obj(subject_conflict_indicator, home_radar_indicator_binding_cb, radar, NULL);
 
         lv_obj_t * bar_left = lv_obj_create(radar_area);
@@ -99,26 +99,26 @@ lv_obj_t * home_create(void)
         lv_label_set_translation_tag(no_fix, "no_gps_fix");
         lv_subject_add_observer_obj(subject_gps, home_no_fix_hidden_binding_cb, no_fix, NULL);
         lv_obj_set_align(no_fix, LV_ALIGN_TOP_MID);
-        lv_obj_set_y(no_fix, 104);
+        lv_obj_set_y(no_fix, P104);
         lv_obj_set_style_text_font(no_fix, font_title, 0);
         lv_obj_set_style_text_color(no_fix, lv_color_hex(0x000000), 0);
         lv_subject_add_observer_obj(color_yellow, home_no_fix_style_bg_color_binding_cb, no_fix, NULL);
         lv_obj_set_style_bg_opa(no_fix, (255 * 100 / 100), 0);
-        lv_obj_set_style_radius(no_fix, 32, 0);
-        lv_obj_set_style_pad_hor(no_fix, 20, 0);
-        lv_obj_set_style_pad_top(no_fix, 6, 0);
-        lv_obj_set_style_pad_bottom(no_fix, 8, 0);
+        lv_obj_set_style_radius(no_fix, P32, 0);
+        lv_obj_set_style_pad_hor(no_fix, P20, 0);
+        lv_obj_set_style_pad_top(no_fix, NO_FIX_PAD_TOP, 0);
+        lv_obj_set_style_pad_bottom(no_fix, NO_FIX_PAD_BOTTOM, 0);
 
         lv_obj_t * track = lv_obj_create(radar_area);
         lv_obj_set_name(track, "track");
         lv_obj_set_align(track, LV_ALIGN_TOP_RIGHT);
-        lv_obj_set_x(track, -24);
-        lv_obj_set_y(track, 8);
+        lv_obj_set_x(track, 0 - P24);
+        lv_obj_set_y(track, P8);
         lv_obj_set_width(track, TOUCH);
         lv_obj_set_height(track, TOUCH);
         lv_obj_set_clickable(track, true);
         lv_obj_set_scrollable(track, false);
-        lv_obj_set_style_radius(track, 32, 0);
+        lv_obj_set_style_radius(track, P32, 0);
         lv_obj_set_style_bg_opa(track, (255 * 100 / 100), 0);
         lv_subject_add_observer_obj(color_control, home_track_style_bg_color_binding_cb, track, NULL);
         lv_subject_add_observer_obj(color_tint, home_track_style_border_color_binding_cb, track, NULL);
@@ -144,13 +144,13 @@ lv_obj_t * home_create(void)
         lv_obj_t * zoom_out = lv_obj_create(radar_area);
         lv_obj_set_name(zoom_out, "zoom_out");
         lv_obj_set_align(zoom_out, LV_ALIGN_BOTTOM_LEFT);
-        lv_obj_set_x(zoom_out, 24);
-        lv_obj_set_y(zoom_out, -8);
+        lv_obj_set_x(zoom_out, P24);
+        lv_obj_set_y(zoom_out, 0 - P8);
         lv_obj_set_width(zoom_out, TOUCH);
         lv_obj_set_height(zoom_out, TOUCH);
         lv_obj_set_clickable(zoom_out, true);
         lv_obj_set_scrollable(zoom_out, false);
-        lv_obj_set_style_radius(zoom_out, 32, 0);
+        lv_obj_set_style_radius(zoom_out, P32, 0);
         lv_obj_set_style_bg_opa(zoom_out, (255 * 100 / 100), 0);
         lv_subject_add_observer_obj(color_control, home_zoom_out_style_bg_color_binding_cb, zoom_out, NULL);
         lv_obj_remove_theme(zoom_out, LV_PART_MAIN);
@@ -168,13 +168,13 @@ lv_obj_t * home_create(void)
         lv_obj_t * zoom_in = lv_obj_create(radar_area);
         lv_obj_set_name(zoom_in, "zoom_in");
         lv_obj_set_align(zoom_in, LV_ALIGN_BOTTOM_RIGHT);
-        lv_obj_set_x(zoom_in, -24);
-        lv_obj_set_y(zoom_in, -8);
+        lv_obj_set_x(zoom_in, 0 - P24);
+        lv_obj_set_y(zoom_in, 0 - P8);
         lv_obj_set_width(zoom_in, TOUCH);
         lv_obj_set_height(zoom_in, TOUCH);
         lv_obj_set_clickable(zoom_in, true);
         lv_obj_set_scrollable(zoom_in, false);
-        lv_obj_set_style_radius(zoom_in, 32, 0);
+        lv_obj_set_style_radius(zoom_in, P32, 0);
         lv_obj_set_style_bg_opa(zoom_in, (255 * 100 / 100), 0);
         lv_subject_add_observer_obj(color_control, home_zoom_in_style_bg_color_binding_cb, zoom_in, NULL);
         lv_obj_remove_theme(zoom_in, LV_PART_MAIN);
@@ -191,13 +191,13 @@ lv_obj_t * home_create(void)
 
         lv_obj_t * traffic_header = traffic_header_create(lv_obj_0);
         lv_obj_set_name(traffic_header, "traffic_header");
-        lv_obj_set_x(traffic_header, 400);
+        lv_obj_set_align(traffic_header, LV_ALIGN_TOP_RIGHT);
         lv_obj_set_y(traffic_header, TOUCH);
 
         lv_obj_t * traffic = traffic_table_create(lv_obj_0);
         lv_obj_set_name(traffic, "traffic");
-        lv_obj_set_x(traffic, 400);
-        lv_obj_set_y(traffic, TOUCH + 32);
+        lv_obj_set_align(traffic, LV_ALIGN_TOP_RIGHT);
+        lv_obj_set_y(traffic, TOUCH + P32);
 
         lv_obj_t * page_system = page_system_create(lv_obj_0);
         lv_obj_set_name(page_system, "page_system");
@@ -276,7 +276,7 @@ static void home_radar_simple_binding_cb(lv_observer_t * observer, lv_subject_t 
 {
     LV_UNUSED(subject);
     lv_obj_t * obj = lv_observer_get_target_obj(observer);
-    radar_set_simple(obj, lv_subject_get_int(subject_simple_symbols) == 1);
+    radar_set_simple(obj, lv_subject_get_int(subject_symbol_style) == 1);
 }
 
 static void home_radar_indicator_binding_cb(lv_observer_t * observer, lv_subject_t * subject)
@@ -346,7 +346,7 @@ static void home_track_style_border_width_binding_cb(lv_observer_t * observer, l
 {
     LV_UNUSED(subject);
     lv_obj_t * obj = lv_observer_get_target_obj(observer);
-    lv_obj_set_style_border_width(obj, lv_subject_get_int(subject_track_history) == 1 ? 2 : 0, 0);
+    lv_obj_set_style_border_width(obj, lv_subject_get_int(subject_track_history) == 1 ? P2 : 0, 0);
 }
 
 static void home_lv_image_0_hidden_binding_cb(lv_observer_t * observer, lv_subject_t * subject)

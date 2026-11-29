@@ -44,5 +44,9 @@ struct StateData {
 	int64_t updated_us = 0, error_us = 0;
 	EspErrorCode last_error = 0;
 	bool identity_known = false, configured = false;
+
+	bool usable(int64_t now_us) const {
+		return state_usable(updated_us, now_us);
+	}
 };
 }

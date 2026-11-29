@@ -10,20 +10,20 @@
 #include "loop.hpp"
 
 namespace adsbee {
-#define ADSBEE_UART_BAUD 921600
-#define ADSBEE_REQUEST_TIMEOUT_MS 1000
-#define ADSBEE_REPLY_WINDOW_MS 900
-#define ADSBEE_UART_RX_BUFFER 2048
-#define ADSBEE_UART_TX_BUFFER 512
-#define ADSBEE_UART_QUEUE 20
-#define ADSBEE_POLL_MS 100
+inline constexpr int kUartBaud = 921600;
+inline constexpr int kRequestTimeoutMs = 1000;
+inline constexpr int kReplyWindowMs = 900;
+inline constexpr int kUartRxBuffer = 2048;
+inline constexpr int kUartTxBuffer = 512;
+inline constexpr int kUartQueue = 20;
+inline constexpr int kPollMs = 100;
 // Sent after every TX attach. The first copy also flushes noise the floating
 // line left in the ADSBee's line assembler, the second one is the one that
 // counts.
-#define ADSBEE_INIT_COMMAND "AT+PROTOCOL_OUT=COMMS_UART,AIRGREP"
-#define ADSBEE_INIT_REPEATS 2
-#define ADSBEE_INIT_REPEAT_MS 100
-#define ADSBEE_DEVICE_INFO_COMMAND "AT+DEVICE_INFO?"
+inline constexpr char kInitCommand[] = "AT+PROTOCOL_OUT=COMMS_UART,AIRGREP";
+inline constexpr int kInitRepeats = 2;
+inline constexpr int kInitRepeatMs = 100;
+inline constexpr char kDeviceInfoCommand[] = "AT+DEVICE_INFO?";
 
 struct State : StateData, LockedState<State> {};
 
@@ -54,7 +54,7 @@ esp_err_t start();
 // on_written runs on the loop after the UART accepts the whole line.
 loop::Handle request(const char* command, loop::SuccessListener success,
 					 loop::ErrorListener failure,
-					 uint32_t window_ms = ADSBEE_REQUEST_TIMEOUT_MS,
+					 uint32_t window_ms = kRequestTimeoutMs,
 					 loop::Callable<void()> on_written = {});
 bool busy();
 bool accepts_requests();

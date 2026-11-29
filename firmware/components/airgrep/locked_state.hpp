@@ -1,5 +1,7 @@
 #pragma once
 
+#include "esp_err.h"
+#include "esp_timer.h"
 #include "freertos/FreeRTOS.h"
 
 template <typename State>
@@ -16,6 +18,14 @@ class LockedState {
 		State result;
 		update([&](const State& state) { result = state; });
 		return result;
+	}
+
+	static void record_error(esp_err_t result) {
+		const int64_t now = esp_timer_get_time();
+		update([&](State& state) {
+			state.last_error = result;
+			state.error_us = now;
+		});
 	}
 
    private:

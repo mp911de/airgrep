@@ -1,7 +1,6 @@
 #include "barometer.hpp"
 
-#include <new>
-
+#include "earth/atmosphere.hpp"
 #include "esp_log.h"
 #include "esp_timer.h"
 #include "events/events.hpp"
@@ -80,7 +79,7 @@ loop::Result read_measurement(loop::Handle, loop::Value&) {
 	state.pressure_hpa = decode_pressure(state.data[kDataPressureOffset],
 										 state.data[kDataPressureOffset + 1],
 										 state.data[kDataPressureOffset + 2]);
-	state.altitude_m = pressure_altitude(state.pressure_hpa);
+	state.altitude_m = earth::pressure_altitude_m(state.pressure_hpa);
 	state.updated_us = esp_timer_get_time();
 	State::update([](State& shared) { shared = state; });
 	busy = false;
@@ -91,11 +90,14 @@ loop::Result read_measurement(loop::Handle, loop::Value&) {
 
 loop::Result configure(loop::Handle, loop::Value&) {
 	esp_err_t result = ESP_OK;
+	// A mode change needs tstandby before the next configuration write.
+	uint32_t wait_ms = 0;
 	switch (step++) {
 		// Deep standby powers the NVM down, so leave it before checking
 		// nvm_rdy.
 		case 0:
 			result = write(kRegOdrConfig, kOdrConfigStandby | kOdrDeepDisable);
+			wait_ms = kStartupMs;
 			break;
 		case 1:
 			result = read(kRegStatus, &state.raw_status);
@@ -129,6 +131,7 @@ loop::Result configure(loop::Handle, loop::Value&) {
 				enabled ? kOdrConfigNormal : kOdrConfigStandby};
 			result = i2c_master_transmit(device, bytes, sizeof bytes,
 										 CONFIG_AIRGREP_I2C_TIMEOUT_MS);
+			wait_ms = kStartupMs;
 			break;
 		}
 		case 7: {
@@ -159,9 +162,7 @@ loop::Result configure(loop::Handle, loop::Value&) {
 		return loop::Result::done;
 	}
 	if (step < 10) {
-		// Mode changes need tstandby before configuration writes.
-		submit_step("baro configure", configure,
-					step == 1 || step == 7 ? BMP_STARTUP_MS : 0);
+		submit_step("baro configure", configure, wait_ms);
 		return loop::Result::done;
 	}
 	state.osr = decode_osr(state.raw_osr);
@@ -184,7 +185,7 @@ loop::Result configure(loop::Handle, loop::Value&) {
 	state.last_error = ESP_OK;
 	State::update([](State& shared) { shared = state; });
 	if (enabled) {
-		submit_step("baro sample", read_measurement, BMP_FIRST_SAMPLE_MS);
+		submit_step("baro sample", read_measurement, kFirstSampleMs);
 	} else {
 		busy = false;
 	}
@@ -198,7 +199,7 @@ loop::Result standby(loop::Handle, loop::Value&) {
 	} else {
 		// Stop conversions before changing standby-only fields such as
 		// deep_dis.
-		submit_step("baro standby", configure, BMP_STANDBY_MS);
+		submit_step("baro standby", configure, kStandbyMs);
 	}
 	return loop::Result::done;
 }
@@ -262,7 +263,7 @@ void on_mode(const events::Event& event, void*) {
 		state = State::copy();
 		busy = true;
 		submit_step("baro mode", standby,
-					esp_timer_get_time() < ready_us ? BMP_STARTUP_MS : 0);
+					esp_timer_get_time() < ready_us ? kStartupMs : 0);
 	}
 }
 
@@ -285,8 +286,8 @@ loop::Result identify_at_init(loop::Handle, loop::Value&) {
 		return loop::Result::done;
 	}
 	State::update([](State& shared) { shared = state; });
-	periodic = loop::schedule_periodic(BMP_POLL_PERIOD_MS,
-									   {"baro poll", poll_barometer});
+	periodic =
+		loop::schedule_periodic(kPollPeriodMs, {"baro poll", poll_barometer});
 	if (periodic.valid()) {
 		busy = true;
 		step = 0;
@@ -297,12 +298,12 @@ loop::Result identify_at_init(loop::Handle, loop::Value&) {
 }
 
 loop::Result probe(loop::Handle, loop::Value&) {
-	esp_err_t result = i2c_bus_add_if_present(&i2c_config, &device);
+	esp_err_t result = i2c_bus_add_if_present(kI2cAddress, &device);
 	if (result == ESP_ERR_NOT_FOUND) {
 		State::update([](State& shared) { shared.status = Status::off; });
 	}
 	if (result == ESP_OK &&
-		!loop::try_submit("baro identity", identify_at_init)) {
+		!loop::submit({"baro identity", identify_at_init}).valid()) {
 		result = ESP_ERR_NO_MEM;
 	}
 	if (result != ESP_OK) {
@@ -324,41 +325,44 @@ void init(Completion complete) {
 		return;
 	}
 	init_complete = complete;
-	if (!loop::schedule(BMP_STARTUP_MS, {"baro probe", probe}).valid()) {
+	if (!loop::schedule(kStartupMs, {"baro probe", probe}).valid()) {
 		finish_init(ESP_ERR_NO_MEM);
 	}
 }
 
 esp_err_t reset() {
 	const bool queued =
-		loop::try_submit("baro reset", [](loop::Handle, loop::Value&) {
-			esp_err_t result =
-				device ? write(kRegCmd, kCmdSoftReset) : ESP_ERR_INVALID_STATE;
-			if (result == ESP_ERR_INVALID_RESPONSE) {
-				result = ESP_OK;
-			}
-			++generation;
-			busy = false;
-			ready_us = esp_timer_get_time() + int64_t{BMP_STARTUP_MS} * 1000;
-			if (result == ESP_OK) {
-				State::update([](State& shared) { shared = State{}; });
-				if (!periodic.valid()) {
-					periodic = loop::schedule_periodic(
-						BMP_POLL_PERIOD_MS, {"baro poll", poll_barometer});
-					if (!periodic.valid()) {
-						result = ESP_ERR_NO_MEM;
-						fail_poll(result);
-					}
-				}
-			} else {
-				State::update([](State& shared) {
-					shared.identity_known = false;
-					shared.configured = false;
-				});
-				fail_poll(result);
-			}
-			return loop::Result::done;
-		});
+		loop::submit(
+			{"baro reset",
+			 [](loop::Handle, loop::Value&) {
+				 esp_err_t result = device ? write(kRegCmd, kCmdSoftReset)
+										   : ESP_ERR_INVALID_STATE;
+				 if (result == ESP_ERR_INVALID_RESPONSE) {
+					 result = ESP_OK;
+				 }
+				 ++generation;
+				 busy = false;
+				 ready_us = esp_timer_get_time() + int64_t{kStartupMs} * 1000;
+				 if (result == ESP_OK) {
+					 State::update([](State& shared) { shared = State{}; });
+					 if (!periodic.valid()) {
+						 periodic = loop::schedule_periodic(
+							 kPollPeriodMs, {"baro poll", poll_barometer});
+						 if (!periodic.valid()) {
+							 result = ESP_ERR_NO_MEM;
+							 fail_poll(result);
+						 }
+					 }
+				 } else {
+					 State::update([](State& shared) {
+						 shared.identity_known = false;
+						 shared.configured = false;
+					 });
+					 fail_poll(result);
+				 }
+				 return loop::Result::done;
+			 }})
+			.valid();
 	return queued ? ESP_OK : ESP_ERR_NO_MEM;
 }
 }

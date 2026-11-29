@@ -2,58 +2,36 @@
 
 #include <string.h>
 
-#include "esp_private/log_level.h"
-#include "freertos/FreeRTOS.h"
+#include "esp_log.h"
 
-static portMUX_TYPE lock = portMUX_INITIALIZER_UNLOCKED;
-static const char* selected_tags;
-static esp_log_level_t selected_level, saved_default;
-static bool default_changed;
+static const char* session_tags;
+static size_t session_tag_count;
+static esp_log_level_t levels_before[LOG_SESSION_MAX_TAGS], default_before;
 
-void log_session_begin(esp_log_level_t level, const char* tags) {
-	portENTER_CRITICAL(&lock);
-	selected_level = level;
-	selected_tags = tags;
-	default_changed = tags == NULL;
-	if (default_changed) {
-		saved_default = esp_log_get_default_level();
-		esp_log_set_default_level(level > saved_default ? level
-														: saved_default);
+void log_session_begin(esp_log_level_t level, const char* tags,
+					   size_t tag_count) {
+	session_tags = tags;
+	session_tag_count = tag_count;
+	if (!tag_count) {
+		default_before = esp_log_get_default_level();
+		if (level > default_before) {
+			esp_log_level_set("*", level);
+		}
 	}
-	portEXIT_CRITICAL(&lock);
+	for (size_t i = 0; i < tag_count; i++, tags += strlen(tags) + 1) {
+		levels_before[i] = esp_log_level_get(tags);
+		if (level > levels_before[i]) {
+			esp_log_level_set(tags, level);
+		}
+	}
 }
 
 void log_session_end(void) {
-	portENTER_CRITICAL(&lock);
-	selected_tags = NULL;
-	if (default_changed) {
-		esp_log_set_default_level(saved_default);
+	if (!session_tag_count) {
+		esp_log_level_set("*", default_before);
 	}
-	default_changed = false;
-	portEXIT_CRITICAL(&lock);
-}
-
-esp_log_level_t __real_esp_log_level_get_timeout(const char* tag);
-
-// Temporary overrides leave SDK tag entries and default-level inheritance
-// intact.
-esp_log_level_t __wrap_esp_log_level_get_timeout(const char* tag) {
-	esp_log_level_t level = __real_esp_log_level_get_timeout(tag);
-	portENTER_CRITICAL(&lock);
-	const char* next = selected_tags;
-	while (tag && next && *next) {
-		size_t length = strcspn(next, ",");
-		if (strlen(tag) == length && !strncmp(tag, next, length)) {
-			if (selected_level > level) {
-				level = selected_level;
-			}
-			break;
-		}
-		next += length;
-		if (*next) {
-			++next;
-		}
+	const char* tag = session_tags;
+	for (size_t i = 0; i < session_tag_count; i++, tag += strlen(tag) + 1) {
+		esp_log_level_set(tag, levels_before[i]);
 	}
-	portEXIT_CRITICAL(&lock);
-	return level;
 }

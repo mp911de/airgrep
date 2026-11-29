@@ -25,20 +25,20 @@ lv_obj_t * startup_create(void)
         lv_obj_t * logo = logo_create(lv_obj_0);
         lv_obj_set_name(logo, "logo");
         lv_obj_set_align(logo, LV_ALIGN_TOP_MID);
-        lv_obj_set_y(logo, 112);
+        lv_obj_set_y(logo, P112);
 
         lv_obj_t * unit = lv_label_create(lv_obj_0);
         lv_obj_set_name(unit, "unit");
         lv_label_set_text(unit, "");
         lv_obj_set_align(unit, LV_ALIGN_TOP_MID);
-        lv_obj_set_y(unit, 263);
+        lv_obj_set_y(unit, STARTUP_UNIT_Y);
         lv_subject_add_observer_obj(color_label_2, startup_unit_style_text_color_binding_cb, unit, NULL);
 
         lv_obj_t * greeting = lv_label_create(lv_obj_0);
         lv_obj_set_name(greeting, "greeting");
         lv_label_set_text(greeting, "");
         lv_obj_set_align(greeting, LV_ALIGN_TOP_MID);
-        lv_obj_set_y(greeting, 346);
+        lv_obj_set_y(greeting, STARTUP_GREETING_Y);
         lv_obj_set_style_text_font(greeting, font_data, 0);
 
         the_root = lv_obj_0;

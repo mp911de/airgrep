@@ -54,7 +54,7 @@ void Rules::decide_input_limit(const ChargeInputs& in,
 		target.supply = charger::Supply::usb_c;
 		target.input_ma = std::min(in.advertised_ma, kInputLimitMaxMa);
 		target.hardware_limit =
-			in.advertised_ma <= CHARGER_HARDWARE_INPUT_LIMIT_MA;
+			in.advertised_ma <= charger::kHardwareInputLimitMa;
 		return;
 	}
 	target.supply = charger::Supply::detection;

@@ -2,15 +2,13 @@
 
 #include <cstddef>
 #include <cstdint>
+#include <optional>
 
 #include "device.h"
+#include "earth/height.hpp"
 
 namespace adsbee {
-#define ADSBEE_RX_TIMEOUT_MS 3000
-
 bool valid_csbee(const char* text, size_t length);
-// A command fits the buffer with its terminator and carries no line break
-// itself.
 bool acceptable_command(const char* command, size_t capacity);
 
 struct Reply {
@@ -39,13 +37,37 @@ enum class JammingStatus : int8_t {
 
 enum class Fix : uint8_t { none, fix_2d, fix_3d };
 
-struct Gnss {
+enum class GnssSignalQuality : uint8_t { none, weak, fair, good };
+
+enum class GnssAntenna : uint8_t {
+	unknown,
+	active,
+	passive,
+	shorted,
+	disconnected
+};
+
+// Where the own ship is and how it moves, as the GNSS receiver reports it.
+struct GnssPosition {
 	Fix fix = Fix::none;
+	float latitude = 0, longitude = 0;  // degrees, north and east positive
+	int32_t altitude_ft = 0;  // above mean sea level
+	std::optional<int32_t> geoid_separation_ft;
+	float speed_kt = 0, track_deg = 0;
+
+	// The datum of the GNSS altitude that ADS-B and FLARM Targets report.
+	constexpr std::optional<int64_t> ellipsoid_height_ft() const {
+		if (fix == Fix::none || !geoid_separation_ft) {
+			return std::nullopt;
+		}
+		return earth::ellipsoid_height_ft(altitude_ft, *geoid_separation_ft);
+	}
+};
+
+struct Gnss {
+	GnssPosition position;
 	FixQuality quality = FixQuality::unreported;
 	int8_t satellites_used = -1;
-	float latitude = 0, longitude = 0;  // degrees, north and east positive
-	int32_t altitude_ft = 0;
-	float speed_kt = 0, track_deg = 0;
 	float hdop = -1;
 	bool utc_known = false;
 	uint8_t utc_hour = 0, utc_minute = 0, utc_second = 0;
@@ -63,12 +85,42 @@ struct Gnss {
 	int32_t prc_cm = 0, ic_cm = 0;
 	char module[16]{}, software[32]{}, hardware[16]{};
 	bool bbr = false;
+
+	// The antenna as the receiver reports its status and its supply. An
+	// antenna without supply is passive, and the receiver reports it as ok.
+	constexpr GnssAntenna reported_antenna() const {
+		switch (antenna) {
+			case AntennaStatus::ok:
+				return antenna_power == AntennaPower::off ? GnssAntenna::passive
+														  : GnssAntenna::active;
+			case AntennaStatus::shorted:
+				return GnssAntenna::shorted;
+			case AntennaStatus::open:
+				return GnssAntenna::disconnected;
+			default:
+				return GnssAntenna::unknown;
+		}
+	}
+
+	static constexpr struct CnoDbhzQuality {
+		int16_t fair, good;
+	} cno_dbhz_quality{.fair = 30, .good = 40};
+
+	// Of the strongest satellite signal.
+	constexpr GnssSignalQuality signal_quality() const {
+		using enum GnssSignalQuality;
+		return max_cno_dbhz >= cno_dbhz_quality.good   ? good
+			   : max_cno_dbhz >= cno_dbhz_quality.fair ? fair
+			   : max_cno_dbhz > 0                      ? weak
+													   : none;
+	}
 };
 
 // Parses a CRC-checked #GNSS frame. Use the report only on success.
 bool decode_gnss(const char* text, size_t length, Gnss& out);
 
 enum class Ingestion : uint8_t { read = 0, ignore = 1 };
+constexpr size_t ingestion_count = static_cast<size_t>(Ingestion::ignore) + 1;
 
 struct StateData {
 	bool known = false, tx_attached = false, initialized = false;
@@ -76,15 +128,15 @@ struct StateData {
 	EspErrorCode last_error = 0;
 	uint32_t telemetry_lines = 0, crc_failures = 0, parity_errors = 0,
 			 framing_errors = 0, overruns = 0;
-	Gnss gnss;
+	Gnss last_gnss_report;
 	int64_t last_gnss_report_us = 0;
 	Ingestion traffic_ingestion = Ingestion::read;
 	Ingestion gnss_ingestion = Ingestion::read;
 
-	// Diagnostics can still inspect gnss after the last report expires.
 	const Gnss& gnss_at(int64_t now_us) const {
 		static constexpr Gnss unavailable{};
-		return state_usable(last_gnss_report_us, now_us) ? gnss : unavailable;
+		return state_usable(last_gnss_report_us, now_us) ? last_gnss_report
+														 : unavailable;
 	}
 };
 
@@ -106,8 +158,7 @@ struct StateData {
 // while it sends: a frame received since power-up, at most 3 s ago.
 class Link {
    public:
-	static constexpr int64_t kRxTimeoutUs =
-		int64_t{ADSBEE_RX_TIMEOUT_MS} * 1000;
+	static constexpr int64_t kRxTimeoutUs = 3000000;
 	void set_powered(bool powered, int64_t now_us);
 	void received(int64_t received_us);
 	bool permits_tx(int64_t now_us) const;

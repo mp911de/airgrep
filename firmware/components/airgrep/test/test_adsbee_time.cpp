@@ -2,15 +2,9 @@
 #include <initializer_list>
 
 #include "adsbee/adsbee_time.hpp"
-#include "unity.h"
 
-#ifdef ESP_PLATFORM
-#define CASE(name, description) TEST_CASE(description, "[adsbee]")
-#else
-#define CASE(name, description) static void name()
-void setUp() {}
-void tearDown() {}
-#endif
+#define CASE_TAG "[adsbee]"
+#include "case.h"
 
 CASE(ping, "Time ping reply decodes echo, epoch and PPS count") {
 	adsbee::TimePing ping;
@@ -68,14 +62,3 @@ CASE(epoch_limit,
 	TEST_ASSERT_TRUE(estimate.valid);
 	TEST_ASSERT_EQUAL_INT64(INT64_MAX, estimate.utc_at_reply_us);
 }
-
-#ifndef ESP_PLATFORM
-int main() {
-	UNITY_BEGIN();
-	RUN_TEST(ping);
-	RUN_TEST(estimate);
-	RUN_TEST(invalid_ping);
-	RUN_TEST(epoch_limit);
-	return UNITY_END();
-}
-#endif

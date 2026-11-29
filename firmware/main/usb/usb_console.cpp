@@ -22,7 +22,7 @@
 
 namespace {
 constexpr uint8_t kConsole = 0;
-constexpr int64_t kWriteTimeoutUs = 3000000;
+constexpr uint32_t kWriteTimeoutMs = 3000;
 constexpr char kPath[] = "/dev/usbcon";
 static_assert(sizeof(kPath) - 1 <= ESP_VFS_PATH_MAX);
 SemaphoreHandle_t read_mutex, write_mutex;
@@ -124,8 +124,10 @@ ssize_t write_console(void*, int, const void* data, size_t size) {
 		return static_cast<ssize_t>(size);
 	}
 	const bool nonblocking = must_use_nonblocking_io();
-	const int64_t deadline = esp_timer_get_time() + kWriteTimeoutUs;
-	if (xSemaphoreTake(write_mutex, nonblocking ? 0 : pdMS_TO_TICKS(3000)) !=
+	const int64_t deadline =
+		esp_timer_get_time() + int64_t{kWriteTimeoutMs} * 1000;
+	if (xSemaphoreTake(write_mutex,
+					   nonblocking ? 0 : pdMS_TO_TICKS(kWriteTimeoutMs)) !=
 		pdTRUE) {
 		return dropped_output(size);
 	}
@@ -166,8 +168,9 @@ ssize_t write_console(void*, int, const void* data, size_t size) {
 
 int flush_console(void*, int) {
 	if (active &&
-		xSemaphoreTake(write_mutex,
-					   must_use_nonblocking_io() ? 0 : pdMS_TO_TICKS(3000)) ==
+		xSemaphoreTake(write_mutex, must_use_nonblocking_io()
+										? 0
+										: pdMS_TO_TICKS(kWriteTimeoutMs)) ==
 			pdTRUE) {
 		if (active) {
 			tud_cdc_n_write_flush(kConsole);

@@ -1,0 +1,250 @@
+#include "device_model.hpp"
+
+#include <atomic>
+#include <ctime>
+#include <memory>
+#include <new>
+#include <vector>
+
+#include "adsbee/adsbee_clock.hpp"
+#include "adsbee/adsbee_link.hpp"
+#include "baro/barometer.hpp"
+#include "battery/max17048.hpp"
+#include "charger/bq25798.hpp"
+#include "daidalus/scheduler.hpp"
+#include "display/display_model.hpp"
+#include "display/settings_adapter.hpp"
+#include "esp_app_desc.h"
+#include "esp_heap_caps.h"
+#include "esp_random.h"
+#include "esp_timer.h"
+#include "events/events.hpp"
+#include "i2c_expander/tca9534.hpp"
+#include "licenses.hpp"
+#include "loop.hpp"
+#include "settings/settings.hpp"
+#include "system/device_info.h"
+#include "system/system.h"
+#include "traffic/traffic.hpp"
+#include "tz/tz.hpp"
+#include "wifi/wifi_ap.hpp"
+
+namespace display {
+namespace {
+// The parts of the Model an Event made stale. A subscriber sets the bit of
+// its part on the event loop, the display task takes them all.
+enum ModelPart : uint32_t {
+	own_position = 1,
+	pressure_altitude = 2,
+	traffic = 4,
+	settings = 8,
+	device = 16,
+};
+std::atomic<uint32_t> stale_parts{own_position | pressure_altitude | traffic |
+								  settings | device};
+
+void on_event(const events::Event& event, void*) {
+	switch (event.type) {
+		case events::Type::gnss_position:
+		case events::Type::fix_lost:
+			stale_parts |= own_position;
+			break;
+		case events::Type::barometer_reading:
+			stale_parts |= pressure_altitude;
+			break;
+		case events::Type::traffic_changed:
+			stale_parts |= traffic;
+			break;
+		case events::Type::display_settings_changed:
+			stale_parts |= settings;
+			break;
+		case events::Type::mode_changed:
+		case events::Type::wifi_switch_changed:
+		case events::Type::mute_switch_changed:
+		case events::Type::health_changed:
+		case events::Type::battery_low:
+		case events::Type::battery_normal:
+		case events::Type::charging_started:
+		case events::Type::charging_stopped:
+		case events::Type::clock_set:
+			stale_parts |= device;
+			break;
+		default:
+			break;
+	}
+}
+
+// All of these belong to the display task. The Targets and the Traffic they
+// are made of are too large for internal memory.
+std::unique_ptr<Model> model;
+traffic::Tracked* nearest_traffic;
+conflicts::StateData conflict_state;
+battery::StateData battery_state;
+charger::StateData charger_state;
+expander::StateData expander_state;
+wifi::StateData wifi_state;
+settings::Settings device_settings;
+tz::State time_zone;
+bool starting_in_view;
+uint32_t greeting_seed;
+std::vector<Zone> zones;
+time_t minute_in_view = -1;
+char zone_abbreviation[8];
+
+template <typename T>
+T* allocate(size_t count) {
+	auto* storage = static_cast<T*>(heap_caps_malloc(
+		sizeof(T) * count, MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT));
+	for (size_t i = 0; storage && i < count; i++) {
+		new (storage + i) T{};
+	}
+	return storage;
+}
+
+// An action runs on the display task, which reads the settings again on its
+// next pass. After a change that was refused the screen shows the value in use.
+void device_settings_changed(esp_err_t) { stale_parts |= device; }
+
+Clock clock_at(time_t now) {
+	if (!adsbee::timesync::State::copy().clock_set_from_gnss) {
+		return {0, 0, "UTC"};
+	}
+	tm local{};
+	localtime_r(&now, &local);
+	(void)std::strftime(zone_abbreviation, sizeof zone_abbreviation, "%Z",
+						&local);
+	return {static_cast<uint8_t>(local.tm_hour),
+			static_cast<uint8_t>(local.tm_min), zone_abbreviation};
+}
+
+}
+
+esp_err_t subscribe_model() {
+	greeting_seed = esp_random();
+	auto* targets = allocate<Target>(traffic::kListed);
+	nearest_traffic = allocate<traffic::Tracked>(traffic::kListed);
+	model = std::unique_ptr<Model>(new (std::nothrow) Model(
+		std::span(targets, targets ? traffic::kListed : 0)));
+	return targets && nearest_traffic && model &&
+				   events::subscribe(
+					   events::mask_for(events::Type::gnss_position,
+										events::Type::fix_lost,
+										events::Type::barometer_reading,
+										events::Type::traffic_changed,
+										events::Type::display_settings_changed,
+										events::Type::mode_changed,
+										events::Type::wifi_switch_changed,
+										events::Type::mute_switch_changed,
+										events::Type::health_changed,
+										events::Type::battery_low,
+										events::Type::battery_normal,
+										events::Type::charging_started,
+										events::Type::charging_stopped,
+										events::Type::clock_set),
+					   on_event)
+			   ? ESP_OK
+			   : ESP_ERR_NO_MEM;
+}
+
+Actions with_device_settings(Actions actions) {
+	actions.set_altitude_filter = [](uint16_t feet) {
+		device_settings_changed(settings::set_altitude_filter(feet));
+	};
+	actions.set_time_zone_automatic = [](bool on) {
+		device_settings_changed(settings::set_tz_detect(on));
+	};
+	actions.set_time_zone = [](const char* zone) {
+		device_settings_changed(settings::set_zone(zone));
+	};
+	actions.set_own_ship = [](uint32_t address) {
+		device_settings_changed(settings::set_own_address(address));
+	};
+	actions.set_own_callsign = [](const char* callsign) {
+		device_settings_changed(settings::set_own_callsign(callsign));
+	};
+	actions.set_muted = [](traffic::TargetId target, bool muted) {
+		(void)loop::submit(
+			{"mute", [target, muted](loop::Handle, loop::Value&) {
+				 (void)traffic::set_muted(target.address, target.source, muted);
+				 return loop::Result::done;
+			 }});
+	};
+	return actions;
+}
+
+const ViewState* update_model(bool starting) {
+	const int64_t now_us = esp_timer_get_time();
+	uint32_t parts = stale_parts.exchange(0);
+	const time_t now = time(nullptr);
+	if (now / 60 != minute_in_view || starting != starting_in_view) {
+		minute_in_view = now / 60;
+		starting_in_view = starting;
+		parts |= device;
+	}
+	bool changed = parts != 0;
+	if (parts & (own_position | traffic)) {
+		const adsbee::State receiver = adsbee::State::copy();
+		const adsbee::Gnss& own = receiver.gnss_at(now_us);
+		if (parts & traffic) {
+			uint16_t present = 0;
+			const size_t count = traffic::nearest(own, nearest_traffic,
+												  traffic::kListed, present)
+									 .value_or(0);
+			model->update(
+				std::span<const traffic::Tracked>(nearest_traffic, count));
+		}
+		if (parts & own_position) {
+			model->update(own.position);
+			model->update(receiver, now_us);
+		}
+	}
+	if (parts & pressure_altitude) {
+		model->update(usable_reading(barometer::State::copy(), now_us));
+	}
+	if (parts & settings) {
+		model->update(settings_in_use());
+	}
+	if (const conflicts::State state = conflicts::State::copy();
+		state.revision != conflict_state.revision) {
+		conflict_state = state;
+		ConflictResults results{.alerting_results =
+									std::span(conflict_state.results)
+										.first(conflict_state.result_count)};
+		conflicts::show(conflict_state, results);
+		model->update(results);
+		changed = true;
+	}
+	if (parts & device) {
+		battery_state = battery::State::copy();
+		charger_state = charger::State::copy();
+		expander_state = expander::State::copy();
+		wifi_state = wifi::State::copy();
+		device_settings = settings::copy();
+		time_zone = tz::State::copy();
+		if (const tz_table* table = tz::mounted_table()) {
+			list_zones(*table, now, zones);
+		}
+		model->update(
+			clock_at(now),
+			{.automatic = device_settings.tz_detect != 0,
+			 .in_use = device_settings.tz_detect ? time_zone.detected_iana_zone
+												 : device_settings.zone,
+			 .detected = time_zone.detected_iana_zone,
+			 .zones = zones});
+		model->update(ViewInputs{.battery = battery_state,
+								 .charger = charger_state,
+								 .expander = expander_state,
+								 .wifi = wifi_state,
+								 .health = system_health(),
+								 .mode = system_mode(),
+								 .starting = starting,
+								 .device_name = device_board_name(),
+								 .version = esp_app_get_description()->version,
+								 .device_id = device_info()->device_id,
+								 .greeting = greeting_seed,
+								 .licenses = kLicenses});
+		model->update(device_settings);
+	}
+	return changed ? &model->view_state() : nullptr;
+}
+}

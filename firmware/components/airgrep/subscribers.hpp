@@ -1,48 +1,50 @@
 #pragma once
 
+#include <atomic>
 #include <cstddef>
 
-#include "freertos/FreeRTOS.h"
-
-// A fixed list of handlers. Any task adds, any task notifies. Handlers run
-// outside the lock, so a handler may subscribe.
+// A fixed list of handlers. Any task adds, any task notifies. A handler may
+// add.
 template <typename Handler, size_t Capacity>
 class Subscribers {
    public:
+	// False when the list is full.
 	bool add(Handler handler, void* context) {
 		if (!handler) {
 			return false;
 		}
-		portENTER_CRITICAL(&mutex_);
-		const bool free = count_ < Capacity;
-		if (free) {
-			entries_[count_++] = {handler, context};
-		}
-		portEXIT_CRITICAL(&mutex_);
-		return free;
+		size_t index = claimed_.load(std::memory_order_relaxed);
+		do {
+			if (index == Capacity) {
+				return false;
+			}
+		} while (!claimed_.compare_exchange_weak(index, index + 1,
+												 std::memory_order_acq_rel));
+		Entry& entry = entries_[index];
+		entry.handler = handler;
+		entry.context = context;
+		entry.ready.store(true, std::memory_order_release);
+		return true;
 	}
 
 	template <typename... Args>
 	void notify(const Args&... args) {
-		Entry current[Capacity];
-		portENTER_CRITICAL(&mutex_);
-		const size_t count = count_;
-		for (size_t i = 0; i < count; i++) {
-			current[i] = entries_[i];
-		}
-		portEXIT_CRITICAL(&mutex_);
-		for (size_t i = 0; i < count; i++) {
-			current[i].handler(args..., current[i].context);
+		const size_t claimed = claimed_.load(std::memory_order_acquire);
+		for (size_t i = 0; i < claimed; i++) {
+			const Entry& entry = entries_[i];
+			if (entry.ready.load(std::memory_order_acquire)) {
+				entry.handler(args..., entry.context);
+			}
 		}
 	}
 
    private:
 	struct Entry {
-		Handler handler;
-		void* context;
+		Handler handler{};
+		void* context{};
+		std::atomic<bool> ready{false};
 	};
 
-	Entry entries_[Capacity]{};
-	size_t count_ = 0;
-	portMUX_TYPE mutex_ = portMUX_INITIALIZER_UNLOCKED;
+	Entry entries_[Capacity];
+	std::atomic<size_t> claimed_{0};
 };

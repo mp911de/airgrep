@@ -33,9 +33,9 @@ void playing(bool value) {
 // Mute gates each tone, the scheme keeps stepping silently so unmuting resumes
 // it.
 esp_err_t step() {
-	const auto& tone = current->steps[index];
+	const auto& tone = *buzzer_scheme_step(current, index);
 	esp_err_t result = ESP_OK;
-	if (tone.on && buzzer_gate(buzzer_state().mute, true)) {
+	if (tone.on && buzzer_state().mute == BUZZER_MUTE_OFF) {
 		result = buzzer_pwm_tone(buzzer_step_frequency(&tone, frequency),
 								 current->volume);
 	} else {

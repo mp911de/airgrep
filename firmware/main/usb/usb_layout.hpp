@@ -19,8 +19,6 @@
 // one of the offsets below that differs between the two fails the build of
 // the one that differs. The offsets are samples, not every field.
 namespace usb::layout {
-inline constexpr size_t kTargets = 512;
-
 static_assert(std::endian::native == std::endian::little);
 static_assert(sizeof(bool) == 1 && sizeof(int) == 4 && sizeof(unsigned) == 4);
 static_assert(sizeof(float) == 4 && std::numeric_limits<float>::is_iec559);
@@ -43,7 +41,7 @@ inline constexpr bool kExposed =
 	std::is_trivially_copyable_v<State> && std::is_standard_layout_v<State>;
 
 static_assert(kExposed<traffic::Target, 120>);
-static_assert(kExposed<adsbee::Gnss, 168>);
+static_assert(kExposed<adsbee::Gnss, 184>);
 static_assert(sizeof(traffic::Position) == 16 &&
 			  alignof(traffic::Position) == 4);
 static_assert(sizeof(traffic::Sample) == 1);
@@ -51,9 +49,9 @@ static_assert(offsetof(traffic::Position, sample) == 14);
 static_assert(offsetof(traffic::Position, altitude_datum) == 15);
 static_assert(kExposed<traffic::Tracked, 120 + 16 * traffic::kHistorySeconds>);
 static_assert(offsetof(traffic::Tracked, past) == 120);
-static_assert(kExposed<adsbee::StateData, 240>);
+static_assert(kExposed<adsbee::StateData, 256>);
 static_assert(kExposed<barometer::StateData, 88>);
-static_assert(kExposed<battery::StateData, 72>);
+static_assert(kExposed<battery::StateData, 64>);
 static_assert(kExposed<charger::StateData, 288>);
 static_assert(kExposed<expander::StateData, 64>);
 static_assert(kExposed<fusb::StateData, 72>);
@@ -63,18 +61,18 @@ static_assert(kExposed<adsbee::timesync::StateData, 56>);
 static_assert(offsetof(traffic::Target, last_seen_us) == 8);
 static_assert(offsetof(traffic::Target, latitude) == 36);
 static_assert(offsetof(traffic::Target, flarm_frames) == 118);
-static_assert(offsetof(adsbee::Gnss, epoch_ms) == 32);
-static_assert(offsetof(adsbee::Gnss, module) == 100);
-static_assert(offsetof(adsbee::Gnss, bbr) == 164);
-static_assert(offsetof(adsbee::StateData, gnss) == 56);
-static_assert(offsetof(adsbee::StateData, last_gnss_report_us) == 224);
-static_assert(offsetof(adsbee::StateData, traffic_ingestion) == 232);
-static_assert(offsetof(adsbee::StateData, gnss_ingestion) == 233);
+static_assert(offsetof(adsbee::Gnss, epoch_ms) == 48);
+static_assert(offsetof(adsbee::Gnss, module) == 116);
+static_assert(offsetof(adsbee::Gnss, bbr) == 180);
+static_assert(offsetof(adsbee::StateData, last_gnss_report) == 56);
+static_assert(offsetof(adsbee::StateData, last_gnss_report_us) == 240);
+static_assert(offsetof(adsbee::StateData, traffic_ingestion) == 248);
+static_assert(offsetof(adsbee::StateData, gnss_ingestion) == 249);
 static_assert(offsetof(barometer::StateData, pressure_hpa) == 52);
 static_assert(offsetof(barometer::StateData, updated_us) == 64);
 static_assert(offsetof(battery::StateData, soc) == 16);
-static_assert(offsetof(battery::StateData, charge_duration_hours) == 36);
-static_assert(offsetof(battery::StateData, updated_us) == 48);
+static_assert(offsetof(battery::StateData, charge_duration_hours) == 32);
+static_assert(offsetof(battery::StateData, updated_us) == 40);
 static_assert(offsetof(charger::StateData, readings) +
 				  offsetof(charger::PollReadings, status1) ==
 			  83);

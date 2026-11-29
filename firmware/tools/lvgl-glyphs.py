@@ -1,7 +1,6 @@
 """Prepare LVGL 9.6's direct static A8 software glyph path in the build directory."""
 
 import argparse
-import re
 from pathlib import Path
 
 
@@ -39,16 +38,7 @@ bool airgrep_sw_draws_static_glyph(lv_draw_glyph_cb_t cb)
 #endif
         if(bitmap_needs_scratch) {{"""
         return replace_once(source, f"        if({condition}) {{", guard)
-
-    # The XML exporter describes these bytes with an ordinary fmt_txt font.
-    # Packed, compressed and file-backed fonts retain their exported descriptor.
-    fields = (r"\bconst uint8_t glyph_bitmap\[\] =",
-              r"\.glyph_bitmap\s*=\s*glyph_bitmap,", r"\.bpp\s*=\s*8,",
-              r"\.bitmap_format\s*=\s*0,", r"\.get_glyph_bitmap\s*=\s*lv_font_get_bitmap_fmt_txt,")
-    if (all(re.search(field, source) for field in fields) and
-            ".are_glyphs_dynamic_loaded" not in source and ".static_bitmap" not in source):
-        source = replace_once(source, "    .get_glyph_bitmap =", "    .static_bitmap = 1,\n    .get_glyph_bitmap =")
-    return source
+    raise ValueError(f"{name} is no LVGL glyph source")
 
 
 def main():

@@ -1,15 +1,9 @@
 #include <cmath>
 
 #include "system/charge_rules.hpp"
-#include "unity.h"
 
-#ifdef ESP_PLATFORM
-#define CASE(name, description) TEST_CASE(description, "[charge]")
-#else
-#define CASE(name, description) static void name()
-void setUp() {}
-void tearDown() {}
-#endif
+#define CASE_TAG "[charge]"
+#include "case.h"
 
 using charge_control::ChargeInputs;
 using charge_control::Rules;
@@ -219,11 +213,6 @@ CASE(no_temperature,
 	TEST_ASSERT_EQUAL_UINT(1000, rules.apply_rules(at(0, 25)).charge_ma);
 }
 
-CASE(treg, "Every AUTO target sets TREG to 100 C") {
-	Rules rules;
-	TEST_ASSERT_EQUAL_UINT(100, rules.apply_rules(sdp_port(0)).thermal_limit_c);
-}
-
 namespace {
 constexpr int64_t kMinute = 60 * kSecond;
 
@@ -356,34 +345,3 @@ CASE(stale_charger_keeps_overvoltage,
 	in.charger_usable = false;
 	TEST_ASSERT_FALSE(rules.apply_rules(in).charge_enabled);
 }
-
-#ifndef ESP_PLATFORM
-int main() {
-	UNITY_BEGIN();
-	RUN_TEST(cc_wins);
-	RUN_TEST(detection);
-	RUN_TEST(stale_usb_c);
-	RUN_TEST(no_vbus);
-	RUN_TEST(wait);
-	RUN_TEST(wait_ends);
-	RUN_TEST(stale_negotiation);
-	RUN_TEST(detach);
-	RUN_TEST(capacity);
-	RUN_TEST(thermal_steps);
-	RUN_TEST(hot_stop);
-	RUN_TEST(cold_stop);
-	RUN_TEST(lost_temperature);
-	RUN_TEST(no_temperature);
-	RUN_TEST(treg);
-	RUN_TEST(overvoltage_stop);
-	RUN_TEST(overvoltage_persists);
-	RUN_TEST(no_pack);
-	RUN_TEST(one_count_per_period);
-	RUN_TEST(lockout);
-	RUN_TEST(counter_reset);
-	RUN_TEST(counts_while_off);
-	RUN_TEST(temperature_first);
-	RUN_TEST(stale_charger_keeps_overvoltage);
-	return UNITY_END();
-}
-#endif

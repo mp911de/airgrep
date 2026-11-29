@@ -5,7 +5,7 @@
 
 namespace usb {
 inline constexpr protocol::Stored kSettings{
-	SETTINGS_NVS_KEY, sizeof(settings::Settings),
+	settings::kNvsKey, sizeof(settings::Settings),
 	[](uint8_t* out) {
 		settings::Settings settings = settings::defaults();
 		std::memcpy(out, &settings, sizeof settings);

@@ -2,60 +2,58 @@
 
 #include <cstddef>
 #include <cstdint>
+#include <type_traits>
 
-// The settings struct and its evolution, hardware free so the migrator has a
-// host test. The struct is stored as one blob, version first.
+#include "traffic/traffic_protocol.hpp"
+
+// The settings struct. It is stored as one blob, version first.
 //
 // A layout that was rolled out and flashed is kept readable. To change the
 // position, type, unit or meaning of a field, to remove one, or to append
 // one, which changes the size of the blob: ask Mark whether the version goes
 // up, and add the migration step that converts the layout before it.
 namespace settings {
-#define SETTINGS_VERSION 1
+inline constexpr int kVersion = 1;
 // The key of the blob in NVS, and what names it to READ_SETTINGS and
 // WRITE_SETTINGS over USB.
-#define SETTINGS_NVS_KEY "settings"
-#define SETTINGS_ZONE_SIZE 64
-#define SETTINGS_CALLSIGN_SIZE 9
-#define SETTINGS_DEFAULT_TZ_DETECT 1
-#define SETTINGS_DEFAULT_BATTERY_MAH 5000
-#define SETTINGS_DEFAULT_ALTITUDE_FILTER_FT 3000
-#define SETTINGS_MAX_ALTITUDE_FILTER_FT 9999
-#define SETTINGS_NO_ADDRESS 0xFFFFFFFFu
+inline constexpr char kNvsKey[] = "settings";
+inline constexpr int kZoneSize = 64;
+inline constexpr int kDefaultTzDetect = 1;
+inline constexpr int kDefaultBatteryMah = 5000;
+inline constexpr int kDefaultAltitudeFilterFt = 3000;
+inline constexpr int kMaxAltitudeFilterFt = 9999;
+inline constexpr uint32_t kNoAddress = 0xFFFFFFFFu;
 
 struct Settings {
 	uint16_t version;
-	// IANA name of the chosen zone, as the tz data lists it. Its rule is
-	// looked up there, so new tz data applies to it. Empty is UTC.
-	char zone[SETTINGS_ZONE_SIZE];
-	uint8_t tz_detect;
-	// Held the theme, the track display and the radar range. The settings of
-	// a display took their place, the bytes keep the layout of version 1.
-	uint8_t reserved_display[3];
 	uint16_t battery_mah;
-	uint32_t own_address;  // 24 bit ICAO address, or SETTINGS_NO_ADDRESS
-	char own_callsign[SETTINGS_CALLSIGN_SIZE];  // empty when none is stored
-	// Held the look-ahead in minutes. The conflict engine of the display took
-	// its place, the byte keeps the layout of version 1.
-	uint8_t reserved;
+	uint32_t own_address;  // 24 bit ICAO address, or kNoAddress
 	// Traffic further above or below than this is not shown. 0: no filter.
 	uint16_t altitude_filter_ft;
+	uint8_t tz_detect;
+	char own_callsign[traffic::kCallsignSize];  // empty when none is stored
+	// IANA name of the chosen zone, as the tz data lists it. Its rule is
+	// looked up there, so new tz data applies to it. Empty is UTC.
+	char zone[kZoneSize];
 };
 
-static_assert(sizeof(Settings) == 88,
-			  "layout changed, bump SETTINGS_VERSION and migrate");
-static_assert(offsetof(Settings, battery_mah) == 70 &&
-			  offsetof(Settings, own_address) == 72 &&
-			  offsetof(Settings, reserved) == 85 &&
-			  offsetof(Settings, altitude_filter_ft) == 86);
+static_assert(std::has_unique_object_representations_v<Settings>,
+			  "a pad byte is a named member");
 
 Settings defaults();
 
 bool valid(const Settings& settings);
 
-// Converts a stored blob of any known version to the current layout.
-// False when the size or version is unknown, out is then untouched.
-bool migrate(const void* blob, size_t size, Settings& out);
+// Takes a stored blob. False when its size or a value in it is not valid, out
+// is then untouched.
+bool decode(const void* blob, size_t size, Settings& out);
+
+// Switching the detection off keeps the zone in use as the chosen zone, so
+// the time does not jump.
+void set_tz_detect(Settings& settings, bool on, const char* zone_in_use);
+// Choosing a zone ends the detection. An empty name is UTC. False for a name
+// that does not fit, the settings are then untouched.
+bool set_zone(Settings& settings, const char* zone);
 
 enum class Type : uint8_t { text, boolean, number, address };
 

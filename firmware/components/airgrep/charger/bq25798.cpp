@@ -1,8 +1,8 @@
 #include "bq25798.hpp"
 
 #include <atomic>
-#include <memory>
-#include <new>
+#include <bit>
+#include <utility>
 
 #include "esp_log.h"
 #include "esp_timer.h"
@@ -56,10 +56,12 @@ constexpr Block kBlockAdc{kRegIbusAdc, 18};
 constexpr Block kBlockPartInformation{kRegPartInformation, 1};
 
 constexpr uint8_t kPartBq25798 = 3;  // REG48 PN_2:0
-constexpr uint8_t kWatchdog20s = 4;  // REG10 WATCHDOG_2:0
 constexpr uint8_t kWatchdogMask = kWatchdogReset | kWatchdogFieldMask;
-// ADC_EN, continuous conversion, ADC_SAMPLE 00 (15 bit, 24 ms per channel).
-constexpr uint8_t kAdcProfile = kAdcEnable;
+constexpr uint8_t kAdcDisable0Channels = 0xfe;  // REG2F IBUS..TDIE_ADC_DIS
+constexpr uint8_t kAdcDisable1Channels = 0xf0;  // REG30 DP..VAC1_ADC_DIS
+constexpr uint8_t kAdcContinuous = 0;           // REG2E ADC_RATE
+constexpr uint8_t kAdcSample15Bit = 0;          // REG2E ADC_SAMPLE_1:0
+constexpr uint8_t kAdcProfile = kAdcEnable | kAdcContinuous | kAdcSample15Bit;
 
 namespace {
 i2c_master_dev_handle_t device;
@@ -70,20 +72,12 @@ bool busy;
 unsigned step;
 std::atomic<bool> testing;
 
-Subscribers<Handler, CHARGER_MAX_SUBSCRIBERS> subscribers;
+Subscribers<Handler, kMaxSubscribers> subscribers;
 
 void notify() { subscribers.notify(State::copy()); }
 
-void record_error(esp_err_t result) {
-	int64_t now = esp_timer_get_time();
-	State::update([&](State& shared) {
-		shared.last_error = result;
-		shared.error_us = now;
-	});
-}
-
 void fail_poll(esp_err_t result) {
-	record_error(result);
+	State::record_error(result);
 	busy = false;
 }
 
@@ -126,7 +120,6 @@ esp_err_t write(uint8_t reg, uint8_t value) {
 void decode_configuration();
 void submit_step(const char* name, loop::Action action);
 
-constexpr uint8_t kChargeEnable = 1 << 5;  // REG0F EN_CHG
 constexpr uint32_t kSettleMs = 1000;
 
 struct Operation {
@@ -135,6 +128,14 @@ struct Operation {
 	ChargeResult result;
 	bool restore_charge_enable = false;
 } operation;
+
+struct Request {
+	ChargeCompletion complete;
+	bool needs_adc = false;
+	void (*start)() = nullptr;
+	unsigned ma = 0;
+} request;
+std::atomic<bool> request_pending;
 
 void publish_control() {
 	State::update([](State& shared) {
@@ -198,7 +199,7 @@ esp_err_t set_limit(uint8_t reg) {
 	if (result == ESP_OK &&
 		decode_charge_current(state.readings.raw[reg],
 							  state.readings.raw[reg + 1]) !=
-			requested_ma / 10 * 10) {
+			requested_ma / kLimitMaPerLsb * kLimitMaPerLsb) {
 		result = ESP_ERR_INVALID_RESPONSE;
 	}
 	if (result == ESP_OK) {
@@ -219,10 +220,10 @@ void complete_operation() {
 	busy = false;
 	testing = false;
 	if (finished.result.error != ESP_OK) {
-		record_error(finished.result.error);
+		State::record_error(finished.result.error);
 	}
 	if (finished.result.restore_error != ESP_OK) {
-		record_error(finished.result.restore_error);
+		State::record_error(finished.result.restore_error);
 	}
 	if (finished.observe) {
 		finished.observe(finished.result);
@@ -269,13 +270,11 @@ esp_err_t adc_continuous() {
 	const bool enabled = state.readings.raw[kRegAdcControl] & kAdcEnable;
 	const bool one_shot = state.readings.raw[kRegAdcControl] & kAdcOneShot;
 	const bool vbat_disabled =
-		state.readings.raw[kRegAdcFunctionDisable0] & (1 << 4);
+		state.readings.raw[kRegAdcFunctionDisable0] & kVbatAdcDisable;
 	return enabled && !one_shot && !vbat_disabled ? ESP_OK
 												  : ESP_ERR_INVALID_STATE;
 }
 
-// A failed write may still have reached the device, so changed is set
-// regardless.
 esp_err_t set_charge_enabled_then(bool enabled, void (*then)()) {
 	const esp_err_t result = set_charge_enabled(enabled);
 	operation.restore_charge_enable = true;
@@ -299,8 +298,9 @@ void measure_disabled() {
 		error = read({kRegIbatAdc, 2});
 	}
 	if (error == ESP_OK) {
-		result.ibat_after_ma = decode_ibat(state.readings.raw[kRegIbatAdc],
-										   state.readings.raw[kRegIbatAdc + 1]);
+		result.ibat_after_ma =
+			decode_adc_ma(state.readings.raw[kRegIbatAdc],
+						  state.readings.raw[kRegIbatAdc + 1]);
 	}
 	if (error != ESP_OK) {
 		result.error = error;
@@ -358,43 +358,37 @@ esp_err_t submit(const char* name, bool needs_adc, ChargeCompletion complete,
 	if (!complete) {
 		return ESP_ERR_INVALID_ARG;
 	}
-	struct Pending {
-		ChargeCompletion complete;
-		bool needs_adc;
-		void (*start)();
-		unsigned ma;
-	};
-	std::unique_ptr<Pending> owned(new (std::nothrow)
-									   Pending{complete, needs_adc, start, ma});
-	if (!owned) {
-		return ESP_ERR_NO_MEM;
+	if (request_pending.exchange(true)) {
+		return ESP_ERR_INVALID_STATE;
 	}
-	// A queued task owns the request: its capture is a plain pointer.
-	Pending* const pending = owned.release();
+	request = {complete, needs_adc, start, ma};
 	const bool queued =
-		loop::try_submit(name, [pending](loop::Handle, loop::Value&) {
-			const auto admitted = *std::unique_ptr<Pending>(pending);
-			const auto current = State::copy();
-			if (!device || !current.identity_known || busy ||
-				(admitted.needs_adc &&
-				 (!current.configured || !current.adc_valid))) {
-				ChargeResult result;
-				result.error = ESP_ERR_INVALID_STATE;
-				record_error(result.error);
-				admitted.complete(result);
-				return loop::Result::done;
-			}
-			busy = true;
-			testing = admitted.needs_adc;
-			state = current;
-			operation = {};
-			operation.complete = admitted.complete;
-			requested_ma = admitted.ma;
-			admitted.start();
-			return loop::Result::done;
-		});
+		loop::submit({name,
+					  [](loop::Handle, loop::Value&) {
+						  const Request admitted = request;
+						  request_pending = false;
+						  const auto current = State::copy();
+						  if (!device || !current.identity_known || busy ||
+							  (admitted.needs_adc &&
+							   (!current.configured || !current.adc_valid))) {
+							  ChargeResult result;
+							  result.error = ESP_ERR_INVALID_STATE;
+							  State::record_error(result.error);
+							  admitted.complete(result);
+							  return loop::Result::done;
+						  }
+						  busy = true;
+						  testing = admitted.needs_adc;
+						  state = current;
+						  operation = {};
+						  operation.complete = admitted.complete;
+						  requested_ma = admitted.ma;
+						  admitted.start();
+						  return loop::Result::done;
+					  }})
+			.valid();
 	if (!queued) {
-		owned.reset(pending);
+		request_pending = false;
 	}
 	return queued ? ESP_OK : ESP_ERR_NO_MEM;
 }
@@ -439,7 +433,8 @@ namespace {
 esp_err_t kick_watchdog() {
 	const uint8_t control1 =
 		state.readings.raw[kRegChargerControl1] & ~kWatchdogMask;
-	return write(kRegChargerControl1, control1 | kWatchdogReset | kWatchdog20s);
+	return write(kRegChargerControl1,
+				 control1 | kWatchdogReset | encode_watchdog(kWatchdogMs));
 }
 
 struct Write {
@@ -528,14 +523,16 @@ void set_charger_target(const TargetState& target) {
 
 namespace {
 int64_t conversion_cycle_us() {
-	const unsigned channels =
-		decode_adc_disable0(state.readings.raw[kRegAdcFunctionDisable0]) +
-		decode_adc_disable1(state.readings.raw[kRegAdcFunctionDisable1]);
+	const int channels =
+		std::popcount<uint8_t>(~state.readings.raw[kRegAdcFunctionDisable0] &
+							   kAdcDisable0Channels) +
+		std::popcount<uint8_t>(~state.readings.raw[kRegAdcFunctionDisable1] &
+							   kAdcDisable1Channels);
 	return int64_t(channels) * decode_adc_control(kAdcProfile).sample_ms * 1000;
 }
 
 void submit_step(const char* name, loop::Action action) {
-	if (!loop::try_submit(name, action)) {
+	if (!loop::submit({name, action}).valid()) {
 		fail_poll(ESP_ERR_NO_MEM);
 	}
 }
@@ -564,12 +561,12 @@ void decode_status() {
 	state.readings.fault0 = decode_fault0(raw[kRegFaultStatus0]);
 	state.readings.fault1 = decode_fault1(raw[kRegFaultStatus1]);
 	state.readings.flag0 = decode_flag0(raw[kRegChargerFlag0]);
-	state.readings.fault_flag0 = decode_fault_flag0(raw[kRegFaultFlag0]);
-	state.readings.fault_flag1 = decode_fault_flag1(raw[kRegFaultFlag1]);
+	state.readings.fault_flag0 = decode_fault0(raw[kRegFaultFlag0]);
+	state.readings.fault_flag1 = decode_fault1(raw[kRegFaultFlag1]);
 	state.readings.ibus_ma =
-		decode_ibus(raw[kRegIbusAdc], raw[kRegIbusAdc + 1]);
+		decode_adc_ma(raw[kRegIbusAdc], raw[kRegIbusAdc + 1]);
 	state.readings.ibat_ma =
-		decode_ibat(raw[kRegIbatAdc], raw[kRegIbatAdc + 1]);
+		decode_adc_ma(raw[kRegIbatAdc], raw[kRegIbatAdc + 1]);
 	state.readings.vbus_mv =
 		decode_adc_mv(raw[kRegVbusAdc], raw[kRegVbusAdc + 1]);
 	state.readings.vbat_mv =
@@ -585,44 +582,24 @@ void decode_status() {
 
 // A failed status read may hide an expiry that the kick would then clear.
 void recover_poll(esp_err_t result) {
-	record_error(result);
+	State::record_error(result);
 	invalidate();
 	submit_step("charger watchdog", [](loop::Handle, loop::Value&) {
 		const esp_err_t kick = kick_watchdog();
 		if (kick != ESP_OK) {
-			record_error(kick);
+			State::record_error(kick);
 		}
 		busy = false;
 		return loop::Result::done;
 	});
 }
 
-void publish_events() {
+void publish_charging() {
 	static bool charging;
-	static events::Protection protection;
 	const uint8_t phase = state.readings.status1.charge;
-	if (events::update_if_changed(
-			charging, phase != kChargeNone && phase != kChargeDone)) {
-		events::publish(events::Event::charging_changed(charging, {phase}));
-	}
-	const Fault0& f0 = state.readings.fault0;
-	const Fault1& f1 = state.readings.fault1;
-	const events::Protection now{
-		.cold = state.readings.status4.cold,
-		.cool = state.readings.status4.cool,
-		.warm = state.readings.status4.warm,
-		.hot = state.readings.status4.hot,
-		.thermal_regulation = state.readings.status2.thermal,
-		.thermal_shutdown = f1.thermal_shutdown,
-		.fault = f0.vbus_overvoltage || f0.battery_overvoltage ||
-				 f0.bus_overcurrent || f0.battery_overcurrent ||
-				 f0.converter_overcurrent || f0.ac2_overvoltage ||
-				 f0.ac1_overvoltage || f1.system_short ||
-				 f1.system_overvoltage || f1.otg_overvoltage ||
-				 f1.otg_undervoltage,
-	};
-	if (events::update_if_changed(protection, now)) {
-		events::publish(events::Event::charger_protection_changed(now));
+	const bool now = phase != kChargeNone && phase != kChargeDone;
+	if (std::exchange(charging, now) != now) {
+		events::publish(events::Event::charging_changed(now, {phase}));
 	}
 }
 
@@ -669,7 +646,7 @@ loop::Result poll_configured(loop::Handle, loop::Value&) {
 	decode_status();
 	publish_poll();
 	notify();
-	publish_events();
+	publish_charging();
 	return loop::Result::done;
 }
 
@@ -724,7 +701,7 @@ loop::Result configure(loop::Handle, loop::Value&) {
 	decode_configuration();
 	if (!state.readings.control5.ship_fet ||
 		!state.readings.control5.discharge_sensing ||
-		state.readings.control1.watchdog_ms != CHARGER_WATCHDOG_MS ||
+		state.readings.control1.watchdog_ms != kWatchdogMs ||
 		state.readings.raw[kRegAdcControl] != kAdcProfile) {
 		stop(ESP_ERR_INVALID_RESPONSE);
 		return loop::Result::done;
@@ -771,7 +748,7 @@ loop::Result identify_at_init(loop::Handle, loop::Value&) {
 			shared.readings.raw[kRegPartInformation] = raw;
 			shared.readings.identity = identity;
 		});
-		periodic = loop::schedule_periodic(CHARGER_POLL_PERIOD_MS,
+		periodic = loop::schedule_periodic(kPollPeriodMs,
 										   {"charger poll", poll_charger});
 		if (!periodic.valid()) {
 			result = ESP_ERR_NO_MEM;
@@ -782,13 +759,13 @@ loop::Result identify_at_init(loop::Handle, loop::Value&) {
 }
 
 loop::Result probe(loop::Handle, loop::Value&) {
-	esp_err_t result = i2c_bus_add_if_present(&i2c_config, &device);
+	esp_err_t result = i2c_bus_add_if_present(kI2cAddress, &device);
 	if (result == ESP_ERR_NOT_FOUND) {
 		State::update(
 			[](State& shared) { shared.readings.status = Status::off; });
 	}
 	if (result == ESP_OK &&
-		!loop::try_submit("charger identity", identify_at_init)) {
+		!loop::submit({"charger identity", identify_at_init}).valid()) {
 		result = ESP_ERR_NO_MEM;
 	}
 	if (result != ESP_OK) {
@@ -807,7 +784,7 @@ void init(Completion complete) {
 		return;
 	}
 	completion = complete;
-	if (!loop::try_submit("charger probe", probe)) {
+	if (!loop::submit({"charger probe", probe}).valid()) {
 		finish(ESP_ERR_NO_MEM);
 	}
 }

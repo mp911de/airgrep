@@ -6,18 +6,12 @@
 #include <utility>
 
 namespace wifi {
-bool operator==(const Config& a, const Config& b) {
-	return a.enabled == b.enabled && a.channel == b.channel &&
-		   std::strcmp(a.ssid, b.ssid) == 0 &&
-		   std::strcmp(a.password, b.password) == 0;
-}
-
 bool decode_config(const char* text, size_t length, Config& out) {
-	constexpr size_t prefix = sizeof WIFI_AP_REPLY - 1;
-	if (length < prefix || std::memcmp(text, WIFI_AP_REPLY, prefix) != 0) {
+	constexpr size_t prefix = sizeof kApReply - 1;
+	if (length < prefix || std::memcmp(text, kApReply, prefix) != 0) {
 		return false;
 	}
-	char buffer[8 + WIFI_AP_SSID_SIZE + WIFI_AP_PASSWORD_SIZE];
+	char buffer[8 + kApSsidSize + kApPasswordSize];
 	const size_t n = length - prefix < sizeof buffer - 1 ? length - prefix
 														 : sizeof buffer - 1;
 	std::memcpy(buffer, text + prefix, n);
@@ -43,10 +37,9 @@ bool decode_config(const char* text, size_t length, Config& out) {
 }
 
 bool format_set(const Config& config, char* out, size_t capacity) {
-	const int n =
-		std::snprintf(out, capacity, WIFI_AP_SET_COMMAND "%d,%s,%s,%u",
-					  config.enabled ? 1 : 0, config.ssid, config.password,
-					  unsigned(config.channel));
+	const int n = std::snprintf(out, capacity, "%s%d,%s,%s,%u", kApSetCommand,
+								config.enabled ? 1 : 0, config.ssid,
+								config.password, unsigned(config.channel));
 	return n > 0 && std::cmp_less(n, capacity);
 }
 }

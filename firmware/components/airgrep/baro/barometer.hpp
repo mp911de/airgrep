@@ -5,19 +5,18 @@
 #include "bmp580_i2c.hpp"
 #include "device.h"
 #include "esp_err.h"
-#include "i2c_bus.h"
 #include "locked_state.hpp"
 #include "loop.hpp"
 
 namespace barometer {
-#define BMP_I2C_ADDR 0x46
-#define BMP_STARTUP_MS 4
+inline constexpr int kI2cAddress = 0x46;
+inline constexpr int kStartupMs = 4;
 // tstandby is 2.5 ms, rounded up to whole loop milliseconds.
-#define BMP_STANDBY_MS 3
-#define BMP_POLL_PERIOD_MS 2000
+inline constexpr int kStandbyMs = 3;
+inline constexpr int kPollPeriodMs = 2000;
 // The switch to NORMAL starts the first measurement: tstartup_deep 4 ms, then
 // tconv_p 5.4 ms at x8 and tconv_t 1.1 ms at x2, each +5 %.
-#define BMP_FIRST_SAMPLE_MS 12
+inline constexpr int kFirstSampleMs = 12;
 // BMP580 datasheet: register map section 7, soft reset 4.3.10, timings
 // table 4.
 constexpr uint8_t kRegChipId = 0x01;
@@ -43,14 +42,6 @@ constexpr uint8_t kOdrConfigNormal =
 	kOdrRateHalfHz << kOdrRateShift | kPowerModeNormal;
 constexpr uint8_t kOsrConfig = 3 << kOsrPressureShift | 1;
 constexpr uint8_t kOsrEffectiveValid = 1 << 7;
-
-const i2c_device_config_t i2c_config = {
-	.dev_addr_length = I2C_ADDR_BIT_LEN_7,
-	.device_address = BMP_I2C_ADDR,
-	.scl_speed_hz = I2C_BUS_SPEED,
-	.scl_wait_us = 0,
-	.flags = {},
-};
 
 struct State : StateData, LockedState<State> {};
 

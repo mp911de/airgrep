@@ -93,7 +93,7 @@ static int tasks(int argc, char** argv) {
 	printf("%-16s %-5s %-5s %-10s %-5s %s\n", "Task", "Core", "Prio", "State",
 		   "CPU", "Stack");
 	for (size_t i = 0; i < count; i++) {
-		const task_sample_t* s = rows[i].sample;
+		const task_sample_t* s = rows[i].later_or_last_sample;
 		char core[12] = "any";
 		if (s->core != TASK_NO_AFFINITY) {
 			(void)snprintf(core, sizeof core, "%d", s->core);

@@ -3,7 +3,7 @@
 #include <cstring>
 #include <utility>
 
-#include "argtable.hpp"
+#include "argtable3/argtable3.h"
 #include "battery/max17048.hpp"
 #include "charger/bq25798.hpp"
 #include "command_status.hpp"
@@ -222,12 +222,12 @@ int command(int argc, char** argv) {
 		const int ma = args.iindpm->ival[0];
 		const unsigned ceiling =
 			charger::State::copy().readings.control5.external_limit
-				? CHARGER_HARDWARE_INPUT_LIMIT_MA
+				? charger::kHardwareInputLimitMa
 				: kInputLimitMaxMa;
 		if (std::cmp_less(ma, kInputLimitMinMa) ||
 			std::cmp_greater(ma, ceiling)) {
 			std::printf("IINDPM is %u to %u mA%s\n", kInputLimitMinMa, ceiling,
-						ceiling == CHARGER_HARDWARE_INPUT_LIMIT_MA
+						ceiling == charger::kHardwareInputLimitMa
 							? " while the hardware input limit is on"
 							: "");
 			return 1;

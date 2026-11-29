@@ -33,7 +33,7 @@ int command(int, char**) {
 			std::printf("  %06X %-9s in %u s\n",
 						(unsigned)result.target.address,
 						kLevels[static_cast<size_t>(result.conflict.level)],
-						(unsigned)result.conflict.within_s);
+						(unsigned)result.conflict.within_s.value_or(0));
 		}
 	}
 	for (size_t guide = 0; guide < conflicts::kGuided; guide++) {
@@ -64,6 +64,11 @@ int command(int, char**) {
 				(unsigned)state.band_updates_skipped);
 	std::printf("%-20s %u\n", "Engine failures",
 				(unsigned)state.engine_failures);
+	if (state.engine_failures) {
+		std::printf("%-20s %.1f s ago: %s\n", "Last engine error",
+					static_cast<double>(now - state.engine_error_us) / 1e6,
+					state.engine_error.data());
+	}
 	std::printf("%-20s %u of %u B\n", "Loop stack left",
 				(unsigned)state.minimum_free_stack_bytes,
 				(unsigned)CONFIG_AIRGREP_LOOP_STACK);

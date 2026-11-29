@@ -1,13 +1,7 @@
 #include "system/threshold.hpp"
-#include "unity.h"
 
-#ifdef ESP_PLATFORM
-#define CASE(name, description) TEST_CASE(description, "[threshold]")
-#else
-#define CASE(name, description) static void name()
-void setUp() {}
-void tearDown() {}
-#endif
+#define CASE_TAG "[threshold]"
+#include "case.h"
 
 CASE(rising,
 	 "Rising threshold trips at its limit and releases at its release point") {
@@ -35,13 +29,3 @@ CASE(gap, "Threshold holds its state inside the gap in both directions") {
 	TEST_ASSERT_TRUE(warm.update(32));
 	TEST_ASSERT_TRUE(warm.tripped());
 }
-
-#ifndef ESP_PLATFORM
-int main() {
-	UNITY_BEGIN();
-	RUN_TEST(rising);
-	RUN_TEST(falling);
-	RUN_TEST(gap);
-	return UNITY_END();
-}
-#endif

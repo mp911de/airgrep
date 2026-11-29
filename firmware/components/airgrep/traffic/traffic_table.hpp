@@ -18,9 +18,8 @@ inline constexpr size_t kListed = 60;
 
 class Table {
    public:
-	// history is room for kHistorySeconds positions per slot, or null for a
-	// table that keeps no past.
-	Table(Target* slots, size_t capacity, Position* history = nullptr,
+	// history is room for kHistorySeconds positions per slot.
+	Table(Target* slots, size_t capacity, Position* history,
 		  size_t history_head = 0)
 		: slots_(slots),
 		  capacity_(capacity),
@@ -29,10 +28,12 @@ class Table {
 	size_t history_head() const { return head_; }
 
 	// Stores the target under its address and source, replacing the previous
-	// report. A full table gives up its least recently seen entry.
+	// report. A full table gives up its least recently seen entry. A Target
+	// stays muted while the table holds it.
 	void upsert(const Target& target, int64_t now_us);
-	// Rejects invalid batch sizes before changing any slot.
-	bool upsert_batch(const Target* targets, size_t count, int64_t now_us);
+	// Mutes the Target, or ends its mute. The adsb and adsb_other Targets of
+	// an address mute together. Returns how many Targets changed.
+	size_t set_muted(uint32_t address, Source source, bool muted);
 	bool write_bytes(size_t offset, std::span<const uint8_t> bytes);
 	size_t evict(int64_t now_us, uint32_t max_age_ms);
 	size_t find(uint32_t address, Target* out, size_t count) const;

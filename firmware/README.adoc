@@ -88,9 +88,47 @@ cmake --workflow --preset s3+800x480-touch+debug-flash
 ----
 
 Each preset in link:CMakePresets.json[CMakePresets.json] has a build workflow and a `-flash` workflow.
-Flashing puts the device into its bootloader over USB and opens the console afterwards. `AIRGREP_SERIAL` selects a device by its factory MAC.
+Flashing puts the device into its bootloader over USB and opens the console afterwards. `AIRGREP_SERIAL` selects a device by its hardware address.
 
-For the P4 Nano with the Raspberry Pi 5-inch Touch Display 2, use `p4+rpi5+debug-flash` over USB-C.
+For the P4 Nano with the Raspberry Pi 5-inch Touch Display 2, use `p4+rpi-1280x720-touch-flash` over USB-C, or `p4+rpi-1280x720-touch+debug-flash` for the frame statistics.
+These builds run the device firmware: the same components and console commands as on the S3, plus `hello`, `brightness` and the panel.
+A component whose hardware is not wired reports `OFF` at boot.
+
+.Device signals on the P4 Nano, set in link:components/airgrep/Kconfig[`components/airgrep/Kconfig`]
+[cols="2,1,2,3",options="header"]
+|===
+| Signal | GPIO | Header pin | Connects to
+
+| I2C SDA
+| 5
+| left 11
+| Carrier I2C_SDA. I2C port 1, internal pull-ups on.
+
+| I2C SCL
+| 6
+| right 12
+| Carrier I2C_SCL
+
+| UART RX
+| 20
+| left 13
+| ADSBee COMMS TX (ESP_UART_RX)
+
+| UART TX
+| 21
+| left 15
+| ADSBee COMMS RX (ESP_UART_TX)
+
+| Buzzer PWM
+| 22
+| left 16
+| BUZZ_PWM
+
+|===
+
+The left header is the one beside the speaker socket.
+GPIO7 and GPIO8 are the board's own I2C bus with the panel and its touch controller, GPIO37 and GPIO38 the console.
+The P4 has no health LED.
 
 An S3 preset is the `s3` board plus `+` mixins, one sdkconfig fragment each.
 A new combination is one line in `configurePresets`, `"inherits": ["s3", "+800x480-touch", "+debug"]`, plus its build and workflow entries.
@@ -100,19 +138,22 @@ A new combination is one line in `configurePresets`, `"inherits": ["s3", "+800x4
 | Mixin | Adds
 
 | `+800x480-touch`
-| A https://www.waveshare.com/4.3inch-capacitive-touch-lcd.htm [4.3inch Capacitive Touch LCD, 800x480 display]
+| A https://www.waveshare.com/4.3inch-capacitive-touch-lcd.htm[4.3inch Capacitive Touch LCD, 800x480 display]
+
+| `+rpi-1280x720-touch`
+| The https://www.raspberrypi.com/products/touch-display-2/[Raspberry Pi Touch Display 2, 5 inch], on the P4 Nano
 
 | `+service`
 | USB service commands for Remote Display, Show Data and the settings reset of the Utility
 
 | `+debug`
-| Debug controls that cost time, the LVGL draw profiler
+| Debug controls that cost time
 
 | `+uart0`
 | Console on UART0, GPIO1 and GPIO2
 
 | `+hwtest`
-| Hardware test mode
+| Hardware test mode, with the LVGL draw profiler
 
 | `+test`
 | On-device tests
@@ -123,6 +164,8 @@ A new combination is one line in `configurePresets`, `"inherits": ["s3", "+800x4
 [source,bash]
 ----
 cmake --workflow --preset utility-macos           # build, run the host tests
+cmake --workflow --preset utility-macos-app       # build the application alone, no tests
+cmake --workflow --preset utility-macos-dmg       # build, run the host tests, make the installer disk image
 ctest --preset utility-macos -L display           # one group: display, firmware, device, lint or docs
 open "build/airgrep Utility.app"
 ----
@@ -140,7 +183,7 @@ WARNING: External JTAG probes (e.g. ESP-Prog) on GPIO39 to 42 requires an eFuse 
 
 === Wrap up
 
-* `tools/check.sh`: Builds `s3`, `s3+service`, `s3+800x480-touch` with and without `+debug`, and `s3+test` and runs every host test.
+* `tools/check.sh`: Builds the presets in its `PRESETS` and runs every host test.
 * `cmake -P tools/clean.cmake` deletes all build directories.
 
 == Flashing
@@ -151,7 +194,7 @@ Use either the macOS Utility or `airgrep.py` to flash the firmware or the Timezo
 [source,bash]
 ----
 # which the `-flash` workflows run
-tools/airgrep.py flash build/images/airgrep-<preset>.bin
+tools/airgrep.py flash build/images/airgrep-<preset>-<version>.bin
 
 # alternative to cmake --workflow --preset tzdata-flash from tzdb/
 tools/airgrep.py flash-tzdata tzdb/build/tzdata.bin

@@ -26,8 +26,7 @@ typedef enum {
 
 typedef struct {
 	task_row_kind_t kind;
-	const task_sample_t* sample;  // the later snapshot for sampled and
-								  // created, the earlier for deleted
+	const task_sample_t* later_or_last_sample;
 	unsigned core_cpu_percent;
 } task_row_t;
 

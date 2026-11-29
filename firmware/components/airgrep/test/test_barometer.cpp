@@ -1,15 +1,7 @@
-#include <cmath>
-
 #include "baro/bmp580_i2c.hpp"
-#include "unity.h"
 
-#ifdef ESP_PLATFORM
-#define CASE(name, description) TEST_CASE(description, "[barometer]")
-#else
-#define CASE(name, description) static void name()
-void setUp() {}
-void tearDown() {}
-#endif
+#define CASE_TAG "[barometer]"
+#include "case.h"
 
 CASE(pressure,
 	 "Barometer pressure decodes signed 24-bit little endian data in hPa") {
@@ -68,27 +60,3 @@ CASE(iir, "Barometer DSP_IIR decodes filter coefficients including bypass") {
 	TEST_ASSERT_EQUAL_UINT(0, barometer::decode_iir(0).temperature);
 	TEST_ASSERT_EQUAL_UINT(127, barometer::decode_iir(0x38).pressure);
 }
-
-CASE(altitude,
-	 "Pressure altitude uses standard sea level pressure and rejects "
-	 "invalid pressure") {
-	TEST_ASSERT_FLOAT_WITHIN(0.01f, 0, barometer::pressure_altitude(1013.25f));
-	TEST_ASSERT_FLOAT_WITHIN(1.0f, 1000,
-							 barometer::pressure_altitude(898.746f));
-	TEST_ASSERT_TRUE(std::isnan(barometer::pressure_altitude(0)));
-	TEST_ASSERT_TRUE(std::isnan(barometer::pressure_altitude(-1)));
-}
-
-#ifndef ESP_PLATFORM
-int main() {
-	UNITY_BEGIN();
-	RUN_TEST(pressure);
-	RUN_TEST(temperature);
-	RUN_TEST(status);
-	RUN_TEST(odr);
-	RUN_TEST(osr);
-	RUN_TEST(iir);
-	RUN_TEST(altitude);
-	return UNITY_END();
-}
-#endif

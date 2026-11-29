@@ -1,5 +1,5 @@
-# What is checked on a computer without the ESP-IDF build: the firmware's test files that carry a host
-# main(), and the rules of the sources. utility/CMakeLists.txt takes this directory in, so its ctest
+# What is checked on a computer without the ESP-IDF build: the firmware's tests that run on a
+# computer, and the rules of the sources. utility/CMakeLists.txt takes this directory in, so its ctest
 # runs these too. On its own, where the utility does not build:
 #
 #   cmake -S tests/host -B build/host -G Ninja && cmake --build build/host && ctest --test-dir build/host
@@ -8,9 +8,6 @@ project(airgrep-host LANGUAGES C CXX)
 enable_testing()
 
 get_filename_component(FIRMWARE "${CMAKE_CURRENT_LIST_DIR}/../.." ABSOLUTE)
-# The firmware build lints and formats these files.
-set(CMAKE_C_CLANG_TIDY "")
-set(CMAKE_CXX_CLANG_TIDY "")
 
 # Unity comes with the ESP-IDF, which has to be on this computer, not activated, or via UNITY_DIR.
 if (DEFINED ENV{UNITY_DIR})
@@ -30,98 +27,55 @@ add_library(unity STATIC "${unity_dir}/unity.c")
 target_include_directories(unity PUBLIC "${unity_dir}")
 set_target_properties(unity PROPERTIES C_STANDARD 11)
 
-# A test file with a host main() behind #ifndef ESP_PLATFORM builds here. The source under test is the
-# .c or .cpp beside each header the test includes. One that reaches for IDF headers has no host build.
-set(idf_include "#include [<\"](esp_|freertos/|driver/|sdkconfig\\.h|hal/|soc/)")
-file(GLOB tests CONFIGURE_DEPENDS
-        "${FIRMWARE}/components/*/test/test_*.c" "${FIRMWARE}/components/*/test/test_*.cpp"
-        "${FIRMWARE}/main/test/test_*.c" "${FIRMWARE}/main/test/test_*.cpp")
-foreach (test ${tests})
-    cmake_path(RELATIVE_PATH test BASE_DIRECTORY "${FIRMWARE}" OUTPUT_VARIABLE shown)
-    file(READ "${test}" text)
-    if (NOT text MATCHES "#ifndef ESP_PLATFORM")
-        message(STATUS "No host run of ${shown}: it has no host main()")
-        continue ()
-    endif ()
-    cmake_path(GET test PARENT_PATH test_dir)
-    cmake_path(GET test_dir PARENT_PATH component)
-    file(GLOB parts LIST_DIRECTORIES true "${component}/*")
-    set(searched "${test_dir}" "${component}")
-    foreach (part ${parts})
-        if (IS_DIRECTORY "${part}")
-            list(APPEND searched "${part}")
-        endif ()
-    endforeach ()
-    set(sources "${test}")
-    set(read "${test}")
-    set(includes "${component}" "${test_dir}")
-    file(STRINGS "${test}" lines REGEX "^#include \"[^\"]*\\.h(pp)?\"")
-    foreach (line ${lines})
-        string(REGEX REPLACE "^#include \"([^\"]*)\".*" "\\1" header "${line}")
-        foreach (directory ${searched})
-            if (EXISTS "${directory}/${header}")
-                file(REAL_PATH "${directory}/${header}" found)
-                cmake_path(GET found PARENT_PATH found_dir)
-                cmake_path(REMOVE_EXTENSION found LAST_ONLY OUTPUT_VARIABLE beside)
-                list(APPEND read "${found}")
-                list(APPEND includes "${found_dir}")
-                foreach (source "${beside}.c" "${beside}.cpp")
-                    if (EXISTS "${source}")
-                        list(APPEND sources "${source}")
-                        list(APPEND read "${source}")
-                    endif ()
-                endforeach ()
-                break ()
-            endif ()
-        endforeach ()
-    endforeach ()
-    set(needs_idf FALSE)
-    foreach (file ${read})
-        file(STRINGS "${file}" reached REGEX "${idf_include}")
-        if (reached)
-            set(needs_idf TRUE)
-        endif ()
-    endforeach ()
-    if (needs_idf)
-        message(STATUS "No host run of ${shown}: it needs IDF headers")
-        continue ()
-    endif ()
-    cmake_path(GET test STEM name)
+# Within the utility build the utility adds the earth component.
+if (PROJECT_IS_TOP_LEVEL)
+    add_subdirectory("${FIRMWARE}/components/earth" earth)
+endif ()
+
+# A test of a firmware component as a program of this computer: the test file with the sources under
+# test, and the include directories they need beyond the component's. All are relative to the component.
+function(host_test component file)
+    cmake_parse_arguments(PARSE_ARGV 2 arg "" "" "SOURCES;INCLUDES")
+    cmake_path(GET file STEM name)
     string(REGEX REPLACE "^test_" "" name "${name}")
-    list(REMOVE_DUPLICATES sources)
-    list(REMOVE_DUPLICATES includes)
-    add_executable(firmware_${name} ${sources})
-    target_include_directories(firmware_${name} PRIVATE ${includes})
+    list(TRANSFORM arg_SOURCES PREPEND "${FIRMWARE}/${component}/")
+    list(TRANSFORM arg_INCLUDES PREPEND "${FIRMWARE}/${component}/")
+    add_executable(firmware_${name} "${FIRMWARE}/${component}/test/${file}" ${arg_SOURCES})
+    target_include_directories(firmware_${name} PRIVATE
+            "${FIRMWARE}/${component}" "${FIRMWARE}/${component}/test" ${arg_INCLUDES})
     target_compile_options(firmware_${name} PRIVATE -Wall -Wshadow)
-    target_link_libraries(firmware_${name} PRIVATE unity)
+    target_link_libraries(firmware_${name} PRIVATE unity earth)
     set_target_properties(firmware_${name} PROPERTIES C_STANDARD 11 CXX_STANDARD 23 CXX_STANDARD_REQUIRED ON)
     add_test(NAME firmware.${name} COMMAND firmware_${name})
     set_tests_properties(firmware.${name} PROPERTIES LABELS firmware)
-endforeach ()
-# These two read the settings of a display.
-foreach (name settings_store usb_commands)
-    target_include_directories(firmware_${name} PRIVATE
-            "${FIRMWARE}/components/display/include" "${FIRMWARE}/components/display/variants/800x480-touch"
-            "${FIRMWARE}/components/daidalus")
-endforeach ()
+endfunction()
 
-# Encounters in single precision when tests/host is the top-level build (Linux).
-if (NOT TARGET daidalus AND EXISTS "${FIRMWARE}/components/daidalus/tests/CMakeLists.txt")
-    set(DAIDALUS_FILE_IO OFF)
-    set(DAIDALUS_BUILD_EXAMPLES OFF)
-    set(DAIDALUS_BUILD_TESTS ON)
-    set(DAIDALUS_SINGLE_PRECISION ON)
-    add_subdirectory("${FIRMWARE}/components/daidalus" daidalus)
-endif ()
+function(airgrep_test file)
+    cmake_parse_arguments(PARSE_ARGV 1 arg "DEVICE;HOST" "" "")
+    if (NOT arg_DEVICE)
+        host_test(components/airgrep "${file}" SOURCES ${arg_UNPARSED_ARGUMENTS})
+    endif ()
+endfunction()
+include("${FIRMWARE}/components/airgrep/test/tests.cmake")
+host_test(components/earth test_atmosphere.cpp INCLUDES ../airgrep/test)
+host_test(components/earth test_great_circle.cpp INCLUDES ../airgrep/test)
 
-# Every tag the test build runs at boot names at least one TEST_CASE.
+host_test(main test_log_ring.c SOURCES log/log_ring.c INCLUDES log)
+host_test(main test_task_stats.c SOURCES system/task_stats.c INCLUDES system)
+host_test(main test_usb_protocol.cpp SOURCES usb/usb_protocol.cpp)
+set(display_settings ../components/display/include ../components/daidalus ../components/airgrep)
+host_test(main test_usb_commands.cpp SOURCES usb/usb_commands.cpp usb/usb_protocol.cpp INCLUDES ${display_settings})
+host_test(main test_settings_store.cpp INCLUDES ${display_settings})
+
+
+# The test build runs at boot every tag of its TEST_CASEs, and no other.
 add_test(NAME firmware.tags COMMAND "${CMAKE_COMMAND}" "-DFIRMWARE=${FIRMWARE}" -P "${CMAKE_CURRENT_LIST_DIR}/tags.cmake")
 # No hand-written source includes "../".
 add_test(NAME firmware.includes
         COMMAND "${CMAKE_COMMAND}" "-DFIRMWARE=${FIRMWARE}" -P "${CMAKE_CURRENT_LIST_DIR}/includes.cmake")
 set_tests_properties(firmware.tags firmware.includes PROPERTIES LABELS firmware)
 
-# Ruff on the Python tools and ShellCheck on the shell scripts. clang-tidy is not here: the builds run it.
+# Ruff on the Python tools and ShellCheck on the shell scripts.
 set(not_ours "/(build|daidalus|managed_components|venv)/")
 file(GLOB_RECURSE scripts CONFIGURE_DEPENDS
         "${FIRMWARE}/main/*.sh" "${FIRMWARE}/components/*.sh" "${FIRMWARE}/tools/*.sh" "${FIRMWARE}/utility/*.sh"

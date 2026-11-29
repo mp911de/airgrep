@@ -15,16 +15,10 @@ enum class Result : uint8_t { done, pending, error };
 
 enum class Outcome : uint8_t { error, timeout, cancelled };
 
-union Value {
-	uint32_t u;
-	int32_t i;
-	void* p;
-	bool b;
-};
+using Value = void*;
 
-// The FreeRTOS queue copies tasks bytewise, so captures must be trivially
-// copyable and fit the inline storage.
 inline constexpr size_t capture_bytes = 16;
+inline constexpr size_t scheduled_capacity = 32;
 
 template <typename Sig>
 class Callable;
@@ -40,7 +34,7 @@ class Callable<R(Args...)> {
 		: invoke_([](const void* s, Args... a) -> R {
 			  return (*static_cast<const F*>(s))(a...);
 		  }) {
-		static_assert(sizeof(F) <= capture_bytes, "capture exceeds 16 bytes");
+		static_assert(sizeof(F) <= capture_bytes, "capture too large");
 		static_assert(alignof(F) <= alignof(uint64_t), "capture over-aligned");
 		static_assert(std::is_trivially_copyable_v<F>,
 					  "capture must be trivially copyable");
@@ -62,8 +56,6 @@ struct Handle {
 	bool valid() const { return slot != UINT16_MAX; }
 };
 
-// An action writes its value and returns done, returns pending and completes
-// through the handle later, or returns error.
 using Action = Callable<Result(Handle, Value&)>;
 using SuccessListener = Callable<void(Value)>;
 using ErrorListener = Callable<void(Outcome)>;
@@ -77,20 +69,12 @@ struct Task {
 };
 
 static_assert(std::is_trivially_copyable_v<Task>);
-static_assert(sizeof(Task) <= 40);
 
 // Starts the loop. Call before anything submits. Idempotent.
 void start();
 
-// All return an invalid handle when the queue, the slots or the scheduled
-// array are full. The submitter then frees its own payload.
-bool try_submit(const Task& task, SuccessListener on_success = {},
-				ErrorListener on_error = {});
-bool try_submit(const char* name, Action action);
-
 Handle submit(const Task& task, SuccessListener on_success = {},
 			  ErrorListener on_error = {});
-Handle submit(const char* name, Action action);
 Handle schedule(uint32_t delay_ms, const Task& task,
 				SuccessListener on_success = {}, ErrorListener on_error = {});
 struct PeriodicTask {

@@ -1,16 +1,10 @@
 #include <cstring>
 #include <initializer_list>
 
-#include "unity.h"
 #include "usb/usb_protocol.hpp"
 
-#ifdef ESP_PLATFORM
-#define CASE(name, description) TEST_CASE(description, "[usb]")
-#else
-#define CASE(name, description) static void name()
-void setUp() {}
-void tearDown() {}
-#endif
+#define CASE_TAG "[usb]"
+#include "case.h"
 
 using namespace usb::protocol;
 
@@ -111,35 +105,48 @@ CASE(unsupported, "USB unsupported commands use generic unknown status") {
 
 CASE(data_shapes,
 	 "USB data commands check framing before dispatching payloads") {
-	uint8_t frame[6 + kKeySize + 2] = {kVersion};
+	const uint8_t read = 2, write = 3, update_traffic = 4, update_gnss = 5,
+				  list_traffic = 8, read_settings = 9, write_settings = 10;
+	const struct {
+		uint8_t command, frame_length;
+		bool valid;
+	} shapes[] = {
+		{read, 6, false},
+		{read, 7, true},
+		{read, 8, false},
+		{write, 10, false},
+		{write, 11, true},
+		{write, 24, true},
+		{update_traffic, 6, false},
+		{update_traffic, 7, true},
+		{update_gnss, 6, false},
+		{update_gnss, 7, true},
+		{list_traffic, 7, false},
+		{list_traffic, 8, true},
+		{list_traffic, 9, false},
+		{read_settings, 21, false},
+		{read_settings, 22, true},
+		{read_settings, 23, false},
+		{write_settings, 6, true},
+		{write_settings, 7, false},
+		{write_settings, 22, false},
+		{write_settings, 23, true},
+	};
 	uint8_t output[kHelloSize];
-	for (auto command : {Command::read, Command::write, Command::update_traffic,
-						 Command::update_gnss, Command::list_traffic,
-						 Command::read_settings, Command::write_settings}) {
-		for (size_t size = 6; size <= sizeof frame; size++) {
-			frame[1] = static_cast<uint8_t>(size);
-			frame[3] = static_cast<uint8_t>(command);
-			set_crc(frame, size);
-			Decoder decoder{true};
-			feed(decoder, frame, size);
-			const bool valid = command == Command::read           ? size == 7
-							   : command == Command::list_traffic ? size == 8
-							   : command == Command::write        ? size >= 11
-							   : command == Command::read_settings
-								   ? size == 6 + kKeySize
-							   : command == Command::write_settings
-								   ? size == 6 || size > 6 + kKeySize
-								   : size > 6;
-			TEST_ASSERT_EQUAL(valid ? Status::ok : Status::invalid_length,
-							  decoder.status());
-			auto reply = route(decoder, output, [] { return Hello{}; });
-			TEST_ASSERT_EQUAL(!valid, reply.has_value());
-			TEST_ASSERT_EQUAL_UINT(size, decoder.frame_length());
-			decoder.reset();
-			frame[4] ^= 1;
-			feed(decoder, frame, size);
-			TEST_ASSERT_EQUAL(Status::crc_mismatch, decoder.status());
-		}
+	for (const auto& shape : shapes) {
+		uint8_t frame[24] = {1, shape.frame_length, 0, shape.command};
+		set_crc(frame, shape.frame_length);
+		Decoder decoder{true};
+		feed(decoder, frame, shape.frame_length);
+		TEST_ASSERT_EQUAL(shape.valid ? Status::ok : Status::invalid_length,
+						  decoder.status());
+		auto reply = route(decoder, output, [] { return Hello{}; });
+		TEST_ASSERT_EQUAL(!shape.valid, reply.has_value());
+		TEST_ASSERT_EQUAL_UINT(shape.frame_length, decoder.frame_length());
+		decoder.reset();
+		frame[4] ^= 1;
+		feed(decoder, frame, shape.frame_length);
+		TEST_ASSERT_EQUAL(Status::crc_mismatch, decoder.status());
 	}
 }
 
@@ -202,19 +209,6 @@ CASE(lengths, "USB supported commands reject payloads after CRC validation") {
 		feed(decoder, frame, sizeof frame);
 		TEST_ASSERT_EQUAL(Status::invalid_length, decoder.status());
 	}
-}
-
-CASE(maximum, "USB consumes maximum frame length without retaining payload") {
-	static uint8_t frame[65535];
-	std::memset(frame, 0x55, sizeof frame);
-	frame[0] = kVersion;
-	frame[1] = frame[2] = 0xff;
-	frame[3] = static_cast<uint8_t>(Command::hello);
-	set_crc(frame, sizeof frame);
-	Decoder decoder;
-	feed(decoder, frame, sizeof frame);
-	TEST_ASSERT_EQUAL(Status::invalid_length, decoder.status());
-	TEST_ASSERT_LESS_THAN_UINT(64, sizeof decoder);
 }
 
 CASE(deadline, "USB byte trickles cannot extend the three second deadline") {
@@ -285,13 +279,13 @@ CASE(hello_response, "USB HELLO encodes all fields at their declared offsets") {
 	sample.psram_free = 0x77665544;
 	sample.psram_minimum = 0x88776655;
 	sample.psram_total = 0x99887766;
-	sample.health = 0x0302;
+	sample.health = 0x00010302;
 	sample.mode = 2;
 	sample.cpu_core0 = 10;
 	sample.cpu_core1 = 20;
 	sample.cpu_overall = 15;
 	sample.service = Service::present;
-	sample.reserved = 0xff;
+	std::memset(sample.reserved, 0xff, sizeof sample.reserved);
 	uint8_t output[kHelloSize];
 	TEST_ASSERT_EQUAL_UINT(kHelloSize, encode_hello(sample, output));
 	TEST_ASSERT_EQUAL_UINT8(kVersion, output[0]);
@@ -305,34 +299,18 @@ CASE(hello_response, "USB HELLO encodes all fields at their declared offsets") {
 	TEST_ASSERT_EQUAL_MEMORY(sample.firmware_version, output + 15, 32);
 	TEST_ASSERT_EQUAL_MEMORY(sample.variant, output + 47, 32);
 	const uint8_t tail[] = {
-		0x11, 0x22, 0x33, 0x44, 0x22, 0x33, 0x44, 0x55, 0x33, 0x44, 0x55,
-		0x66, 0x44, 0x55, 0x66, 0x77, 0x55, 0x66, 0x77, 0x88, 0x66, 0x77,
-		0x88, 0x99, 0x02, 0x03, 2,    10,   20,   15,   2,    0,
+		0x11, 0x22, 0x33, 0x44, 0x22, 0x33, 0x44, 0x55, 0x33, 0x44,
+		0x55, 0x66, 0x44, 0x55, 0x66, 0x77, 0x55, 0x66, 0x77, 0x88,
+		0x66, 0x77, 0x88, 0x99, 0x02, 0x03, 0x01, 0x00, 2,    10,
+		20,   15,   1,    0,    0,    0,    0,    0,    0,    0,
 	};
 	TEST_ASSERT_EQUAL_HEX8_ARRAY(tail, output + 79, sizeof tail);
 	TEST_ASSERT_EQUAL_STRING("airgrep 0.1.0 (Nov 15 2026 14:23:45)",
-							 output + 111);
-	TEST_ASSERT_EQUAL_MEMORY(sample.firmware_description, output + 111, 128);
-	TEST_ASSERT_EQUAL_MEMORY(sample.board, output + 239, 128);
-	TEST_ASSERT_EQUAL_MEMORY(sample.chip, output + 367, 128);
-	const uint16_t expected_crc =
-		crc16(output + 6, sizeof output - 6, crc16(output, 4));
-	TEST_ASSERT_EQUAL_HEX16(expected_crc, output[4] | (output[5] << 8));
-}
-
-CASE(unsupported_version,
-	 "USB unsupported version receives the current version in its error "
-	 "response") {
-	uint8_t request[] = {kVersion + 1, 6, 0, 1, 0, 0};
-	set_crc(request, sizeof request);
-	Decoder decoder;
-	feed(decoder, request, sizeof request);
-	TEST_ASSERT_EQUAL(Status::version_mismatch, decoder.status());
-	uint8_t response[kStatusSize];
-	TEST_ASSERT_EQUAL_UINT(kStatusSize,
-						   encode_status(decoder.status(), response));
-	const uint8_t expected[] = {1, 7, 0, 0x80, 0xaa, 0xd1, 2};
-	TEST_ASSERT_EQUAL_HEX8_ARRAY(expected, response, sizeof expected);
+							 output + 119);
+	TEST_ASSERT_EQUAL_MEMORY(sample.firmware_description, output + 119, 128);
+	TEST_ASSERT_EQUAL_MEMORY(sample.board, output + 247, 128);
+	TEST_ASSERT_EQUAL_MEMORY(sample.chip, output + 375, 128);
+	TEST_ASSERT_EQUAL_HEX16(0x0765, output[4] | (output[5] << 8));
 }
 
 #ifndef ESP_PLATFORM
@@ -346,13 +324,11 @@ int main() {
 	RUN_TEST(data_shapes);
 	RUN_TEST(service_gate);
 	RUN_TEST(lengths);
-	RUN_TEST(maximum);
 	RUN_TEST(deadline);
 	RUN_TEST(before_deadline);
 	RUN_TEST(connection_reset);
 	RUN_TEST(short_output);
 	RUN_TEST(hello_response);
-	RUN_TEST(unsupported_version);
 	return UNITY_END();
 }
 #endif

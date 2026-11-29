@@ -20,10 +20,9 @@ struct Stored {
 	size_t size{};
 	void (*defaults)(uint8_t* out){};
 	bool (*valid)(const uint8_t* blob){};
-	bool (*load)(void* owner, const char* key, uint8_t* out,
-				 size_t size) = nullptr;
+	bool (*load)(void* owner, const char* key, uint8_t* out, size_t size){};
 	bool (*save)(void* owner, const char* key, const uint8_t* blob,
-				 size_t size) = nullptr;
+				 size_t size){};
 };
 
 template <typename Settings>
@@ -34,9 +33,7 @@ constexpr Stored stored(const char* key) {
 				std::memcpy(out, &settings, sizeof settings);
 			},
 			[](const uint8_t* blob) {
-				Settings settings;
-				std::memcpy(&settings, blob, sizeof settings);
-				return valid(settings);
+				return Settings::decode({blob, sizeof(Settings)}).has_value();
 			}};
 }
 
@@ -60,22 +57,17 @@ struct Services {
 	std::optional<ListedTraffic> (*list_traffic)(void* owner, uint8_t* out,
 												 size_t limit) = nullptr;
 	std::span<const Stored> settings = {};
-	// Reads the size bytes stored under a key. False when there are none of
-	// that size.
-	bool (*load_settings)(void* owner, const char* key, uint8_t* out,
-						  size_t size) = nullptr;
-	bool (*store_settings)(void* owner, const char* key, const uint8_t* blob,
-						   size_t size) = nullptr;
 	// Removes what is stored under every key, also under one this firmware
 	// has no struct for.
 	bool (*erase_settings)(void* owner) = nullptr;
+	bool (*set_muted)(void* owner, uint32_t address, uint8_t source,
+					  bool muted) = nullptr;
 };
 
 // Dispatch only a complete, CRC- and version-validated request. Input and
 // response buffers are separate. Returns the full response frame length,
 // or zero when capacity cannot hold even a STATUS frame.
-size_t execute_data(Command command, const uint8_t* payload, size_t size,
-					int64_t now_us, const Services& services, uint8_t* output,
-					size_t capacity);
-
+Reply execute_data(Command command, const uint8_t* payload, size_t size,
+				   int64_t now_us, const Services& services, uint8_t* output,
+				   size_t capacity);
 }

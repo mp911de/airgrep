@@ -1,3 +1,4 @@
+#include <cinttypes>
 #include <cstdio>
 #include <iterator>
 
@@ -8,6 +9,7 @@
 #include "buzzer/buzzer.h"
 #include "charger/bq25798.hpp"
 #include "console.h"
+#include "display/display_panel.hpp"
 #include "esp_log.h"
 #include "esp_timer.h"
 #include "i2c_bus.h"
@@ -16,6 +18,7 @@
 #include "sdkconfig.h"
 #include "settings/settings.hpp"
 #include "system/device_info.h"
+#include "system/health.hpp"
 #include "system/system.h"
 #include "traffic/traffic.hpp"
 #include "tz/tz.hpp"
@@ -28,7 +31,7 @@
 
 #if AIRGREP_HAS_DISPLAY
 #include "daidalus/scheduler.hpp"
-#include "display/active_display_settings.hpp"
+#include "display/settings_adapter.hpp"
 #endif
 
 static const char* TAG = "airgrep";
@@ -68,9 +71,12 @@ static void start_adsbee(Completion complete) {
 }
 
 static void start_settings(Completion complete) {
-	const esp_err_t result = settings::init();
+	esp_err_t result = settings::init();
 #if AIRGREP_HAS_DISPLAY
-	display_settings::load();
+	const esp_err_t display = display::start_settings();
+	if (result == ESP_OK) {
+		result = display;
+	}
 #endif
 	complete(result);
 }
@@ -99,11 +105,8 @@ static constexpr Component components[] = {
 #if AIRGREP_HAS_DISPLAY
 	{"Conflicts", [](Completion complete) { complete(conflicts::start()); }},
 #endif
-	{"System", [](Completion complete) { complete(system_init()); },
-	 system_prepare},
+	{"System", [](Completion complete) { complete(system_init()); }},
 };
-
-static bool in_init;
 
 static void report(const Component& component, esp_err_t result,
 				   int64_t started_us) {
@@ -120,6 +123,30 @@ static void report(const Component& component, esp_err_t result,
 	std::puts("");
 }
 
+static constexpr esp_err_t (*commands[])() = {
+	console_register_exp,           console_register_charger,
+	console_register_battery_level, console_register_baro,
+	console_register_fusb,          console_register_beep,
+	console_register_adsbee,        console_register_gnss,
+	console_register_clock,         console_register_settings,
+	console_register_wifi,          console_register_traffic,
+	console_register_hwtest,        console_register_conflicts,
+	console_register_hello,         display::register_panel_commands,
+};
+
+static void print_system_rows(int label_width, bool raw) {
+	std::printf("%-*s %s\n", label_width, "Mode",
+				power_mode_name(system_mode()));
+	const uint32_t mask = system_health();
+	if (raw) {
+		std::printf("%-*s 0x%" PRIX32 "\n", label_width, "Health", mask);
+	} else {
+		char text[256];
+		health::format(mask, text, sizeof text);
+		std::printf("%-*s %s\n", label_width, "Health", text);
+	}
+}
+
 extern "C" void app_main(void) {
 	ESP_ERROR_CHECK(usb::start());
 	console_banner();
@@ -134,14 +161,18 @@ extern "C" void app_main(void) {
 			report(component, prepared[i], started_us);
 			continue;
 		}
-		in_init = true;
 		component.init([&component, started_us](esp_err_t outcome) {
 			report(component, outcome, started_us);
 		});
-		in_init = false;
 	}
+	ESP_ERROR_CHECK_WITHOUT_ABORT(display::start_panel());
 #if CONFIG_AIRGREP_HWTEST
 	hwtest::run_boot_checks();
 #endif
-	ESP_ERROR_CHECK(console_start());
+	ESP_ERROR_CHECK(console_create());
+	console_uptime_rows(print_system_rows);
+	for (const auto register_command : commands) {
+		ESP_ERROR_CHECK(register_command());
+	}
+	ESP_ERROR_CHECK(console_run());
 }

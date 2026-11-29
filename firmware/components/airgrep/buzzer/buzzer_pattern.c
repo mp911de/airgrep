@@ -16,18 +16,15 @@ static const buzzer_step_t startup_steps[] = {
 	{true, 80, 3200}, {false, 30, 0},   {true, 80, 3600},
 	{false, 30, 0},   {true, 80, 4000},
 };
-static const buzzer_step_t shutdown_steps[] = {
-	{true, 80, 4000}, {false, 30, 0},   {true, 80, 3600},
-	{false, 30, 0},   {true, 80, 3200},
-};
+#define STEPS(steps) (steps), sizeof(steps) / sizeof((steps)[0])
 static const buzzer_scheme_t schemes[] = {
-	{"short", short_steps, 1, false, 100},
-	{"long", long_steps, 1, false, 100},
-	{"double", double_steps, 3, false, 100},
-	{"alarm", alarm_steps, 2, true, 100},
-	{"sweep", sweep_steps, 11, false, 100},
-	{"startup", startup_steps, 5, false, 10},
-	{"shutdown", shutdown_steps, 5, false, 10},
+	{"short", STEPS(short_steps), false, false, 100},
+	{"long", STEPS(long_steps), false, false, 100},
+	{"double", STEPS(double_steps), false, false, 100},
+	{"alarm", STEPS(alarm_steps), true, false, 100},
+	{"sweep", STEPS(sweep_steps), false, false, 100},
+	{"startup", STEPS(startup_steps), false, false, 10},
+	{"shutdown", STEPS(startup_steps), false, true, 10},
 };
 _Static_assert(sizeof schemes / sizeof schemes[0] == BUZZER_SCHEME_COUNT,
 			   "scheme count");
@@ -45,15 +42,19 @@ const buzzer_scheme_t* buzzer_scheme_at(size_t index) {
 	return index < sizeof schemes / sizeof schemes[0] ? &schemes[index] : NULL;
 }
 
+const buzzer_step_t* buzzer_scheme_step(const buzzer_scheme_t* scheme,
+										size_t played) {
+	return &scheme->steps[scheme->backwards ? scheme->count - 1 - played
+											: played];
+}
+
 uint32_t buzzer_step_frequency(const buzzer_step_t* step,
 							   uint32_t requested_hz) {
-	return step->hz ? step->hz : requested_hz ? requested_hz : 4000;
+	return step->hz       ? step->hz
+		   : requested_hz ? requested_hz
+						  : BUZZER_RESONANCE_HZ;
 }
 
 uint32_t buzzer_volume_duty(uint8_t volume, uint32_t full) {
 	return full * (volume > 100 ? 100 : volume) / 100;
-}
-
-bool buzzer_gate(buzzer_mute_t mute, bool on) {
-	return !on || mute == BUZZER_MUTE_OFF;
 }

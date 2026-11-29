@@ -2,15 +2,9 @@
 
 #include "charger/bq25798_i2c.hpp"
 #include "device.h"
-#include "unity.h"
 
-#ifdef ESP_PLATFORM
-#define CASE(name, description) TEST_CASE(description, "[charger]")
-#else
-#define CASE(name, description) static void name()
-void setUp() {}
-void tearDown() {}
-#endif
+#define CASE_TAG "[charger]"
+#include "case.h"
 
 CASE(status0, "Charger status 0 separates watchdog and power presence") {
 	const auto value = charger::decode_status0(0xa9);
@@ -92,7 +86,7 @@ CASE(flag0, "Charger flag0 register decodes datasheet values") {
 }
 
 CASE(fault_flag0, "Charger fault flag0 register decodes datasheet values") {
-	const auto v = charger::decode_fault_flag0(0x5a);
+	const auto v = charger::decode_fault0(0x5a);
 	TEST_ASSERT_FALSE(v.battery_regulation);
 	TEST_ASSERT_TRUE(v.vbus_overvoltage);
 	TEST_ASSERT_FALSE(v.battery_overvoltage);
@@ -104,7 +98,7 @@ CASE(fault_flag0, "Charger fault flag0 register decodes datasheet values") {
 }
 
 CASE(fault_flag1, "Charger fault flag1 register decodes datasheet values") {
-	const auto v = charger::decode_fault_flag1(0x60);
+	const auto v = charger::decode_fault1(0x60);
 	TEST_ASSERT_FALSE(v.system_short);
 	TEST_ASSERT_TRUE(v.system_overvoltage);
 	TEST_ASSERT_TRUE(v.otg_overvoltage);
@@ -124,7 +118,6 @@ CASE(encode_limits,
 	TEST_ASSERT_EQUAL_HEX16(0x00b4, charger::encode_current(0x0000, 1800));
 	TEST_ASSERT_EQUAL_HEX16(0xfe32, charger::encode_current(0xfe00, 505));
 	TEST_ASSERT_EQUAL_HEX16(0x012c, charger::encode_current(0x0000, 3000));
-	TEST_ASSERT_EQUAL_UINT32(3000, charger::decode_input_current(0x01, 0x2c));
 	TEST_ASSERT_EQUAL_HEX8(0xab,
 						   charger::encode_temperature_control(0xeb, 100));
 	TEST_ASSERT_EQUAL_UINT32(100, charger::decode_temperature_control(0xab));
@@ -132,35 +125,20 @@ CASE(encode_limits,
 
 CASE(detected_current,
 	 "Charger detection result follows table 7-4, unknown as 500 mA") {
-	const auto sdp = charger::decode_status1(0x03);
-	TEST_ASSERT_EQUAL_UINT32(500, charger::detected_ma(sdp, true));
-	TEST_ASSERT_EQUAL_UINT32(
-		1500, charger::detected_ma(charger::decode_status1(0x05), true));
-	TEST_ASSERT_EQUAL_UINT32(
-		1500, charger::detected_ma(charger::decode_status1(0x07), true));
-	TEST_ASSERT_EQUAL_UINT32(
-		1500, charger::detected_ma(charger::decode_status1(0x09), true));
-	TEST_ASSERT_EQUAL_UINT32(
-		500, charger::detected_ma(charger::decode_status1(0x0b), true));
-	TEST_ASSERT_EQUAL_UINT32(
-		1000, charger::detected_ma(charger::decode_status1(0x0d), true));
-	TEST_ASSERT_EQUAL_UINT32(
-		500, charger::detected_ma(charger::decode_status1(0x11), true));
-	TEST_ASSERT_EQUAL_UINT32(0, charger::detected_ma(sdp, false));
-}
-
-CASE(detecting, "Charger detects while VBUS is present and BC1.2 is not done") {
-	TEST_ASSERT_TRUE(charger::detecting(true, charger::decode_status1(0x00)));
-	TEST_ASSERT_FALSE(charger::detecting(true, charger::decode_status1(0x07)));
-	TEST_ASSERT_FALSE(charger::detecting(false, charger::decode_status1(0x00)));
-}
-
-CASE(pack_celsius,
-	 "Pack temperature needs a valid ADC and an estimate in range") {
-	TEST_ASSERT_FLOAT_WITHIN(0.5f, charger::estimate_ntc_c(50),
-							 charger::pack_celsius(true, 50));
-	TEST_ASSERT_TRUE(std::isnan(charger::pack_celsius(false, 50)));
-	TEST_ASSERT_TRUE(std::isnan(charger::pack_celsius(true, 0)));
+	const auto detected_ma = [](uint8_t status1, bool vbus) {
+		charger::StateData state;
+		state.readings.status1 = charger::decode_status1(status1);
+		state.readings.status0.vbus = vbus;
+		return state.detected_ma();
+	};
+	TEST_ASSERT_EQUAL_UINT32(500, detected_ma(0x03, true));
+	TEST_ASSERT_EQUAL_UINT32(1500, detected_ma(0x05, true));
+	TEST_ASSERT_EQUAL_UINT32(1500, detected_ma(0x07, true));
+	TEST_ASSERT_EQUAL_UINT32(1500, detected_ma(0x09, true));
+	TEST_ASSERT_EQUAL_UINT32(500, detected_ma(0x0b, true));
+	TEST_ASSERT_EQUAL_UINT32(1000, detected_ma(0x0d, true));
+	TEST_ASSERT_EQUAL_UINT32(500, detected_ma(0x11, true));
+	TEST_ASSERT_EQUAL_UINT32(0, detected_ma(0x03, false));
 }
 
 CASE(usable, "A State is usable up to 5 s after its last successful Poll") {
@@ -197,16 +175,6 @@ CASE(adc_control, "Charger adc control register decodes datasheet values") {
 	TEST_ASSERT_FALSE(charger::decode_adc_control(0x40).continuous);
 }
 
-CASE(adc_disable0, "Charger adc disable0 register decodes datasheet values") {
-	TEST_ASSERT_EQUAL_UINT32(7, charger::decode_adc_disable0(0));
-	TEST_ASSERT_EQUAL_UINT32(5, charger::decode_adc_disable0(0x83));
-}
-
-CASE(adc_disable1, "Charger adc disable1 register decodes datasheet values") {
-	TEST_ASSERT_EQUAL_UINT32(4, charger::decode_adc_disable1(0));
-	TEST_ASSERT_EQUAL_UINT32(2, charger::decode_adc_disable1(0x9f));
-}
-
 CASE(identity, "Charger identity register decodes datasheet values") {
 	const auto v = charger::decode_identity(0x19);
 	TEST_ASSERT_EQUAL_UINT8(3, v.part);
@@ -225,24 +193,18 @@ CASE(input_current, "Charger input current register decodes datasheet values") {
 }
 
 CASE(ibus, "Charger ibus register decodes datasheet values") {
-	TEST_ASSERT_EQUAL_INT(-1000, charger::decode_ibus(0xfc, 0x18));
-	TEST_ASSERT_EQUAL_INT(1500, charger::decode_ibus(0x05, 0xdc));
+	TEST_ASSERT_EQUAL_INT(-1000, charger::decode_adc_ma(0xfc, 0x18));
+	TEST_ASSERT_EQUAL_INT(1500, charger::decode_adc_ma(0x05, 0xdc));
 }
 
 CASE(ibat, "Charger ibat register decodes datasheet values") {
-	TEST_ASSERT_EQUAL_INT(-500, charger::decode_ibat(0xfe, 0x0c));
-	TEST_ASSERT_EQUAL_INT(1800, charger::decode_ibat(0x07, 0x08));
+	TEST_ASSERT_EQUAL_INT(-500, charger::decode_adc_ma(0xfe, 0x0c));
+	TEST_ASSERT_EQUAL_INT(1800, charger::decode_adc_ma(0x07, 0x08));
 }
 
-CASE(vbus, "Charger vbus register decodes datasheet values") {
+CASE(adc_mv, "Charger voltage ADC registers decode datasheet values") {
 	TEST_ASSERT_EQUAL_UINT32(5000, charger::decode_adc_mv(0x13, 0x88));
-}
-
-CASE(vbat, "Charger vbat register decodes datasheet values") {
 	TEST_ASSERT_EQUAL_UINT32(4200, charger::decode_adc_mv(0x10, 0x68));
-}
-
-CASE(vsys, "Charger vsys register decodes datasheet values") {
 	TEST_ASSERT_EQUAL_UINT32(3600, charger::decode_adc_mv(0x0e, 0x10));
 }
 
@@ -287,45 +249,3 @@ CASE(tdie, "Charger tdie register decodes datasheet values") {
 	TEST_ASSERT_FLOAT_WITHIN(0.001f, -40.0f, charger::decode_tdie(0xff, 0xb0));
 	TEST_ASSERT_FLOAT_WITHIN(0.001f, 25.0f, charger::decode_tdie(0x00, 0x32));
 }
-
-#ifndef ESP_PLATFORM
-int main() {
-	UNITY_BEGIN();
-	RUN_TEST(encode_limits);
-	RUN_TEST(detected_current);
-	RUN_TEST(detecting);
-	RUN_TEST(pack_celsius);
-	RUN_TEST(usable);
-	RUN_TEST(detect_battery);
-	RUN_TEST(tdie);
-	RUN_TEST(ts);
-	RUN_TEST(ntc_temperature);
-	RUN_TEST(ntc_invalid);
-	RUN_TEST(vsys);
-	RUN_TEST(vbat);
-	RUN_TEST(vbus);
-	RUN_TEST(ibat);
-	RUN_TEST(ibus);
-	RUN_TEST(input_current);
-	RUN_TEST(charge_current);
-	RUN_TEST(identity);
-	RUN_TEST(adc_disable1);
-	RUN_TEST(adc_disable0);
-	RUN_TEST(adc_control);
-	RUN_TEST(temperature_control);
-	RUN_TEST(control5);
-	RUN_TEST(control1);
-	RUN_TEST(control0);
-	RUN_TEST(fault_flag1);
-	RUN_TEST(fault_flag0);
-	RUN_TEST(flag0);
-	RUN_TEST(fault1);
-	RUN_TEST(fault0);
-	RUN_TEST(status4);
-	RUN_TEST(status3);
-	RUN_TEST(status2);
-	RUN_TEST(status1);
-	RUN_TEST(status0);
-	return UNITY_END();
-}
-#endif

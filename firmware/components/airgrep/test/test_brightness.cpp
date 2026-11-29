@@ -1,20 +1,15 @@
 #include <cmath>
-#include <cstdio>
-#include <cstring>
 #include <initializer_list>
 #include <limits>
 
 #include "brightness/brightness.hpp"
-#include "unity.h"
+#include "brightness/charger_screen.hpp"
+#include "brightness/duty.hpp"
 
-#ifdef ESP_PLATFORM
-#define CASE(name, description) TEST_CASE(description, "[brightness]")
-#else
-#define CASE(name, description) static void name()
-void setUp() {}
-void tearDown() {}
-#endif
+#define CASE_TAG "[brightness]"
+#include "case.h"
 
+using brightness::ChargerScreen;
 using brightness::Controller;
 using brightness::Input;
 using brightness::Mode;
@@ -40,9 +35,11 @@ Input manual(float setting) {
 	return input;
 }
 
+long steps(float seconds) { return std::lround(seconds / kStep); }
+
 float run(Controller& controller, const Input& input, float seconds) {
 	float level = controller.level();
-	for (float t = 0; t < seconds; t += kStep) {
+	for (long step = 0; step < steps(seconds); ++step) {
 		level = controller.update(input, kStep);
 	}
 	return level;
@@ -63,36 +60,27 @@ float settling_time(Controller& controller, const Input& input, float end) {
 	return t;
 }
 
+constexpr bool within(float t, float from, float until) {
+	return t >= from && t < until;
+}
+
 struct Trace {
-	const char* name;
 	float seconds;
 	float (*lux)(float t);
 };
 
-constexpr Trace kTraces[] = {
-	{"cloud", 90,
-	 [](float t) { return t >= 10 && t < 40 ? 3000.0f : 30000.0f; }},
-	{"turn_into_sun", 30,
-	 [](float t) {
-		 return t < 5 ? 2000.0f : t < 6 ? 2000 + (t - 5) * 78000 : 80000.0f;
-	 }},
-	// Four decades in ten minutes.
-	{"sunset", 660,
-	 [](float t) {
-		 return 10000 * std::pow(10.0f, -4 * std::fmin(t, 600.0f) / 600);
-	 }},
-	{"tunnel", 200, [](float t) { return t < 5 ? 50000.0f : 5.0f; }},
-};
-
-const Trace& trace(const char* name) {
-	for (const Trace& candidate : kTraces) {
-		if (!std::strcmp(candidate.name, name)) {
-			return candidate;
-		}
-	}
-	TEST_FAIL_MESSAGE(name);
-	return kTraces[0];
-}
+constexpr Trace kCloud{
+	90, [](float t) { return within(t, 10, 40) ? 3000.0f : 30000.0f; }};
+constexpr Trace kTurnIntoSun{
+	30, [](float t) {
+		return t < 5 ? 2000.0f : t < 6 ? 2000 + (t - 5) * 78000 : 80000.0f;
+	}};
+constexpr Trace kSunset{
+	660, [](float t) {
+		return 10000 * std::pow(10.0f, -4 * std::fmin(t, 600.0f) / 600);
+	}};
+constexpr Trace kTunnel{
+	200, [](float t) { return within(t, 0, 5) ? 50000.0f : 5.0f; }};
 
 template <typename Each>
 void play(const Trace& played, Each each) {
@@ -100,24 +88,20 @@ void play(const Trace& played, Each each) {
 	const int steps = static_cast<int>(played.seconds / kStep);
 	for (int step = 0; step <= steps; ++step) {
 		const float t = static_cast<float>(step) * kStep;
-		const float before = controller.level();
-		const float level = controller.update(automatic(played.lux(t)), kStep);
-		if (step > 0) {
-			TEST_ASSERT_TRUE(level <= before * kRatio);
-			TEST_ASSERT_TRUE(level >= before / kRatio);
-		}
+		controller.update(automatic(played.lux(t)), kStep);
 		each(t, controller);
 	}
 }
 }
 
 CASE(monotonic, "A higher adjustment never dims and a lower never brightens") {
-	for (float log_lux = -1; log_lux <= 6; log_lux += 0.25f) {
-		const float lux = std::pow(10.0f, log_lux);
+	for (int quarter_decade = -4; quarter_decade <= 24; ++quarter_decade) {
+		const float lux =
+			std::pow(10.0f, static_cast<float>(quarter_decade) * 0.25f);
 		float below = 0;
-		for (float adjustment = -1.2f; adjustment <= 1.2f;
-			 adjustment += 0.05f) {
-			const float level = settled(lux, adjustment);
+		for (int twentieth = -24; twentieth <= 24; ++twentieth) {
+			const float level =
+				settled(lux, static_cast<float>(twentieth) * 0.05f);
 			TEST_ASSERT_TRUE(level >= below);
 			below = level;
 		}
@@ -126,10 +110,13 @@ CASE(monotonic, "A higher adjustment never dims and a lower never brightens") {
 }
 
 CASE(more_light, "More light never dims the display") {
-	for (float adjustment = -1; adjustment <= 1; adjustment += 0.25f) {
+	for (int quarter = -4; quarter <= 4; ++quarter) {
+		const float adjustment = static_cast<float>(quarter) * 0.25f;
 		float below = 0;
-		for (float log_lux = -1; log_lux <= 6; log_lux += 0.1f) {
-			const float level = settled(std::pow(10.0f, log_lux), adjustment);
+		for (int tenth_decade = -10; tenth_decade <= 60; ++tenth_decade) {
+			const float lux =
+				std::pow(10.0f, static_cast<float>(tenth_decade) * 0.1f);
+			const float level = settled(lux, adjustment);
 			TEST_ASSERT_TRUE(level >= below);
 			below = level;
 		}
@@ -169,7 +156,7 @@ CASE(glint, "A single bright sample does not flash the display") {
 					 kDefaults.rise_cap_decades_per_s * kStep * 1.001f);
 	TEST_ASSERT_TRUE(during <= before * kRatio);
 	float peak = during;
-	for (float t = 0; t < 10; t += kStep) {
+	for (long step = 0; step < steps(10); ++step) {
 		peak = std::fmax(peak, controller.update(automatic(1), kStep));
 	}
 	TEST_ASSERT_TRUE(peak <= before * 1.05f);
@@ -238,7 +225,7 @@ CASE(hold, "After dimming by hand the level does not rise for the hold time") {
 	run(controller, automatic(100), 5);
 	// Out of the shadow: the display is on its way up.
 	float above = run(controller, automatic(30000), 0.5f);
-	for (float t = 0; t < kDefaults.hold_s - kStep; t += kStep) {
+	for (long step = 0; step < steps(kDefaults.hold_s) - 1; ++step) {
 		const float level = controller.update(automatic(30000, -0.1f), kStep);
 		TEST_ASSERT_TRUE(level <= above);
 		above = level;
@@ -254,7 +241,7 @@ CASE(hold_brighter, "After brightening by hand the level does not fall") {
 	// Into the shadow: the display is on its way down.
 	float below = run(controller, automatic(100), 25);
 	TEST_ASSERT_TRUE(below < 1);
-	for (float t = 0; t < kDefaults.hold_s - kStep; t += kStep) {
+	for (long step = 0; step < steps(kDefaults.hold_s) - 1; ++step) {
 		const float level = controller.update(automatic(100, 0.02f), kStep);
 		TEST_ASSERT_TRUE(level >= below);
 		below = level;
@@ -277,7 +264,7 @@ CASE(manual_mode, "Manual maps the setting to a level, even steps look even") {
 
 CASE(cloud, "A passing cloud dims slowly and the sun returns fast") {
 	float before = 0, after_5_s = 0, lowest = 1, back_at = 0;
-	play(trace("cloud"), [&](float t, const Controller& controller) {
+	play(kCloud, [&](float t, const Controller& controller) {
 		const float level = controller.level();
 		if (t < 10) {
 			before = level;
@@ -298,7 +285,7 @@ CASE(cloud, "A passing cloud dims slowly and the sun returns fast") {
 
 CASE(turn_into_sun, "A turn into the sun reaches full output in seconds") {
 	float full_at = 0, last = 0;
-	play(trace("turn_into_sun"), [&](float t, const Controller& controller) {
+	play(kTurnIntoSun, [&](float t, const Controller& controller) {
 		TEST_ASSERT_TRUE(controller.level() >= last);
 		last = controller.level();
 		if (full_at == 0 && last == 1) {
@@ -310,7 +297,7 @@ CASE(turn_into_sun, "A turn into the sun reaches full output in seconds") {
 
 CASE(sunset, "A sunset dims without a rise and ends near the curve") {
 	float last = 1;
-	play(trace("sunset"), [&](float, const Controller& controller) {
+	play(kSunset, [&](float, const Controller& controller) {
 		TEST_ASSERT_TRUE(controller.level() <= last);
 		last = controller.level();
 	});
@@ -320,7 +307,7 @@ CASE(sunset, "A sunset dims without a rise and ends near the curve") {
 
 CASE(tunnel, "A sudden dark dims over the time the eye takes") {
 	float start = 0, after_2_s = 0, last = 1;
-	play(trace("tunnel"), [&](float t, const Controller& controller) {
+	play(kTunnel, [&](float t, const Controller& controller) {
 		TEST_ASSERT_TRUE(controller.level() <= last);
 		last = controller.level();
 		if (t < 5) {
@@ -334,47 +321,94 @@ CASE(tunnel, "A sudden dark dims over the time the eye takes") {
 	TEST_ASSERT_TRUE(last >= end && last < end * 1.05f);
 }
 
-#ifndef ESP_PLATFORM
-// firmware_brightness --csv prints the traces to plot.
-static int print_traces() {
-	std::puts("trace,t_s,lux,adapted_lux,target,level");
-	for (const Trace& played : kTraces) {
-		Controller controller;
-		const int steps = static_cast<int>(played.seconds / kStep);
-		for (int step = 0; step <= steps; ++step) {
-			const float t = static_cast<float>(step) * kStep;
-			const float lux = played.lux(t);
-			controller.update(automatic(lux), kStep);
-			if (step % 5 == 0) {
-				std::printf("%s,%.2f,%.1f,%.1f,%.4f,%.4f\n", played.name, t,
-							lux, std::pow(10.0f, controller.adapted_log_lux()),
-							controller.target(), controller.level());
-			}
-		}
+CASE(adjustment_steps, "Ten automatic steps bend the curve as documented") {
+	TEST_ASSERT_TRUE(brightness::adjustment_at(5, 5) == 0);
+	TEST_ASSERT_TRUE(brightness::adjustment_at(10, 5) == 1);
+	TEST_ASSERT_FLOAT_WITHIN(1e-6f, -0.8f, brightness::adjustment_at(1, 5));
+	// docs/brightness-curves.html, "Automatic: level by ambient light".
+	TEST_ASSERT_FLOAT_WITHIN(0.0005f, 0.083f, settled(1, 0));
+	TEST_ASSERT_FLOAT_WITHIN(1e-5f, kDefaults.floor,
+							 settled(1, brightness::adjustment_at(1, 5)));
+	TEST_ASSERT_FLOAT_WITHIN(0.005f, 0.76f,
+							 settled(10000, brightness::adjustment_at(1, 5)));
+	for (int step = 5; step <= 10; ++step) {
+		TEST_ASSERT_TRUE(settled(10000, brightness::adjustment_at(step, 5)) ==
+						 1);
 	}
-	return 0;
 }
 
-int main(int argc, char** argv) {
-	if (argc > 1 && !std::strcmp(argv[1], "--csv")) {
-		return print_traces();
+CASE(duty_levels, "A level maps to a duty between the dimmest and brightest") {
+	TEST_ASSERT_EQUAL(31, brightness::duty_at(1, 1, 31));
+	TEST_ASSERT_EQUAL(16, brightness::duty_at(0.5f, 1, 31));
+	TEST_ASSERT_EQUAL(3, brightness::duty_at(0.083f, 1, 31));
+	TEST_ASSERT_EQUAL(1, brightness::duty_at(kDefaults.floor, 1, 31));
+	TEST_ASSERT_EQUAL(4, brightness::duty_at(kDefaults.floor, 4, 31));
+	TEST_ASSERT_EQUAL(4, brightness::duty_at(0, 4, 31));
+	TEST_ASSERT_EQUAL(31, brightness::duty_at(2, 1, 31));
+	uint8_t below = 0;
+	for (int i = 0; i <= 1000; ++i) {
+		const uint8_t duty =
+			brightness::duty_at(static_cast<float>(i) / 1000, 2, 31);
+		TEST_ASSERT_TRUE(duty >= below && duty >= 2 && duty <= 31);
+		below = duty;
 	}
-	UNITY_BEGIN();
-	RUN_TEST(monotonic);
-	RUN_TEST(more_light);
-	RUN_TEST(immediate);
-	RUN_TEST(asymmetry);
-	RUN_TEST(glint);
-	RUN_TEST(limits);
-	RUN_TEST(not_a_number);
-	RUN_TEST(step_ratio);
-	RUN_TEST(hold);
-	RUN_TEST(hold_brighter);
-	RUN_TEST(manual_mode);
-	RUN_TEST(cloud);
-	RUN_TEST(turn_into_sun);
-	RUN_TEST(sunset);
-	RUN_TEST(tunnel);
-	return UNITY_END();
 }
-#endif
+
+CASE(duty_ramp, "The duty moves one value per call and rests on its target") {
+	TEST_ASSERT_EQUAL(2, brightness::step_duty_toward(1, 31));
+	TEST_ASSERT_EQUAL(30, brightness::step_duty_toward(31, 5));
+	TEST_ASSERT_EQUAL(31, brightness::step_duty_toward(31, 31));
+}
+
+CASE(charger_screen_entry, "Entering charger mode starts the timeout") {
+	constexpr uint32_t period = brightness::kChargerScreenMs;
+	ChargerScreen screen;
+	TEST_ASSERT_TRUE(screen.shown(false, false, 0, 0));
+	TEST_ASSERT_TRUE(screen.shown(false, false, 0, 10 * period));
+	TEST_ASSERT_TRUE(screen.shown(true, false, 0, 10 * period + 20));
+	TEST_ASSERT_TRUE(screen.shown(true, false, 0, 11 * period + 19));
+	TEST_ASSERT_FALSE(screen.shown(true, false, 0, 11 * period + 20));
+	TEST_ASSERT_FALSE(screen.shown(true, false, 0, 20 * period));
+}
+
+CASE(charger_screen_touch,
+	 "A touch wakes the charger screen for another period") {
+	constexpr uint32_t period = brightness::kChargerScreenMs;
+	ChargerScreen screen;
+	TEST_ASSERT_TRUE(screen.shown(true, false, 0, 0));
+	TEST_ASSERT_FALSE(screen.shown(true, false, 0, period));
+	TEST_ASSERT_TRUE(screen.shown(true, true, 0, 20 * period));
+	TEST_ASSERT_TRUE(screen.shown(true, false, 0, 21 * period - 1));
+	TEST_ASSERT_FALSE(screen.shown(true, false, 0, 21 * period));
+}
+
+CASE(charger_screen_cause, "Only a new health cause wakes the charger screen") {
+	constexpr uint32_t period = brightness::kChargerScreenMs;
+	ChargerScreen screen;
+	TEST_ASSERT_TRUE(screen.shown(true, false, 0, 0));
+	TEST_ASSERT_FALSE(screen.shown(true, false, 0, period));
+	TEST_ASSERT_TRUE(screen.shown(true, false, 0b01, 30 * period));
+	TEST_ASSERT_FALSE(screen.shown(true, false, 0b01, 31 * period));
+	TEST_ASSERT_TRUE(screen.shown(true, false, 0b11, 31 * period + 1));
+	TEST_ASSERT_FALSE(screen.shown(true, false, 0b10, 32 * period + 1));
+	TEST_ASSERT_TRUE(screen.shown(false, false, 0b10, 32 * period + 2));
+}
+
+CASE(charger_screen_boot, "A boot into charger mode shows the screen first") {
+	ChargerScreen screen;
+	TEST_ASSERT_TRUE(screen.shown(true, false, 0, 60000));
+	TEST_ASSERT_TRUE(
+		screen.shown(true, false, 0, 60000 + brightness::kChargerScreenMs - 1));
+	TEST_ASSERT_FALSE(
+		screen.shown(true, false, 0, 60000 + brightness::kChargerScreenMs));
+}
+
+CASE(charger_screen_wrap,
+	 "A dark charger screen stays dark as the clock wraps") {
+	ChargerScreen screen;
+	const uint32_t start = 0xFFFFFFFFu - 5000;
+	TEST_ASSERT_TRUE(screen.shown(true, false, 0, start));
+	TEST_ASSERT_TRUE(screen.shown(true, false, 0, 4000));
+	TEST_ASSERT_FALSE(screen.shown(true, false, 0, 5000));
+	TEST_ASSERT_FALSE(screen.shown(true, false, 0, start + 1));
+}

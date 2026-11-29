@@ -1,14 +1,11 @@
 #include "adsbee_link.hpp"
 
 #include <atomic>
-#include <cstdlib>
 #include <cstring>
 #include <memory>
 #include <mutex>
 #include <new>
 
-#include "adsbee_protocol.hpp"
-#include "board.h"
 #include "driver/gpio.h"
 #include "driver/uart.h"
 #include "esp_log.h"
@@ -17,6 +14,7 @@
 #include "freertos/semphr.h"
 #include "freertos/task.h"
 #include "gnss_ingestion.hpp"
+#include "sdkconfig.h"
 #include "subscribers.hpp"
 
 namespace adsbee {
@@ -24,7 +22,7 @@ namespace {
 constexpr const char* tag = "adsbee";
 constexpr uart_port_t uart = UART_NUM_1;
 constexpr uart_config_t uart_config = {
-	.baud_rate = ADSBEE_UART_BAUD,
+	.baud_rate = kUartBaud,
 	.data_bits = UART_DATA_8_BITS,
 	.parity = UART_PARITY_EVEN,
 	.stop_bits = UART_STOP_BITS_1,
@@ -34,7 +32,7 @@ constexpr uart_config_t uart_config = {
 	.source_clk = UART_SCLK_XTAL,
 	.flags = {},
 };
-constexpr gpio_num_t tx = static_cast<gpio_num_t>(BOARD_PIN_UART_TX);
+constexpr gpio_num_t tx = static_cast<gpio_num_t>(CONFIG_AIRGREP_PIN_UART_TX);
 
 struct Filtered {
 	Predicate predicate;
@@ -72,7 +70,7 @@ struct Request {
 	loop::Callable<void()> on_written;
 	loop::Handle handle, finish;
 	uint32_t uart_errors = 0;
-	char command[];
+	char command[kCommandCapacity]{};
 };
 
 // Request state belongs to the loop task. Only uart_errors is shared with the
@@ -83,14 +81,6 @@ std::atomic<uint32_t> uart_errors;
 
 char device_info_text[2048];
 std::mutex device_info_mutex;
-
-void record_error(esp_err_t error) {
-	int64_t now = esp_timer_get_time();
-	State::update([&](State& state) {
-		state.last_error = error;
-		state.error_us = now;
-	});
-}
 
 esp_err_t detach() {
 	const gpio_config_t config = {
@@ -107,31 +97,25 @@ esp_err_t detach() {
 	State::update(
 		[](State& state) { state.tx_attached = state.initialized = false; });
 	if (pending) {
-		record_error(ESP_ERR_INVALID_STATE);
+		State::record_error(ESP_ERR_INVALID_STATE);
 		loop::fail(pending->handle, loop::Outcome::error);
 	}
 	if (result != ESP_OK) {
-		record_error(result);
+		State::record_error(result);
 	}
 	return result;
 }
 
-void release(Request* request) {
-	request->~Request();
-	operator delete(request);
-}
-
 void after_request_cleanup(Request* request, bool replied) {
+	const std::unique_ptr<Request> finished(request);
 	if (pending == request) {
 		pending = nullptr;
 	}
 	loop::cancel(request->finish);
-	if (replied &&
-		std::strcmp(request->command, ADSBEE_DEVICE_INFO_COMMAND) == 0) {
+	if (replied && std::strcmp(request->command, kDeviceInfoCommand) == 0) {
 		const std::scoped_lock lock(device_info_mutex);
 		std::memcpy(device_info_text, reply.text, reply.length + 1);
 	}
-	release(request);
 }
 
 void finish_request(loop::Handle handle) {
@@ -147,11 +131,11 @@ void finish_request(loop::Handle handle) {
 		error = ESP_ERR_TIMEOUT;
 	}
 	if (error != ESP_OK) {
-		record_error(error);
+		State::record_error(error);
 		loop::fail(handle, error == ESP_ERR_TIMEOUT ? loop::Outcome::timeout
 													: loop::Outcome::error);
 	} else {
-		loop::complete(handle, loop::Value{.p = &reply});
+		loop::complete(handle, &reply);
 	}
 	events::publish(events::Event::adsbee_reply_window_closed());
 }
@@ -171,7 +155,7 @@ void receive(const Message& message) {
 	}
 	if (message.kind == DECODER_AT_REPLY && pending &&
 		!reply.append(message.text, message.len)) {
-		record_error(ESP_ERR_INVALID_SIZE);
+		State::record_error(ESP_ERR_INVALID_SIZE);
 		loop::fail(pending->handle, loop::Outcome::error);
 		events::publish(events::Event::adsbee_reply_window_closed());
 	}
@@ -200,7 +184,7 @@ void on_message(const char* text, size_t length, decoder_kind_t kind, void*) {
 	OwnedMessage owned(static_cast<Message*>(operator new(
 		sizeof(Message) + length + 1, std::nothrow)));
 	if (!owned) {
-		record_error(ESP_ERR_NO_MEM);
+		State::record_error(ESP_ERR_NO_MEM);
 		return;
 	}
 	owned->kind = kind;
@@ -209,18 +193,21 @@ void on_message(const char* text, size_t length, decoder_kind_t kind, void*) {
 	std::memcpy(owned->text, text, length + 1);
 	// A queued task owns the message: its capture is a plain pointer.
 	Message* const message = owned.release();
-	auto submit = loop::try_submit(
-		{"adsbee rx",
-		 [message](loop::Handle, loop::Value&) {
-			 const OwnedMessage received(message);
-			 receive(*received);
-			 return loop::Result::done;
-		 },
-		 1000},
-		{}, [message](loop::Outcome) { const OwnedMessage dropped(message); });
+	auto submit = loop::submit({"adsbee rx",
+								[message](loop::Handle, loop::Value&) {
+									const OwnedMessage received(message);
+									receive(*received);
+									return loop::Result::done;
+								},
+								1000},
+							   {},
+							   [message](loop::Outcome) {
+								   const OwnedMessage dropped(message);
+							   })
+					  .valid();
 	if (!submit) {
 		owned.reset(message);
-		record_error(ESP_ERR_NO_MEM);
+		State::record_error(ESP_ERR_NO_MEM);
 	}
 }
 
@@ -255,7 +242,7 @@ void link_task(void*) {
 					++state.overruns;
 				}
 			});
-			record_error(ESP_FAIL);
+			State::record_error(ESP_FAIL);
 			uart_flush_input(uart);
 			xQueueReset(events);
 			adsbee_decoder_error(&decoder);
@@ -277,16 +264,15 @@ loop::Result init(loop::Handle, loop::Value&) {
 	if (!tx_attached) {
 		return loop::Result::done;
 	}
-	const esp_err_t result = write_line(ADSBEE_INIT_COMMAND);
+	const esp_err_t result = write_line(kInitCommand);
 	if (result != ESP_OK) {
-		record_error(result);
+		State::record_error(result);
 		return loop::Result::done;
 	}
-	if (++init_sent < ADSBEE_INIT_REPEATS) {
-		init_step =
-			loop::schedule(ADSBEE_INIT_REPEAT_MS, {"adsbee init", init});
+	if (++init_sent < kInitRepeats) {
+		init_step = loop::schedule(kInitRepeatMs, {"adsbee init", init});
 		if (!init_step.valid()) {
-			record_error(ESP_ERR_NO_MEM);
+			State::record_error(ESP_ERR_NO_MEM);
 		}
 		return loop::Result::done;
 	}
@@ -296,8 +282,7 @@ loop::Result init(loop::Handle, loop::Value&) {
 			events::publish(events::Event::adsbee_initialized());
 		}
 	};
-	if (!request(ADSBEE_DEVICE_INFO_COMMAND, initialized, initialized,
-				 ADSBEE_REPLY_WINDOW_MS)
+	if (!request(kDeviceInfoCommand, initialized, initialized, kReplyWindowMs)
 			 .valid()) {
 		events::publish(events::Event::adsbee_initialized());
 	}
@@ -324,26 +309,26 @@ void update_tx() {
 							  UART_PIN_NO_CHANGE);
 	}
 	if (result != ESP_OK) {
-		record_error(result);
+		State::record_error(result);
 		detach();
 		return;
 	}
 	tx_attached = true;
 	State::update([](State& state) { state.tx_attached = true; });
 	init_sent = 0;
-	if (!loop::try_submit("adsbee init", init)) {
-		record_error(ESP_ERR_NO_MEM);
+	if (!loop::submit({"adsbee init", init}).valid()) {
+		State::record_error(ESP_ERR_NO_MEM);
 	}
 }
 
 loop::Result send(Request* request, loop::Handle handle) {
 	update_tx();
 	if (!started || !accepts_requests()) {
-		record_error(ESP_ERR_INVALID_STATE);
+		State::record_error(ESP_ERR_INVALID_STATE);
 		return loop::Result::error;
 	}
 	if (pending) {
-		record_error(ESP_ERR_INVALID_STATE);
+		State::record_error(ESP_ERR_INVALID_STATE);
 		return loop::Result::error;
 	}
 	request->handle = handle;
@@ -355,14 +340,14 @@ loop::Result send(Request* request, loop::Handle handle) {
 			 return loop::Result::done;
 		 }});
 	if (!request->finish.valid()) {
-		record_error(ESP_ERR_NO_MEM);
+		State::record_error(ESP_ERR_NO_MEM);
 		return loop::Result::error;
 	}
 	reply.length = 0;
 	reply.text[0] = 0;
 	const esp_err_t written = write_line(request->command);
 	if (written != ESP_OK) {
-		record_error(written);
+		State::record_error(written);
 		return loop::Result::error;
 	}
 	pending = request;
@@ -379,8 +364,8 @@ void on_mode(const events::Event& event, void*) {
 	if (event.data.mode.from == POWER_MODE_ON) {
 		AntennaStatus antenna = AntennaStatus::unreported;
 		State::update([&](State& state) {
-			state.gnss.fix = Fix::none;
-			antenna = state.gnss.antenna;
+			state.last_gnss_report.position.fix = Fix::none;
+			antenna = state.last_gnss_report.antenna;
 		});
 		publish_fix(false, antenna);
 	}
@@ -391,17 +376,15 @@ loop::Handle request(const char* command, loop::SuccessListener success,
 					 loop::ErrorListener failure, uint32_t window_ms,
 					 loop::Callable<void()> on_written) {
 	if (!acceptable_command(command, kCommandCapacity) || !window_ms) {
-		record_error(ESP_ERR_INVALID_ARG);
+		State::record_error(ESP_ERR_INVALID_ARG);
 		return {};
 	}
-	const size_t command_size = std::strlen(command) + 1;
-	void* const memory = operator new(sizeof(Request) + command_size,
-									  std::nothrow);
-	if (!memory) {
+	std::unique_ptr<Request> owned(new (std::nothrow) Request);
+	if (!owned) {
 		return {};
 	}
-	auto* request = std::construct_at(static_cast<Request*>(memory));
-	std::memcpy(request->command, command, command_size);
+	Request* const request = owned.release();
+	std::memcpy(request->command, command, std::strlen(command) + 1);
 	request->window_ms = window_ms;
 	request->success = success;
 	request->failure = failure;
@@ -422,14 +405,14 @@ loop::Handle request(const char* command, loop::SuccessListener success,
 			const loop::ErrorListener on_error = request->failure;
 			after_request_cleanup(request, false);
 			if (outcome == loop::Outcome::timeout) {
-				record_error(ESP_ERR_TIMEOUT);
+				State::record_error(ESP_ERR_TIMEOUT);
 			}
 			if (on_error) {
 				on_error(outcome);
 			}
 		});
 	if (!handle.valid()) {
-		release(request);
+		owned.reset(request);
 	}
 	return handle;
 }
@@ -451,15 +434,15 @@ bool accepts_requests() {
 }
 
 esp_err_t uart_init() {
-	esp_err_t result =
-		uart_driver_install(uart, ADSBEE_UART_RX_BUFFER, ADSBEE_UART_TX_BUFFER,
-							ADSBEE_UART_QUEUE, &events, 0);
+	esp_err_t result = uart_driver_install(uart, kUartRxBuffer, kUartTxBuffer,
+										   kUartQueue, &events, 0);
 	if (result == ESP_OK) {
 		result = uart_param_config(uart, &uart_config);
 	}
 	if (result == ESP_OK) {
-		result = uart_set_pin(uart, UART_PIN_NO_CHANGE, BOARD_PIN_UART_RX,
-							  UART_PIN_NO_CHANGE, UART_PIN_NO_CHANGE);
+		result =
+			uart_set_pin(uart, UART_PIN_NO_CHANGE, CONFIG_AIRGREP_PIN_UART_RX,
+						 UART_PIN_NO_CHANGE, UART_PIN_NO_CHANGE);
 	}
 	if (result != ESP_OK) {
 		uart_driver_delete(uart);
@@ -478,11 +461,11 @@ esp_err_t start() {
 	}
 	adsbee_decoder_init(&decoder, on_message, nullptr);
 	periodic = loop::schedule_periodic(
-		ADSBEE_POLL_MS, {"adsbee liveness", [](loop::Handle, loop::Value&) {
-							 update_tx();
-							 expire_fix(esp_timer_get_time());
-							 return loop::Result::done;
-						 }});
+		kPollMs, {"adsbee liveness", [](loop::Handle, loop::Value&) {
+					  update_tx();
+					  expire_fix(esp_timer_get_time());
+					  return loop::Result::done;
+				  }});
 	if (!periodic.valid()) {
 		result = ESP_ERR_NO_MEM;
 	}
@@ -493,7 +476,7 @@ esp_err_t start() {
 	if (result != ESP_OK) {
 		loop::cancel(periodic);
 		periodic = {};
-		record_error(result);
+		State::record_error(result);
 		return result;
 	}
 	started = true;

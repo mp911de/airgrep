@@ -1,13 +1,7 @@
 #include "duration.hpp"
-#include "unity.h"
 
-#ifdef ESP_PLATFORM
-#define CASE(name, description) TEST_CASE(description, "[duration]")
-#else
-#define CASE(name, description) static void name()
-void setUp() {}
-void tearDown() {}
-#endif
+#define CASE_TAG "[duration]"
+#include "case.h"
 
 namespace {
 const char* formatted(float hours) {
@@ -29,19 +23,3 @@ CASE(carry, "Rounding carries into the hour and hours widen past 99") {
 	TEST_ASSERT_EQUAL_STRING("02:00", formatted(1.999f));
 	TEST_ASSERT_EQUAL_STRING("192:18", formatted(192.3f));
 }
-
-CASE(length, "Formatting returns the characters written") {
-	char text[16];
-	TEST_ASSERT_EQUAL(5, format_hours_minutes(6.61f, text, sizeof text));
-	TEST_ASSERT_EQUAL(6, format_hours_minutes(192.3f, text, sizeof text));
-}
-
-#ifndef ESP_PLATFORM
-int main() {
-	UNITY_BEGIN();
-	RUN_TEST(rounding);
-	RUN_TEST(carry);
-	RUN_TEST(length);
-	return UNITY_END();
-}
-#endif

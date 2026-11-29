@@ -37,10 +37,6 @@ unsigned cc_limit(const PortStatus& status, Role role) {
 
 bool decode_remedy(uint8_t status1) { return status1 & kStatus1Remedy; }
 
-bool negotiating(const PortStatus& status, bool remedy) {
-	return (status.vbus && !status.attached) || remedy;
-}
-
 Control decode_control1(uint8_t raw) {
 	const unsigned debounce = raw & kControl1DebounceMask;
 	return {bool(raw & kControl1Enable),

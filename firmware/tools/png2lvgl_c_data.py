@@ -16,26 +16,10 @@ RGBA_8_BIT = (8, 6, 0, 0, 0)
 BYTES_PER_PIXEL = 4
 
 SOURCE = """
-#if defined(LV_LVGL_H_INCLUDE_SIMPLE)
 #include "lvgl.h"
-#elif defined(LV_LVGL_H_INCLUDE_SYSTEM)
-#include <lvgl.h>
-#elif defined(LV_BUILD_TEST)
-#include "../lvgl.h"
-#else
-#include "lvgl/lvgl.h"
-#endif
-
-#ifndef LV_ATTRIBUTE_MEM_ALIGN
-#define LV_ATTRIBUTE_MEM_ALIGN
-#endif
-
-#ifndef LV_ATTRIBUTE_{upper}
-#define LV_ATTRIBUTE_{upper}
-#endif
 
 static const
-LV_ATTRIBUTE_MEM_ALIGN LV_ATTRIBUTE_LARGE_CONST LV_ATTRIBUTE_{upper}
+LV_ATTRIBUTE_MEM_ALIGN LV_ATTRIBUTE_LARGE_CONST
 uint8_t {name}_map[] = {{
 
 {rows}
@@ -118,7 +102,7 @@ def main(argv=None):
         return 1
     args.source.parent.mkdir(parents=True, exist_ok=True)
     args.source.write_text(SOURCE.format(
-        name=args.source.stem, upper=args.source.stem.upper(), width=len(rows[0]), height=len(rows),
+        name=args.source.stem, width=len(rows[0]), height=len(rows),
         rows="\n".join("    " + ",".join(f"0x{value:02x}" for value in row) + "," for row in rows)))
     return 0
 

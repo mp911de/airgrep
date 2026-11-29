@@ -10,7 +10,7 @@ import argparse
 from pathlib import Path
 import sys
 
-from PIL import Image, ImageChops, ImageDraw, ImageFilter
+from PIL import Image, ImageChops, ImageFilter
 
 
 def difference(design, render, blur):
@@ -26,9 +26,7 @@ def main(argv=None):
     parser.add_argument("render", type=Path)
     parser.add_argument("--blur", type=float, default=1.5, help="Blur radius in pixels, default 1.5")
     parser.add_argument("--tolerance", type=int, default=40, help="Allowed channel difference of 255, default 40")
-    parser.add_argument("--target", type=float, default=99.0, help="Share of matching pixels to pass, default 99")
-    parser.add_argument("--ignore", metavar="X,Y,W,H", action="append", default=[],
-                        help="Leave this rectangle out, for content that cannot match such as a real QR code")
+    parser.add_argument("--target", type=float, default=99.9, help="Share of matching pixels to pass, default 99.9")
     parser.add_argument("--diff", type=Path, help="Write the render with mismatching pixels in magenta")
     parser.add_argument("--delta", type=Path, help="Write design minus render per pixel, unblurred: black where they agree")
     args = parser.parse_args(argv)
@@ -37,10 +35,6 @@ def main(argv=None):
     if design.size != render.size:
         print(f"size differs: {design.size} against {render.size}")
         return 2
-    for rectangle in args.ignore:
-        x, y, width, height = (int(value) for value in rectangle.split(","))
-        for image in (design, render):
-            ImageDraw.Draw(image).rectangle((x, y, x + width - 1, y + height - 1), fill="black")
     delta = difference(design, render, args.blur)
     histogram = delta.histogram()
     score = 100.0 * sum(histogram[: args.tolerance + 1]) / sum(histogram)

@@ -8,9 +8,9 @@
 		style_text_color="{color_label}"
 		style_text_font="font_text"
 	>
-		<logo name="logo" align="top_mid" y="112" />
+		<logo name="logo" align="top_mid" y="{p112}" />
 		<!-- Device name and firmware version. -->
-		<lv_label name="unit" text="" align="top_mid" y="263" style_text_color="{color_label_2}" />
-		<lv_label name="greeting" text="" align="top_mid" y="346" style_text_font="font_data" />
+		<lv_label name="unit" text="" align="top_mid" y="{startup_unit_y}" style_text_color="{color_label_2}" />
+		<lv_label name="greeting" text="" align="top_mid" y="{startup_greeting_y}" style_text_font="font_data" />
 	</view>
 </screen>

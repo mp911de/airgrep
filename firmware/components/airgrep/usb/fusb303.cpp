@@ -1,7 +1,6 @@
 #include "fusb303.hpp"
 
 #include "esp_timer.h"
-#include "events/events.hpp"
 #include "i2c_bus.h"
 #include "sdkconfig.h"
 #include "subscribers.hpp"
@@ -26,18 +25,14 @@ unsigned generation;  // bumped by reset, orphans the steps of the running chain
 int64_t earliest_i2c_access_us;
 Completion init_complete;
 
-Subscribers<Handler, FUSB_MAX_SUBSCRIBERS> subscribers;
+Subscribers<Handler, kMaxSubscribers> subscribers;
 
 void publish() {
 	State::update([](State& shared) { shared = poll_state; });
 }
 
 void fail_poll(esp_err_t result) {
-	int64_t now = esp_timer_get_time();
-	State::update([&](State& shared) {
-		shared.last_error = result;
-		shared.error_us = now;
-	});
+	State::record_error(result);
 	poll_in_progress = false;
 }
 
@@ -62,13 +57,15 @@ using Step = loop::Result (*)(loop::Handle, loop::Value&);
 
 void submit_step(const char* name, Step step) {
 	const unsigned current = generation;
-	if (!loop::try_submit(
-			name, [current, step](loop::Handle handle, loop::Value& value) {
-				if (current != generation) {
-					return loop::Result::done;
-				}
-				return step(handle, value);
-			})) {
+	if (!loop::submit(
+			 {name,
+			  [current, step](loop::Handle handle, loop::Value& value) {
+				  if (current != generation) {
+					  return loop::Result::done;
+				  }
+				  return step(handle, value);
+			  }})
+			 .valid()) {
 		fail_poll(ESP_ERR_NO_MEM);
 	}
 }
@@ -81,23 +78,6 @@ void finish_init(esp_err_t result) {
 		init_complete(result);
 	}
 	init_complete = {};
-}
-
-// A plug carries the advertisement it came with. Later only a change of the
-// advertisement is published.
-void publish_events() {
-	static bool attached;
-	static uint16_t advertised_ma;
-	const bool plug =
-		events::update_if_changed(attached, poll_state.port.attached);
-	const bool power = events::update_if_changed(
-		advertised_ma, uint16_t(poll_state.cc_limit_ma));
-	if (plug) {
-		events::publish(
-			events::Event::usb_attachment_changed(attached, {advertised_ma}));
-	} else if (power) {
-		events::publish(events::Event::usb_power_changed({advertised_ma}));
-	}
 }
 
 loop::Result read_live_status(loop::Handle, loop::Value&) {
@@ -118,7 +98,6 @@ loop::Result read_live_status(loop::Handle, loop::Value&) {
 	publish();
 	poll_in_progress = false;
 	subscribers.notify(poll_state);
-	publish_events();
 	return loop::Result::done;
 }
 
@@ -191,18 +170,18 @@ void init(Completion complete) {
 		return;
 	}
 	init_complete = complete;
-	esp_err_t result = i2c_bus_add_if_present(&i2c_config, &device);
+	esp_err_t result = i2c_bus_add_if_present(kI2cAddress, &device);
 	if (result == ESP_ERR_NOT_FOUND) {
 		State::update([](State& shared) { shared.status = Status::off; });
 	}
 	if (result == ESP_OK) {
-		periodic = loop::schedule_periodic(FUSB_POLL_PERIOD_MS,
-										   {"fusb poll", poll_usb_c});
+		periodic =
+			loop::schedule_periodic(kPollPeriodMs, {"fusb poll", poll_usb_c});
 		if (!periodic.valid()) {
 			result = ESP_ERR_NO_MEM;
 		}
 	}
-	if (result == ESP_OK && !loop::try_submit("fusb poll", poll_usb_c)) {
+	if (result == ESP_OK && !loop::submit({"fusb poll", poll_usb_c}).valid()) {
 		result = ESP_ERR_NO_MEM;
 	}
 	if (result != ESP_OK) {
@@ -212,23 +191,26 @@ void init(Completion complete) {
 
 esp_err_t reset() {
 	const bool queued =
-		loop::try_submit("fusb reset", [](loop::Handle, loop::Value&) {
-			if (!device || esp_timer_get_time() < earliest_i2c_access_us) {
-				fail_poll(ESP_ERR_INVALID_STATE);
-				return loop::Result::done;
-			}
-			const esp_err_t result = write(kRegReset, kSwReset);
-			++generation;
-			poll_in_progress = false;
-			earliest_i2c_access_us =
-				esp_timer_get_time() + int64_t{FUSB_RESET_DELAY_MS} * 1000;
-			if (result == ESP_OK) {
-				State::update([](State& shared) { shared = State{}; });
-			} else {
-				fail_poll(result);
-			}
-			return loop::Result::done;
-		});
+		loop::submit(
+			{"fusb reset",
+			 [](loop::Handle, loop::Value&) {
+				 if (!device || esp_timer_get_time() < earliest_i2c_access_us) {
+					 fail_poll(ESP_ERR_INVALID_STATE);
+					 return loop::Result::done;
+				 }
+				 const esp_err_t result = write(kRegReset, kSwReset);
+				 ++generation;
+				 poll_in_progress = false;
+				 earliest_i2c_access_us =
+					 esp_timer_get_time() + int64_t{kResetDelayMs} * 1000;
+				 if (result == ESP_OK) {
+					 State::update([](State& shared) { shared = State{}; });
+				 } else {
+					 fail_poll(result);
+				 }
+				 return loop::Result::done;
+			 }})
+			.valid();
 	return queued ? ESP_OK : ESP_ERR_NO_MEM;
 }
 }

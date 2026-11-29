@@ -2,19 +2,8 @@
 	<!-- Tokens of docs/ui-design/design-language.md. A theme is a value set: light_* and dark_* hold the
 	     values, the color_* subjects hold the active set and are what screens use. -->
 	<consts>
-		<int name="touch" value="64" help="Smallest touch target, row and header height" />
 		<int name="hairline" value="1" />
-		<int name="alert_strip_width" value="16" />
-		<int name="traffic_width" value="400" />
-		<int name="traffic_padding" value="12" />
-		<int name="traffic_column_gap" value="4" />
-		<int name="traffic_title_width" value="154" />
-		<int name="traffic_alt_width" value="80" />
-		<int name="traffic_trend_width" value="18" />
-		<int name="traffic_bearing_width" value="36" />
-		<int name="traffic_distance_width" value="72" />
-		<int name="swipe_action_width" value="144" />
-		<int name="radius" value="12" />
+		<int name="header_letter_space" value="1" help="Of the uppercase headers, one pixel on every display" />
 		<!-- Mixed into what a finger holds. Mid grey darkens a light theme and lightens a dark one. -->
 		<color name="pressed" value="0x808080" />
 		<int name="pressed_opacity_u8" value="64" />
@@ -59,82 +48,287 @@
 		<color name="dark_pill_flarm_label" value="0x8cc8ff" />
 	</consts>
 
+	<!-- A size in a screen is a point constant, p8 is 8 points. Each display says here what its points are in
+	     pixels, so every size is a whole number of them. -->
+	<consts if_target="touch_800x480">
+		<int name="p1" value="1" />
+		<int name="p2" value="2" />
+		<int name="p3" value="3" />
+		<int name="p4" value="4" />
+		<int name="p5" value="5" />
+		<int name="p6" value="6" />
+		<int name="p8" value="8" />
+		<int name="p9" value="9" />
+		<int name="p10" value="10" />
+		<int name="p12" value="12" />
+		<int name="p14" value="14" />
+		<int name="p16" value="16" />
+		<int name="p18" value="18" />
+		<int name="p20" value="20" />
+		<int name="p22" value="22" />
+		<int name="p24" value="24" />
+		<int name="p26" value="26" />
+		<int name="p30" value="30" />
+		<int name="p32" value="32" />
+		<int name="p36" value="36" />
+		<int name="p40" value="40" />
+		<int name="p44" value="44" />
+		<int name="p48" value="48" />
+		<int name="p56" value="56" />
+		<int name="p64" value="64" />
+		<int name="p72" value="72" />
+		<int name="p76" value="76" />
+		<int name="p100" value="100" />
+		<int name="p104" value="104" />
+		<int name="p112" value="112" />
+		<int name="p126" value="126" />
+		<int name="p148" value="148" />
+		<int name="p210" value="210" />
+		<int name="p232" value="232" />
+		<int name="p240" value="240" />
+		<int name="p248" value="248" />
+		<int name="p264" value="264" />
+		<int name="p368" value="368" />
+		<int name="p480" value="480" />
+		<int name="stage_width" value="800" />
+		<int name="stage_height" value="480" />
+		<int name="touch" value="64" help="Smallest touch target, row and header height" />
+		<int name="radius" value="12" />
+		<int name="radar_stroke" value="3" help="The tail and the way out, 3 points in whole pixels" />
+		<int name="radar_label_clearance" value="3" help="What a radar label keeps off, 3 points cut to whole pixels" />
+		<int name="alert_strip_width" value="16" />
+		<int name="traffic_width" value="400" />
+		<int name="traffic_padding" value="12" />
+		<int name="traffic_column_gap" value="4" />
+		<int name="traffic_title_width" value="154" />
+		<int name="traffic_alt_width" value="80" />
+		<int name="traffic_trend_width" value="18" />
+		<int name="traffic_bearing_width" value="36" />
+		<int name="traffic_distance_width" value="72" />
+		<int name="swipe_action_width" value="144" />
+		<int name="qr_size" value="165" help="33 modules of p5 each" />
+		<int name="battery_nub" value="6" />
+		<int name="battery_terminal_radius" value="1" />
+		<!-- From the right edge of the header battery to a symbol that lies on its middle. -->
+		<int name="bolt_cut_inset" value="8" />
+		<int name="bolt_inset" value="10" />
+		<int name="battery_slash_inset" value="3" />
+		<!-- What the bitmap of a slashed symbol is wider than its plain one, at each side. -->
+		<int name="speaker_slash_grown" value="2" />
+		<int name="wifi_slash_grown" value="1" />
+		<int name="bell_slash_grown" value="1" />
+		<int name="header_symbol_half_pixel" value="0" help="1 where a header symbol of 26 points is odd in pixels: flex centres it on the upper pixel, the design on the lower one" />
+		<!-- A text of the design stands in a line as tall as its font size, a label in one as tall as the ink of its font.
+		     These place a label so that both have one baseline: the place in the design, plus the baseline of the font
+		     file in its line, less the ascent in font_*_data.c. -->
+		<int name="startup_unit_y" value="263" />
+		<int name="startup_greeting_y" value="346" />
+		<int name="charge_y" value="0" />
+		<int name="no_fix_pad_top" value="7" />
+		<int name="no_fix_pad_bottom" value="7" />
+		<int name="traffic_title_y" value="4" />
+		<int name="traffic_pill_y" value="35" />
+		<int name="traffic_pill_pad_ver" value="1" />
+		<int name="text_line_top" value="1" help="From the top of a line of font_text 1.4 times its size down to its label" />
+		<int name="text_line_space" value="3" help="Between two labels of font_text, so that a line is 1.4 times its size" />
+	</consts>
+	<consts if_target="rpi_1280x720">
+		<int name="p1" value="2" />
+		<int name="p2" value="3" />
+		<int name="p3" value="5" />
+		<int name="p4" value="6" />
+		<int name="p5" value="8" />
+		<int name="p6" value="9" />
+		<int name="p8" value="12" />
+		<int name="p9" value="14" />
+		<int name="p10" value="15" />
+		<int name="p12" value="18" />
+		<int name="p14" value="21" />
+		<int name="p16" value="24" />
+		<int name="p18" value="27" />
+		<int name="p20" value="30" />
+		<int name="p22" value="33" />
+		<int name="p24" value="36" />
+		<int name="p26" value="39" />
+		<int name="p30" value="45" />
+		<int name="p32" value="48" />
+		<int name="p36" value="54" />
+		<int name="p40" value="60" />
+		<int name="p44" value="66" />
+		<int name="p48" value="72" />
+		<int name="p56" value="84" />
+		<int name="p64" value="96" />
+		<int name="p72" value="108" />
+		<int name="p76" value="114" />
+		<int name="p100" value="150" />
+		<int name="p104" value="156" />
+		<int name="p112" value="168" />
+		<int name="p126" value="189" />
+		<int name="p148" value="222" />
+		<int name="p210" value="315" />
+		<int name="p232" value="348" />
+		<int name="p240" value="360" />
+		<int name="p248" value="372" />
+		<int name="p264" value="396" />
+		<int name="p368" value="552" />
+		<int name="p480" value="720" />
+		<int name="stage_width" value="1280" />
+		<int name="stage_height" value="720" />
+		<int name="touch" value="96" help="Smallest touch target, row and header height" />
+		<int name="radius" value="18" />
+		<int name="radar_stroke" value="4" help="The tail and the way out, 3 points in whole pixels" />
+		<int name="radar_label_clearance" value="4" help="What a radar label keeps off, 3 points cut to whole pixels" />
+		<int name="alert_strip_width" value="24" />
+		<int name="traffic_width" value="600" />
+		<int name="traffic_padding" value="18" />
+		<int name="traffic_column_gap" value="6" />
+		<int name="traffic_title_width" value="231" />
+		<int name="traffic_alt_width" value="120" />
+		<int name="traffic_trend_width" value="27" />
+		<int name="traffic_bearing_width" value="54" />
+		<int name="traffic_distance_width" value="108" />
+		<int name="swipe_action_width" value="216" />
+		<int name="qr_size" value="264" help="33 modules of p5 each" />
+		<int name="battery_nub" value="10" />
+		<int name="battery_terminal_radius" value="2" />
+		<int name="bolt_cut_inset" value="12" />
+		<int name="bolt_inset" value="15" />
+		<int name="battery_slash_inset" value="4" />
+		<int name="speaker_slash_grown" value="2" />
+		<int name="wifi_slash_grown" value="1" />
+		<int name="bell_slash_grown" value="0" />
+		<int name="header_symbol_half_pixel" value="1" help="1 where a header symbol of 26 points is odd in pixels: flex centres it on the upper pixel, the design on the lower one" />
+		<int name="startup_unit_y" value="395" />
+		<int name="startup_greeting_y" value="519" />
+		<int name="charge_y" value="-1" />
+		<int name="no_fix_pad_top" value="10" />
+		<int name="no_fix_pad_bottom" value="11" />
+		<int name="traffic_title_y" value="5" />
+		<int name="traffic_pill_y" value="52" />
+		<int name="traffic_pill_pad_ver" value="2" />
+		<int name="text_line_top" value="2" help="From the top of a line of font_text 1.4 times its size down to its label" />
+		<int name="text_line_space" value="4" help="Between two labels of font_text, so that a line is 1.4 times its size" />
+	</consts>
+
 	<!-- Inter with tabular figures at the optical size of each font, made by fonts/tabular.py. -->
-	<fonts>
-		<bin name="font_label" size="20" src_path="fonts/InterTabular-20-600.ttf" bpp="8" range="0x20-0x7F,0xA0-0xFF" symbols="−–°" as_file="false" />
-		<bin name="font_small" size="16" src_path="fonts/InterTabular-16-600.ttf" bpp="8" range="0x20-0x7F,0xA0-0xFF" symbols="−–°" as_file="false" />
+	<fonts if_target="touch_800x480">
+		<bin name="font_label" size="20" src_path="fonts/InterTabular-20-650.ttf" bpp="8" range="0x20-0x7F,0xA0-0xFF" symbols="−–°" as_file="false" />
+		<bin name="font_small" size="16" src_path="fonts/InterTabular-16-650.ttf" bpp="8" range="0x20-0x7F,0xA0-0xFF" symbols="−–°" as_file="false" />
 		<!-- With the curly quotes of the license texts. -->
-		<bin name="font_text" size="20" src_path="fonts/InterTabular-20-500.ttf" bpp="8" range="0x20-0x7F,0xA0-0xFF" symbols="−–°‘’“”" as_file="false" />
-		<bin name="font_title" size="24" src_path="fonts/InterTabular-24-600.ttf" bpp="8" range="0x20-0x7F,0xA0-0xFF" symbols="−–°" as_file="false" />
-		<bin name="font_data" size="30" src_path="fonts/InterTabular-30-600.ttf" bpp="8" range="0x20-0x7F,0xA0-0xFF" symbols="−–°" as_file="false" />
+		<bin name="font_text" size="20" src_path="fonts/InterTabular-20-550.ttf" bpp="8" range="0x20-0x7F,0xA0-0xFF" symbols="−–°‘’“”" as_file="false" />
+		<bin name="font_title" size="24" src_path="fonts/InterTabular-24-650.ttf" bpp="8" range="0x20-0x7F,0xA0-0xFF" symbols="−–°" as_file="false" />
+		<bin name="font_data" size="30" src_path="fonts/InterTabular-30-650.ttf" bpp="8" range="0x20-0x7F,0xA0-0xFF" symbols="−–°" as_file="false" />
 		<!-- The charge in charger mode: digits and the percent sign only. -->
-		<bin name="font_display" size="120" src_path="fonts/InterTabular-120-600.ttf" bpp="8" range="0x25,0x30-0x39" as_file="false" />
+		<bin name="font_display" size="120" src_path="fonts/InterTabular-120-650.ttf" bpp="8" range="0x25,0x30-0x39" as_file="false" />
 		<!-- What an entry field shows of the stored value: lighter than font_data, digits and capitals only. -->
-		<bin name="font_stored" size="30" src_path="fonts/InterTabular-30-500.ttf" bpp="8" range="0x30-0x39,0x41-0x5A" as_file="false" />
+		<bin name="font_stored" size="30" src_path="fonts/InterTabular-30-550.ttf" bpp="8" range="0x30-0x39,0x41-0x5A" as_file="false" />
+	</fonts>
+	<!-- A font of the same name at 1.5 pixels per point. -->
+	<fonts if_target="rpi_1280x720">
+		<bin name="font_label" size="30" src_path="fonts/rpi-1280x720-touch/InterTabular-20-650.ttf" bpp="8" range="0x20-0x7F,0xA0-0xFF" symbols="−–°" as_file="false" />
+		<bin name="font_small" size="24" src_path="fonts/rpi-1280x720-touch/InterTabular-16-650.ttf" bpp="8" range="0x20-0x7F,0xA0-0xFF" symbols="−–°" as_file="false" />
+		<bin name="font_text" size="30" src_path="fonts/rpi-1280x720-touch/InterTabular-20-550.ttf" bpp="8" range="0x20-0x7F,0xA0-0xFF" symbols="−–°‘’“”" as_file="false" />
+		<bin name="font_title" size="36" src_path="fonts/rpi-1280x720-touch/InterTabular-24-650.ttf" bpp="8" range="0x20-0x7F,0xA0-0xFF" symbols="−–°" as_file="false" />
+		<bin name="font_data" size="45" src_path="fonts/rpi-1280x720-touch/InterTabular-30-650.ttf" bpp="8" range="0x20-0x7F,0xA0-0xFF" symbols="−–°" as_file="false" />
+		<bin name="font_display" size="180" src_path="fonts/rpi-1280x720-touch/InterTabular-120-650.ttf" bpp="8" range="0x25,0x30-0x39" as_file="false" />
+		<bin name="font_stored" size="45" src_path="fonts/rpi-1280x720-touch/InterTabular-30-550.ttf" bpp="8" range="0x30-0x39,0x41-0x5A" as_file="false" />
 	</fonts>
 
 	<!-- Traffic symbols, one per kind of target. Alpha only, the radar colours and rotates them. -->
-	<images>
-		<convert src="images/traffic/light.svg" dest="images/traffic/light.png" width="64" color_format="argb8888" />
-		<data name="symbol_light" src_path="images/traffic/light.png" color_format="a8" />
-		<convert src="images/traffic/airliner.svg" dest="images/traffic/airliner.png" width="64" color_format="argb8888" />
-		<data name="symbol_airliner" src_path="images/traffic/airliner.png" color_format="a8" />
-		<convert src="images/traffic/glider.svg" dest="images/traffic/glider.png" width="64" color_format="argb8888" />
-		<data name="symbol_glider" src_path="images/traffic/glider.png" color_format="a8" />
-		<convert src="images/traffic/helicopter.svg" dest="images/traffic/helicopter.png" width="64" color_format="argb8888" />
-		<data name="symbol_helicopter" src_path="images/traffic/helicopter.png" color_format="a8" />
-		<convert src="images/traffic/balloon.svg" dest="images/traffic/balloon.png" width="64" color_format="argb8888" />
-		<data name="symbol_balloon" src_path="images/traffic/balloon.png" color_format="a8" />
-		<convert src="images/traffic/unknown.svg" dest="images/traffic/unknown.png" width="64" color_format="argb8888" />
-		<data name="symbol_unknown" src_path="images/traffic/unknown.png" color_format="a8" />
+	<images if_target="touch_800x480">
+		<data name="symbol_light" src_path="images/800x480-touch/symbol_light.png" color_format="a8" />
+		<data name="symbol_airliner" src_path="images/800x480-touch/symbol_airliner.png" color_format="a8" />
+		<data name="symbol_glider" src_path="images/800x480-touch/symbol_glider.png" color_format="a8" />
+		<data name="symbol_helicopter" src_path="images/800x480-touch/symbol_helicopter.png" color_format="a8" />
+		<data name="symbol_balloon" src_path="images/800x480-touch/symbol_balloon.png" color_format="a8" />
+		<data name="symbol_unknown" src_path="images/800x480-touch/symbol_unknown.png" color_format="a8" />
 		<!-- The simple style: one arrowhead for every target with a track, the paper plane of the logo for the own ship. -->
-		<convert src="images/traffic/simple.svg" dest="images/traffic/simple.png" width="64" color_format="argb8888" />
-		<data name="symbol_simple" src_path="images/traffic/simple.png" color_format="a8" />
-		<convert src="images/traffic/paper_plane.svg" dest="images/traffic/paper_plane.png" width="64" color_format="argb8888" />
-		<data name="symbol_paper_plane" src_path="images/traffic/paper_plane.png" color_format="a8" />
+		<data name="symbol_simple" src_path="images/800x480-touch/symbol_simple.png" color_format="a8" />
+		<data name="symbol_paper_plane" src_path="images/800x480-touch/symbol_paper_plane.png" color_format="a8" />
 
-		<data name="icon_gps_3d" src_path="images/sf/gps_3d.png" color_format="a8" />
-		<data name="icon_gps_2d" src_path="images/sf/gps_2d.png" color_format="a8" />
-		<data name="icon_gps_search" src_path="images/sf/gps_search.png" color_format="a8" />
-		<data name="icon_gps_antenna" src_path="images/sf/gps_antenna.png" color_format="a8" />
-		<data name="icon_gps_fault" src_path="images/sf/gps_fault.png" color_format="a8" />
-		<data name="icon_wifi" src_path="images/sf/wifi.png" color_format="a8" />
-		<data name="icon_wifi_off" src_path="images/sf/wifi_off.png" color_format="a8" />
-		<data name="icon_speaker" src_path="images/sf/speaker.png" color_format="a8" />
-		<data name="icon_speaker_off" src_path="images/sf/speaker_off.png" color_format="a8" />
-		<data name="icon_plus" src_path="images/sf/plus.png" color_format="a8" />
-		<data name="icon_minus" src_path="images/sf/minus.png" color_format="a8" />
-		<convert src="images/sf/track.svg" dest="images/sf/track.png" width="36" color_format="argb8888" />
-		<data name="icon_track" src_path="images/sf/track.png" color_format="a8" />
-		<convert src="images/sf/track_on.svg" dest="images/sf/track_on.png" width="36" color_format="argb8888" />
-		<data name="icon_track_on" src_path="images/sf/track_on.png" color_format="a8" />
-		<data name="icon_bell_slash" src_path="images/sf/bell_slash.png" color_format="a8" />
-		<data name="icon_bell" src_path="images/sf/bell.png" color_format="a8" />
-		<data name="icon_qrcode" src_path="images/sf/qrcode.png" color_format="a8" />
-		<data name="icon_chevron_left" src_path="images/sf/chevron_left.png" color_format="a8" />
-		<data name="icon_chevron_right" src_path="images/sf/chevron_right.png" color_format="a8" />
-		<data name="icon_delete" src_path="images/sf/delete.png" color_format="a8" />
-		<data name="icon_check" src_path="images/sf/check.png" color_format="a8" />
-		<data name="icon_chosen" src_path="images/sf/chosen.png" color_format="a8" />
-		<!-- What lies on the header battery while it charges or is absent. Each cut is its shape grown by 2 px,
-		     drawn below it in the background colour. A pair shares one canvas. -->
-		<data name="icon_bolt" src_path="images/sf/bolt.png" color_format="a8" />
-		<data name="icon_bolt_cut" src_path="images/sf/bolt_cut.png" color_format="a8" />
-		<data name="icon_bolt_line" src_path="images/sf/bolt_line.png" color_format="a8" />
-		<data name="icon_battery_slash" src_path="images/battery/slash.png" color_format="a8" />
-		<data name="icon_battery_slash_cut" src_path="images/battery/slash_cut.png" color_format="a8" />
+		<data name="icon_gps_3d" src_path="images/800x480-touch/gps_3d.png" color_format="a8" />
+		<data name="icon_gps_2d" src_path="images/800x480-touch/gps_2d.png" color_format="a8" />
+		<data name="icon_gps_search" src_path="images/800x480-touch/gps_search.png" color_format="a8" />
+		<data name="icon_gps_antenna" src_path="images/800x480-touch/gps_antenna.png" color_format="a8" />
+		<data name="icon_gps_fault" src_path="images/800x480-touch/gps_fault.png" color_format="a8" />
+		<data name="icon_wifi" src_path="images/800x480-touch/wifi.png" color_format="a8" />
+		<data name="icon_wifi_off" src_path="images/800x480-touch/wifi_off.png" color_format="a8" />
+		<data name="icon_speaker" src_path="images/800x480-touch/speaker.png" color_format="a8" />
+		<data name="icon_speaker_off" src_path="images/800x480-touch/speaker_off.png" color_format="a8" />
+		<data name="icon_plus" src_path="images/800x480-touch/plus.png" color_format="a8" />
+		<data name="icon_minus" src_path="images/800x480-touch/minus.png" color_format="a8" />
+		<data name="icon_stepper_plus" src_path="images/800x480-touch/stepper_plus.png" color_format="a8" />
+		<data name="icon_stepper_minus" src_path="images/800x480-touch/stepper_minus.png" color_format="a8" />
+		<data name="icon_track" src_path="images/800x480-touch/track.png" color_format="a8" />
+		<data name="icon_track_on" src_path="images/800x480-touch/track_on.png" color_format="a8" />
+		<data name="icon_bell_slash" src_path="images/800x480-touch/bell_slash.png" color_format="a8" />
+		<data name="icon_bell" src_path="images/800x480-touch/bell.png" color_format="a8" />
+		<data name="icon_qrcode" src_path="images/800x480-touch/qrcode.png" color_format="a8" />
+		<data name="icon_chevron_left" src_path="images/800x480-touch/chevron_left.png" color_format="a8" />
+		<data name="icon_chevron_right" src_path="images/800x480-touch/chevron_right.png" color_format="a8" />
+		<data name="icon_delete" src_path="images/800x480-touch/delete.png" color_format="a8" />
+		<data name="icon_check" src_path="images/800x480-touch/check.png" color_format="a8" />
+		<data name="icon_chosen" src_path="images/800x480-touch/chosen.png" color_format="a8" />
+		<!-- What lies on the header battery while it charges or is absent. Each cut is its shape grown by 2 points,
+		     drawn below it in the background colour. A pair shares one centre. -->
+		<data name="icon_bolt" src_path="images/800x480-touch/bolt.png" color_format="a8" />
+		<data name="icon_bolt_cut" src_path="images/800x480-touch/bolt_cut.png" color_format="a8" />
+		<data name="icon_bolt_line" src_path="images/800x480-touch/bolt_line.png" color_format="a8" />
+		<data name="icon_battery_slash" src_path="images/800x480-touch/battery_slash.png" color_format="a8" />
+		<data name="icon_battery_slash_cut" src_path="images/800x480-touch/battery_slash_cut.png" color_format="a8" />
 		<!-- The logo of assets/ in pieces, each takes its colour from the theme. The pill and the dots are drawn. -->
-		<data name="logo_air" src_path="images/logo/air.png" color_format="a8" />
-		<data name="logo_grep" src_path="images/logo/grep.png" color_format="a8" />
-		<data name="logo_plane" src_path="images/logo/plane.png" color_format="a8" />
-		<convert src="images/sf/signal_0.svg" dest="images/sf/signal_0.png" width="30" color_format="argb8888" />
-		<data name="icon_signal_0" src_path="images/sf/signal_0.png" color_format="a8" />
-		<convert src="images/sf/signal_1.svg" dest="images/sf/signal_1.png" width="30" color_format="argb8888" />
-		<data name="icon_signal_1" src_path="images/sf/signal_1.png" color_format="a8" />
-		<convert src="images/sf/signal_2.svg" dest="images/sf/signal_2.png" width="30" color_format="argb8888" />
-		<data name="icon_signal_2" src_path="images/sf/signal_2.png" color_format="a8" />
-		<convert src="images/sf/signal_3.svg" dest="images/sf/signal_3.png" width="30" color_format="argb8888" />
-		<data name="icon_signal_3" src_path="images/sf/signal_3.png" color_format="a8" />
+		<data name="logo_air" src_path="images/800x480-touch/logo_air.png" color_format="a8" />
+		<data name="logo_grep" src_path="images/800x480-touch/logo_grep.png" color_format="a8" />
+		<data name="logo_plane" src_path="images/800x480-touch/logo_plane.png" color_format="a8" />
+		<data name="icon_signal_0" src_path="images/800x480-touch/signal_0.png" color_format="a8" />
+		<data name="icon_signal_1" src_path="images/800x480-touch/signal_1.png" color_format="a8" />
+		<data name="icon_signal_2" src_path="images/800x480-touch/signal_2.png" color_format="a8" />
+		<data name="icon_signal_3" src_path="images/800x480-touch/signal_3.png" color_format="a8" />
+	</images>
+	<images if_target="rpi_1280x720">
+		<data name="symbol_light" src_path="images/rpi-1280x720-touch/symbol_light.png" color_format="a8" />
+		<data name="symbol_airliner" src_path="images/rpi-1280x720-touch/symbol_airliner.png" color_format="a8" />
+		<data name="symbol_glider" src_path="images/rpi-1280x720-touch/symbol_glider.png" color_format="a8" />
+		<data name="symbol_helicopter" src_path="images/rpi-1280x720-touch/symbol_helicopter.png" color_format="a8" />
+		<data name="symbol_balloon" src_path="images/rpi-1280x720-touch/symbol_balloon.png" color_format="a8" />
+		<data name="symbol_unknown" src_path="images/rpi-1280x720-touch/symbol_unknown.png" color_format="a8" />
+		<data name="symbol_simple" src_path="images/rpi-1280x720-touch/symbol_simple.png" color_format="a8" />
+		<data name="symbol_paper_plane" src_path="images/rpi-1280x720-touch/symbol_paper_plane.png" color_format="a8" />
+		<data name="icon_gps_3d" src_path="images/rpi-1280x720-touch/gps_3d.png" color_format="a8" />
+		<data name="icon_gps_2d" src_path="images/rpi-1280x720-touch/gps_2d.png" color_format="a8" />
+		<data name="icon_gps_search" src_path="images/rpi-1280x720-touch/gps_search.png" color_format="a8" />
+		<data name="icon_gps_antenna" src_path="images/rpi-1280x720-touch/gps_antenna.png" color_format="a8" />
+		<data name="icon_gps_fault" src_path="images/rpi-1280x720-touch/gps_fault.png" color_format="a8" />
+		<data name="icon_wifi" src_path="images/rpi-1280x720-touch/wifi.png" color_format="a8" />
+		<data name="icon_wifi_off" src_path="images/rpi-1280x720-touch/wifi_off.png" color_format="a8" />
+		<data name="icon_speaker" src_path="images/rpi-1280x720-touch/speaker.png" color_format="a8" />
+		<data name="icon_speaker_off" src_path="images/rpi-1280x720-touch/speaker_off.png" color_format="a8" />
+		<data name="icon_plus" src_path="images/rpi-1280x720-touch/plus.png" color_format="a8" />
+		<data name="icon_minus" src_path="images/rpi-1280x720-touch/minus.png" color_format="a8" />
+		<data name="icon_stepper_plus" src_path="images/rpi-1280x720-touch/stepper_plus.png" color_format="a8" />
+		<data name="icon_stepper_minus" src_path="images/rpi-1280x720-touch/stepper_minus.png" color_format="a8" />
+		<data name="icon_track" src_path="images/rpi-1280x720-touch/track.png" color_format="a8" />
+		<data name="icon_track_on" src_path="images/rpi-1280x720-touch/track_on.png" color_format="a8" />
+		<data name="icon_bell_slash" src_path="images/rpi-1280x720-touch/bell_slash.png" color_format="a8" />
+		<data name="icon_bell" src_path="images/rpi-1280x720-touch/bell.png" color_format="a8" />
+		<data name="icon_qrcode" src_path="images/rpi-1280x720-touch/qrcode.png" color_format="a8" />
+		<data name="icon_chevron_left" src_path="images/rpi-1280x720-touch/chevron_left.png" color_format="a8" />
+		<data name="icon_chevron_right" src_path="images/rpi-1280x720-touch/chevron_right.png" color_format="a8" />
+		<data name="icon_delete" src_path="images/rpi-1280x720-touch/delete.png" color_format="a8" />
+		<data name="icon_check" src_path="images/rpi-1280x720-touch/check.png" color_format="a8" />
+		<data name="icon_chosen" src_path="images/rpi-1280x720-touch/chosen.png" color_format="a8" />
+		<data name="icon_bolt" src_path="images/rpi-1280x720-touch/bolt.png" color_format="a8" />
+		<data name="icon_bolt_cut" src_path="images/rpi-1280x720-touch/bolt_cut.png" color_format="a8" />
+		<data name="icon_bolt_line" src_path="images/rpi-1280x720-touch/bolt_line.png" color_format="a8" />
+		<data name="icon_battery_slash" src_path="images/rpi-1280x720-touch/battery_slash.png" color_format="a8" />
+		<data name="icon_battery_slash_cut" src_path="images/rpi-1280x720-touch/battery_slash_cut.png" color_format="a8" />
+		<data name="logo_air" src_path="images/rpi-1280x720-touch/logo_air.png" color_format="a8" />
+		<data name="logo_grep" src_path="images/rpi-1280x720-touch/logo_grep.png" color_format="a8" />
+		<data name="logo_plane" src_path="images/rpi-1280x720-touch/logo_plane.png" color_format="a8" />
+		<data name="icon_signal_0" src_path="images/rpi-1280x720-touch/signal_0.png" color_format="a8" />
+		<data name="icon_signal_1" src_path="images/rpi-1280x720-touch/signal_1.png" color_format="a8" />
+		<data name="icon_signal_2" src_path="images/rpi-1280x720-touch/signal_2.png" color_format="a8" />
+		<data name="icon_signal_3" src_path="images/rpi-1280x720-touch/signal_3.png" color_format="a8" />
 	</images>
 
 	<!-- For the selector "pressed". style_pressed is for an element with a fill, style_pressed_clear
@@ -171,6 +365,7 @@
 		<string name="subject_time" value="" />
 		<int name="subject_health" value="0" min_value="0" max_value="2" help="0 OK, 1 caution, 2 failure" />
 		<int name="subject_battery" value="0" min_value="0" max_value="100" help="Percent" />
+		<int name="subject_battery_fill" value="0" min_value="0" help="The length of the battery's fill in pixels: the charge of its room, to the nearest pixel" />
 		<int name="subject_battery_state" value="0" min_value="0" max_value="3" help="0 absent, 1 discharging, 2 charging, 3 full on the charger" />
 		<int name="subject_antenna" value="0" min_value="0" max_value="4" help="0 unknown, 1 active and OK, 2 passive and OK, 3 short, 4 disconnected" />
 		<int name="subject_gps" value="0" min_value="0" max_value="2" help="The fix: 0 none, 1 2D, 2 3D" />
@@ -188,8 +383,11 @@
 		<int name="subject_satellites" value="0" min_value="0" max_value="99" />
 		<int name="subject_signal" value="0" min_value="-1" max_value="3" help="Level of the strongest satellite, -1 without a receiver" />
 		<int name="subject_theme_dark" value="0" min_value="0" max_value="1" help="What the theme control shows" />
+		<int name="subject_brightness_rows" value="0" min_value="0" max_value="2" help="The brightness rows of System: 0 none, 1 the level, 2 the level and automatic" />
+		<int name="subject_brightness_automatic" value="0" min_value="0" max_value="1" />
+		<int name="subject_brightness_step" value="10" min_value="1" max_value="10" help="Of the mode in use. 5 is the neutral step in automatic" />
 		<int name="subject_track_history" value="0" min_value="0" max_value="1" />
-		<int name="subject_simple_symbols" value="0" min_value="0" max_value="1" help="What the symbols control shows" />
+		<int name="subject_symbol_style" value="0" min_value="0" max_value="1" help="What the symbols control shows" />
 		<int name="subject_conflict_indicator" value="0" min_value="0" max_value="1" />
 		<int name="subject_time_zone_automatic" value="1" min_value="0" max_value="1" />
 		<string name="subject_zone" value="" help="The place of the time zone in use, as Berlin, or UTC" />

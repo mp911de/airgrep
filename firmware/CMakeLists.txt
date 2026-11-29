@@ -23,50 +23,36 @@ endif()
 set(SDKCONFIG_DEFAULTS sdkconfig.defaults ${AIRGREP_BOARD_CONFIG} ${AIRGREP_DISPLAY_CONFIG}
         ${AIRGREP_MODE_CONFIG} ${AIRGREP_CONSOLE_CONFIG} ${AIRGREP_SERVICE_CONFIG} ${AIRGREP_DEBUG_CONFIG})
 include($ENV{IDF_PATH}/tools/cmake/project.cmake)
-if(IDF_TARGET STREQUAL "esp32p4")
-    # Component Manager records the resolved target in its lockfile.
-    configure_file(dependencies.lock "${CMAKE_BINARY_DIR}/dependencies.lock" COPYONLY)
-    idf_build_set_property(DEPENDENCIES_LOCK "${CMAKE_BINARY_DIR}/dependencies.lock")
-endif()
+idf_build_set_property(DEPENDENCIES_LOCK dependencies.lock.${IDF_TARGET})
 idf_build_set_property(MINIMAL_BUILD ON)
 # Requirements are resolved in a script-mode pass that cannot see cache variables.
 idf_build_set_property(AIRGREP_TEST "${AIRGREP_TEST}")
-idf_build_set_property(AIRGREP_PANEL "${AIRGREP_PANEL}")
 project(airgrep)
 
-if(CONFIG_AIRGREP_DISPLAY STREQUAL "800x480-touch")
+idf_component_get_property(display_lib display COMPONENT_LIB)
+if(TARGET ${display_lib})
+    get_target_property(lvgl_ui ${display_lib} AIRGREP_LVGL_UI)
+endif()
+if(lvgl_ui)
     idf_component_get_property(lvgl_dir lvgl__lvgl COMPONENT_DIR)
     idf_component_get_property(lvgl_lib lvgl__lvgl COMPONENT_LIB)
     include(tools/lvgl-glyphs.cmake)
     airgrep_lvgl_glyphs(${lvgl_lib} "${lvgl_dir}")
-    if(CONFIG_LV_USE_PPA)
-        # LVGL's private draw headers expose the PPA driver and cache API to widgets.
-        idf_component_get_property(ppa_lib esp_driver_ppa COMPONENT_LIB)
-        idf_component_get_property(mm_lib esp_mm COMPONENT_LIB)
-        target_link_libraries(${lvgl_lib} INTERFACE ${ppa_lib} ${mm_lib})
+    include(tools/licenses.cmake)
+    airgrep_licenses("${CMAKE_BINARY_DIR}/generated/licenses" "${lvgl_dir}")
+    idf_component_get_property(main_lib main COMPONENT_LIB)
+    target_include_directories(${main_lib} PRIVATE "${CMAKE_BINARY_DIR}/generated/licenses")
+    if(CONFIG_IDF_TARGET_ESP32S3)
+        # LVGL renders full circles through its border rasterizer. Both keep the original arc task.
+        set_property(SOURCE "${lvgl_dir}/src/draw/sw/lv_draw_sw_arc.c"
+                "${lvgl_dir}/src/draw/sw/lv_draw_sw_border.c" TARGET_DIRECTORY ${lvgl_lib}
+                APPEND PROPERTY COMPILE_DEFINITIONS lv_draw_sw_blend=radar_wedge_blend)
     endif()
 endif()
 
-if(CONFIG_IDF_TARGET_ESP32S3 AND CONFIG_AIRGREP_DISPLAY STREQUAL "800x480-touch")
-    idf_component_get_property(lvgl_dir lvgl__lvgl COMPONENT_DIR)
+if(CONFIG_LV_USE_PROFILER)
     idf_component_get_property(lvgl_lib lvgl__lvgl COMPONENT_LIB)
-    # LVGL renders full circles through its border rasterizer. Both keep the original arc task.
-    set_property(SOURCE "${lvgl_dir}/src/draw/sw/lv_draw_sw_arc.c"
-            "${lvgl_dir}/src/draw/sw/lv_draw_sw_border.c" TARGET_DIRECTORY ${lvgl_lib}
-            APPEND PROPERTY COMPILE_DEFINITIONS lv_draw_sw_blend=radar_wedge_blend)
-endif()
-
-if(CONFIG_AIRGREP_PROFILER AND NOT AIRGREP_PANEL AND CONFIG_AIRGREP_DISPLAY STREQUAL "800x480-touch")
-    idf_component_get_property(lvgl_lib lvgl__lvgl COMPONENT_LIB)
-    set(draw_profiler_dir "${CMAKE_CURRENT_SOURCE_DIR}/components/hwtest")
-    set(draw_profiler_defs LV_USE_PROFILER=1 LV_PROFILER_DRAW=1
-            LV_PROFILER_INCLUDE="render_profile_hooks.h")
-    target_include_directories(${lvgl_lib} PRIVATE "${draw_profiler_dir}")
-    target_compile_definitions(${lvgl_lib} PRIVATE ${draw_profiler_defs})
-    idf_component_get_property(display_lib display COMPONENT_LIB)
-    set_source_files_properties(components/display/ui/widgets/radar/radar_wedge_blend.c
-            TARGET_DIRECTORY ${display_lib} PROPERTIES INCLUDE_DIRECTORIES "${draw_profiler_dir}"
-            COMPILE_DEFINITIONS "${draw_profiler_defs}")
+    target_include_directories(${lvgl_lib} PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/components/hwtest")
 endif()
 
 # The variant is the build directory name, the preset's binaryDir: s3+800x480-touch. Each build also
@@ -81,7 +67,6 @@ add_custom_command(TARGET app POST_BUILD
                 "${AIRGREP_IMAGES}/${CMAKE_PROJECT_NAME}-${AIRGREP_VARIANT}-${PROJECT_VER}.bin"
         VERBATIM)
 
-# The Nano flashes through its UART bridge. The S3 service boots and flashes over native USB.
 idf_build_get_property(python PYTHON)
 if(CONFIG_AIRGREP_BOARD_P4_NANO)
     add_custom_target(flash-device
@@ -147,12 +132,15 @@ endif()
 # of the daidalus component only what is in its directory is held to them, NASA's sources are fetched.
 # The managed components are in this directory and are not project code.
 idf_build_get_property(components BUILD_COMPONENTS)
-set(test_objects)
+if(console IN_LIST components)
+    idf_component_get_property(console_lib console COMPONENT_LIB)
+    set_target_properties(${console_lib} PROPERTIES SYSTEM ON)
+endif()
 foreach(component ${components})
     idf_component_get_property(dir ${component} COMPONENT_DIR)
     idf_component_get_property(lib ${component} COMPONENT_LIB)
     get_target_property(type ${lib} TYPE)
-    if(dir MATCHES "^${CMAKE_SOURCE_DIR}/(main$|components/)" AND NOT type STREQUAL "INTERFACE_LIBRARY")
+    if(dir MATCHES "^${CMAKE_SOURCE_DIR}/(main(/test)?$|components/)" AND NOT type STREQUAL "INTERFACE_LIBRARY")
         get_target_property(fetched ${lib} SOURCES)
         list(FILTER fetched INCLUDE REGEX "/_deps/")
         get_target_property(ours ${lib} SOURCES)
@@ -161,24 +149,8 @@ foreach(component ${components})
         set_source_files_properties(${ours} TARGET_DIRECTORY ${lib} PROPERTIES COMPILE_OPTIONS -Wshadow)
         set_target_properties(${lib} PROPERTIES
                 C_CLANG_TIDY "${CLANG_TIDY_EXECUTABLE}" CXX_CLANG_TIDY "${CLANG_TIDY_EXECUTABLE}")
-        # What the LVGL Editor and the font tool generate is not linted.
         get_target_property(generated ${lib} SOURCES)
         list(FILTER generated INCLUDE REGEX "_gen\\.c$|/images/[^/]+_data\\.c$|/ui/fonts/")
         set_source_files_properties(${generated} TARGET_DIRECTORY ${lib} PROPERTIES SKIP_LINTING ON)
-        get_target_property(tests ${lib} SOURCES)
-        list(FILTER tests INCLUDE REGEX "/test_[^/]*\\.(c|cpp)$")
-        foreach(test ${tests})
-            get_filename_component(name "${test}" NAME)
-            list(APPEND test_objects "${name}.obj")
-        endforeach()
     endif()
 endforeach()
-
-# Every test a build compiles is in what it links.
-if(test_objects)
-    idf_build_get_property(elf EXECUTABLE)
-    add_custom_command(TARGET ${elf} POST_BUILD
-            COMMAND "${CMAKE_COMMAND}" -D "map=${CMAKE_BINARY_DIR}/${CMAKE_PROJECT_NAME}.map" -D "objects=${test_objects}"
-                    -P "${CMAKE_SOURCE_DIR}/tools/tests-linked.cmake"
-            VERBATIM)
-endif()

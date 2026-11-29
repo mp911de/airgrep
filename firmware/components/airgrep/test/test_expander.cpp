@@ -1,13 +1,7 @@
 #include "i2c_expander/tca9534_i2c.hpp"
-#include "unity.h"
 
-#ifdef ESP_PLATFORM
-#define CASE(name, description) TEST_CASE(description, "[expander]")
-#else
-#define CASE(name, description) static void name()
-void setUp() {}
-void tearDown() {}
-#endif
+#define CASE_TAG "[expander]"
+#include "case.h"
 
 CASE(input, "Expander input decodes pin levels and active low controls") {
 	const auto value = expander::decode_input(0x52);
@@ -53,14 +47,3 @@ CASE(configuration,
 	TEST_ASSERT_TRUE(value.input[4]);
 	TEST_ASSERT_TRUE(value.input[7]);
 }
-
-#ifndef ESP_PLATFORM
-int main() {
-	UNITY_BEGIN();
-	RUN_TEST(input);
-	RUN_TEST(output);
-	RUN_TEST(polarity);
-	RUN_TEST(configuration);
-	return UNITY_END();
-}
-#endif

@@ -1,5 +1,6 @@
 #include "traffic_protocol.hpp"
 
+#include <algorithm>
 #include <cmath>
 #include <cstdio>
 #include <cstdlib>
@@ -8,15 +9,16 @@
 #include <type_traits>
 
 #include "adsbee/csbee_fields.hpp"
-#include "navigation/great_circle.hpp"
-#include "navigation/units.h"
+#include "earth/great_circle.hpp"
+#include "earth/units.hpp"
 
 namespace traffic {
 namespace {
 constexpr size_t kAircraftFields = 20;
 constexpr size_t kFlarmFields = 26;
 constexpr size_t kStatsFields = 11;
-constexpr size_t kMaxFields = 26;
+constexpr size_t kMaxFields =
+	std::max({kAircraftFields, kFlarmFields, kStatsFields});
 
 // ADSBee BitFlag positions.
 constexpr uint32_t kFlagAirborne = 1u << 0;
@@ -80,13 +82,13 @@ void append(char* out, size_t capacity, const char* word) {
 }
 
 Line classify(const char* text, size_t length) {
-	if (starts(text, length, TRAFFIC_AIRCRAFT_PREFIX)) {
+	if (starts(text, length, kAircraftPrefix)) {
 		return Line::aircraft;
 	}
-	if (starts(text, length, TRAFFIC_FLARM_PREFIX)) {
+	if (starts(text, length, kFlarmPrefix)) {
 		return Line::flarm;
 	}
-	if (starts(text, length, TRAFFIC_STATS_PREFIX)) {
+	if (starts(text, length, kStatsPrefix)) {
 		return Line::stats;
 	}
 	return Line::other;
@@ -94,9 +96,8 @@ Line classify(const char* text, size_t length) {
 
 bool decode_aircraft(const char* text, size_t length, Target& out) {
 	Field f[kMaxFields];
-	if (!starts(text, length, TRAFFIC_AIRCRAFT_PREFIX) ||
-		!split(text, length, sizeof TRAFFIC_AIRCRAFT_PREFIX - 1,
-			   kAircraftFields, f)) {
+	if (!starts(text, length, kAircraftPrefix) ||
+		!split(text, length, sizeof kAircraftPrefix - 1, kAircraftFields, f)) {
 		return false;
 	}
 	out = Target{};
@@ -164,9 +165,8 @@ bool decode_aircraft(const char* text, size_t length, Target& out) {
 
 bool decode_flarm(const char* text, size_t length, Target& out) {
 	Field f[kMaxFields];
-	if (!starts(text, length, TRAFFIC_FLARM_PREFIX) ||
-		!split(text, length, sizeof TRAFFIC_FLARM_PREFIX - 1, kFlarmFields,
-			   f)) {
+	if (!starts(text, length, kFlarmPrefix) ||
+		!split(text, length, sizeof kFlarmPrefix - 1, kFlarmFields, f)) {
 		return false;
 	}
 	out = Target{};
@@ -192,10 +192,10 @@ bool decode_flarm(const char* text, size_t length, Target& out) {
 	}
 	out.airborne = out.flarm_movement >= FlarmMovement::flying;
 	return integer(f[4], out.flarm_aircraft_type) &&
-		   scaled(f[7], units::feet_per_metre, out.gnss_alt_ft) &&
+		   scaled(f[7], earth::feet_per_metre, out.gnss_alt_ft) &&
 		   decimal(f[8], out.track_deg) &&
-		   scaled(f[9], units::knots_per_mps, out.speed_kt) &&
-		   scaled(f[10], 60 * units::feet_per_metre, out.gnss_rate_fpm) &&
+		   scaled(f[9], earth::knots_per_mps, out.speed_kt) &&
+		   scaled(f[10], 60 * earth::feet_per_metre, out.gnss_rate_fpm) &&
 		   decimal(f[11], out.flarm_turn_rate_dps) &&
 		   integer(f[13], out.flarm_urgency) &&
 		   decimal(f[14], out.flarm_acc_pos_hor_m) &&
@@ -212,9 +212,8 @@ bool decode_flarm(const char* text, size_t length, Target& out) {
 
 bool decode_stats(const char* text, size_t length, Stats& out) {
 	Field f[kMaxFields];
-	if (!starts(text, length, TRAFFIC_STATS_PREFIX) ||
-		!split(text, length, sizeof TRAFFIC_STATS_PREFIX - 1, kStatsFields,
-			   f)) {
+	if (!starts(text, length, kStatsPrefix) ||
+		!split(text, length, sizeof kStatsPrefix - 1, kStatsFields, f)) {
 		return false;
 	}
 	out = Stats{};
@@ -226,17 +225,15 @@ bool decode_stats(const char* text, size_t length, Stats& out) {
 		   integer(f[9], out.tscal) && integer(f[10], out.uptime_s);
 }
 
-bool relative_position(const Target& target, float ref_latitude,
-					   float ref_longitude, float& distance_nm,
-					   float& bearing_deg) {
+std::optional<RelativePosition> relative_position(const Target& target,
+												  float ref_latitude,
+												  float ref_longitude) {
 	if (!target.position_valid) {
-		return false;
+		return std::nullopt;
 	}
-	const auto position = navigation::great_circle(
+	const auto [distance_nm, bearing_deg] = earth::great_circle(
 		ref_latitude, ref_longitude, target.latitude, target.longitude);
-	distance_nm = position.distance_nm;
-	bearing_deg = position.bearing_deg;
-	return true;
+	return RelativePosition{distance_nm, bearing_deg};
 }
 
 namespace {
@@ -246,9 +243,8 @@ int distinct_fresh_position_ages(const Tracked& tracked, int window_s,
 	for (int age = 0; age < window_s && age < kHistorySeconds; age++) {
 		const Position& at = tracked.past[age];
 		const bool same =
-			count > 0 &&
-			at.latitude == tracked.past[moved[count - 1]].latitude &&
-			at.longitude == tracked.past[moved[count - 1]].longitude;
+			count > 0 && at.is_at(tracked.past[moved[count - 1]].latitude,
+								  tracked.past[moved[count - 1]].longitude);
 		if (at.sample == Sample::fresh && !same) {
 			moved[count++] = age;
 		}
@@ -276,11 +272,11 @@ float turn_rate_dps(const Tracked& tracked) {
 		const int middle = moved[count / 2];
 		const int oldest = moved[count - 1];
 		const auto course = [&](int from, int to) {
-			return navigation::great_circle(tracked.past[from].latitude,
-											tracked.past[from].longitude,
-											tracked.past[to].latitude,
-											tracked.past[to].longitude)
-				.bearing_deg;
+			return earth::great_circle(tracked.past[from].latitude,
+									   tracked.past[from].longitude,
+									   tracked.past[to].latitude,
+									   tracked.past[to].longitude)
+				.initial_true_bearing_deg;
 		};
 		const float turned = std::remainder(
 			course(middle, newest) - course(oldest, middle), 360.0f);
@@ -302,8 +298,8 @@ Motion motion(const Tracked& tracked) {
 		const Position& newest = tracked.past[moved[0]];
 		const Position& oldest = tracked.past[moved[count - 1]];
 		auto [distance_nm, bearing_deg] =
-			navigation::great_circle(oldest.latitude, oldest.longitude,
-									 newest.latitude, newest.longitude);
+			earth::great_circle(oldest.latitude, oldest.longitude,
+								newest.latitude, newest.longitude);
 		if (!out.speed_valid) {
 			out.speed_kt = distance_nm * 3600 /
 						   static_cast<float>(moved[count - 1] - moved[0]);
@@ -340,6 +336,50 @@ Motion motion(const Tracked& tracked) {
 						   static_cast<float>(oldest - newest);
 	}
 	return out;
+}
+
+TargetKind Target::kind() const {
+	if (source == Source::flarm) {
+		switch (flarm_aircraft_type) {
+			case kFlarmGlider:
+			case kFlarmHangGlider:
+			case kFlarmParaglider:
+				return TargetKind::glider;
+			case kFlarmTowPlane:
+			case kFlarmDropPlane:
+			case kFlarmPiston:
+				return TargetKind::light;
+			case kFlarmHelicopter:
+			case kFlarmGyrocopter:
+				return TargetKind::helicopter;
+			case kFlarmJet:
+				return TargetKind::airliner;
+			case kFlarmBalloon:
+			case kFlarmAirship:
+				return TargetKind::balloon;
+			default:
+				return TargetKind::unknown;
+		}
+	}
+	switch (mode_s_category) {
+		case kCategoryLight:
+		case kCategorySmall:
+		case kCategoryUltralight:
+			return TargetKind::light;
+		case kCategoryLarge:
+		case kCategoryHighVortex:
+		case kCategoryHeavy:
+		case kCategoryHighPerformance:
+			return TargetKind::airliner;
+		case kCategoryRotorcraft:
+			return TargetKind::helicopter;
+		case kCategoryGlider:
+			return TargetKind::glider;
+		case kCategoryLighterThanAir:
+			return TargetKind::balloon;
+		default:
+			return TargetKind::unknown;
+	}
 }
 
 const char* source_name(Source source) {

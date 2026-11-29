@@ -10,53 +10,65 @@ constexpr uint32_t kAddressMax = 0xFFFFFF;
 
 Settings defaults() {
 	Settings result{};
-	result.version = SETTINGS_VERSION;
-	result.tz_detect = SETTINGS_DEFAULT_TZ_DETECT;
-	result.battery_mah = SETTINGS_DEFAULT_BATTERY_MAH;
-	result.own_address = SETTINGS_NO_ADDRESS;
-	result.altitude_filter_ft = SETTINGS_DEFAULT_ALTITUDE_FILTER_FT;
+	result.version = kVersion;
+	result.tz_detect = kDefaultTzDetect;
+	result.battery_mah = kDefaultBatteryMah;
+	result.own_address = kNoAddress;
+	result.altitude_filter_ft = kDefaultAltitudeFilterFt;
 	return result;
 }
 
 bool valid(const Settings& settings) {
-	return settings.version == SETTINGS_VERSION &&
+	return settings.version == kVersion &&
 		   std::memchr(settings.zone, 0, sizeof settings.zone) &&
 		   settings.tz_detect <= 1 &&
-		   (settings.own_address == SETTINGS_NO_ADDRESS ||
+		   (settings.own_address == kNoAddress ||
 			settings.own_address <= kAddressMax) &&
 		   std::memchr(settings.own_callsign, 0,
 					   sizeof settings.own_callsign) &&
-		   settings.altitude_filter_ft <= SETTINGS_MAX_ALTITUDE_FILTER_FT;
+		   settings.altitude_filter_ft <= kMaxAltitudeFilterFt;
 }
 
-bool migrate(const void* blob, size_t size, Settings& out) {
-	if (!blob || size < sizeof(uint16_t)) {
-		return false;
-	}
-	uint16_t version = 0;
-	std::memcpy(&version, blob, sizeof version);
-	Settings result = defaults();
-	if (version != 1 || size != sizeof(Settings)) {
+bool decode(const void* blob, size_t size, Settings& out) {
+	Settings result{};
+	if (!blob || size != sizeof result) {
 		return false;
 	}
 	std::memcpy(&result, blob, sizeof result);
-	result.zone[sizeof result.zone - 1] = 0;
-	result.own_callsign[sizeof result.own_callsign - 1] = 0;
+	if (!valid(result)) {
+		return false;
+	}
 	out = result;
+	return true;
+}
+
+void set_tz_detect(Settings& settings, bool on, const char* zone_in_use) {
+	if (settings.tz_detect && !on) {
+		(void)std::snprintf(settings.zone, sizeof settings.zone, "%s",
+							zone_in_use);
+	}
+	settings.tz_detect = on;
+}
+
+bool set_zone(Settings& settings, const char* zone) {
+	if (!assign(settings, "zone", zone)) {
+		return false;
+	}
+	settings.tz_detect = 0;
 	return true;
 }
 
 namespace {
 const Field table[] = {
-	{"zone", Type::text, offsetof(Settings, zone), SETTINGS_ZONE_SIZE},
+	{"zone", Type::text, offsetof(Settings, zone), kZoneSize},
 	{"tz_detect", Type::boolean, offsetof(Settings, tz_detect), 1},
 	{"battery_mah", Type::number, offsetof(Settings, battery_mah),
 	 sizeof(Settings::battery_mah), UINT16_MAX},
 	{"own_address", Type::address, offsetof(Settings, own_address), 4},
 	{"own_callsign", Type::text, offsetof(Settings, own_callsign),
-	 SETTINGS_CALLSIGN_SIZE},
+	 traffic::kCallsignSize},
 	{"altitude_filter_ft", Type::number, offsetof(Settings, altitude_filter_ft),
-	 2, SETTINGS_MAX_ALTITUDE_FILTER_FT},
+	 2, kMaxAltitudeFilterFt},
 };
 
 bool equals(const char* text, size_t length, const char* word) {
@@ -159,7 +171,7 @@ bool assign(Settings& settings, const char* name, const char* value) {
 			return true;
 		}
 		case Type::address: {
-			uint32_t address = SETTINGS_NO_ADDRESS;
+			uint32_t address = kNoAddress;
 			if (!equals(value, length, kNone) &&
 				!parse(value, length, 16, kAddressMax, address)) {
 				return false;
@@ -202,7 +214,7 @@ size_t format(const Settings& settings, const Field& field, char* out,
 						reinterpret_cast<const char*>(&settings) + field.offset,
 						sizeof number);
 			char text[12];
-			if (number == SETTINGS_NO_ADDRESS) {
+			if (number == kNoAddress) {
 				(void)std::snprintf(text, sizeof text, "%s", kNone);
 			} else {
 				(void)std::snprintf(text, sizeof text, "%06lX",

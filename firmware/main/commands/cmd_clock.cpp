@@ -4,7 +4,7 @@
 #include <ctime>
 
 #include "adsbee/adsbee_clock.hpp"
-#include "argtable.hpp"
+#include "argtable3/argtable3.h"
 #include "command_status.hpp"
 #include "console.h"
 #include "esp_console.h"

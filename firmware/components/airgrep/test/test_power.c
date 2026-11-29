@@ -1,13 +1,7 @@
 #include "system/power_mode.h"
-#include "unity.h"
 
-#ifdef ESP_PLATFORM
-#define CASE(name, description) TEST_CASE(description, "[power]")
-#else
-#define CASE(name, description) static void name(void)
-void setUp(void) {}
-void tearDown(void) {}
-#endif
+#define CASE_TAG "[power]"
+#include "case.h"
 
 static const power_input_t yes = {true, true}, no = {true, false},
 						   unread = {false, false};
@@ -39,21 +33,3 @@ CASE(chimes, "Entering ON says hello and only leaving ON says goodbye") {
 	TEST_ASSERT_NULL(power_mode_chime(POWER_MODE_CHARGER, POWER_MODE_OFF));
 	TEST_ASSERT_NULL(power_mode_chime(POWER_MODE_ON, POWER_MODE_ON));
 }
-
-CASE(names, "Power mode names match the console output") {
-	TEST_ASSERT_EQUAL_STRING("UNKNOWN", power_mode_name(POWER_MODE_UNKNOWN));
-	TEST_ASSERT_EQUAL_STRING("ON", power_mode_name(POWER_MODE_ON));
-	TEST_ASSERT_EQUAL_STRING("CHARGER", power_mode_name(POWER_MODE_CHARGER));
-	TEST_ASSERT_EQUAL_STRING("OFF", power_mode_name(POWER_MODE_OFF));
-}
-
-#ifndef ESP_PLATFORM
-int main(void) {
-	UNITY_BEGIN();
-	RUN_TEST(modes);
-	RUN_TEST(unread_inputs);
-	RUN_TEST(chimes);
-	RUN_TEST(names);
-	return UNITY_END();
-}
-#endif

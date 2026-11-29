@@ -1,15 +1,9 @@
 #include <string.h>
 
 #include "log_ring.h"
-#include "unity.h"
 
-#ifdef ESP_PLATFORM
-#define CASE(name, description) TEST_CASE(description, "[logs]")
-#else
-#define CASE(name, description) static void name(void)
-void setUp(void) {}
-void tearDown(void) {}
-#endif
+#define CASE_TAG "[logs]"
+#include "case.h"
 
 CASE(replay, "Log replay returns complete lines in order") {
 	char storage[64], line[64];

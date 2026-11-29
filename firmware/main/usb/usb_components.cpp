@@ -22,12 +22,12 @@
 #include "wifi/wifi_ap.hpp"
 
 #if AIRGREP_HAS_DISPLAY
-#include "display/active_display_settings.hpp"
+#include "display/settings_adapter.hpp"
+#include "variant.hpp"
 #endif
 
 namespace usb {
 namespace {
-static_assert(TRAFFIC_MAX_TARGETS == layout::kTargets);
 static_assert(traffic::kListed ==
 			  (UINT16_MAX - protocol::kStatusSize - protocol::kListCountsSize) /
 				  sizeof(traffic::Tracked));
@@ -56,7 +56,7 @@ protocol::StateAccess find(void*, uint8_t id) {
 		case Component::adsbee:
 			return state_access<adsbee::State>();
 		case Component::traffic:
-			return {sizeof(traffic::Target) * TRAFFIC_MAX_TARGETS, nullptr,
+			return {sizeof(traffic::Target) * traffic::kMaxTargets, nullptr,
 					[](void*, std::span<uint8_t> out) {
 						return traffic::read_slots(out);
 					},
@@ -84,15 +84,15 @@ protocol::StateAccess find(void*, uint8_t id) {
 
 bool update_traffic(void*, const uint8_t* payload, size_t count,
 					int64_t now_us) {
-	traffic::Target targets[32];
-	if (!count || count > 32) {
+	traffic::Target targets[protocol::kTrafficBatchTargets];
+	if (!count || count > protocol::kTrafficBatchTargets) {
 		return false;
 	}
 	std::memcpy(targets, payload, count * sizeof(traffic::Target));
 	for (size_t i = 0; i < count; i++) {
 		targets[i].callsign[sizeof targets[i].callsign - 1] = 0;
 	}
-	return traffic::update(targets, count, now_us);
+	return traffic::update({targets, count}, now_us);
 }
 
 std::optional<protocol::ListedTraffic> list_traffic(void*, uint8_t* out,
@@ -107,11 +107,9 @@ std::optional<protocol::ListedTraffic> list_traffic(void*, uint8_t* out,
 		}
 	}
 	const adsbee::State link = adsbee::State::copy();
-	const auto& gnss = link.gnss_at(esp_timer_get_time());
-	traffic::Reference own{gnss.latitude, gnss.longitude};
 	uint16_t present = 0;
-	auto count = traffic::nearest(
-		gnss.fix != adsbee::Fix::none ? &own : nullptr, listed, limit, present);
+	auto count = traffic::nearest(link.gnss_at(esp_timer_get_time()), listed,
+								  limit, present);
 	if (count && *count) {
 		std::memcpy(out, listed, *count * sizeof(traffic::Tracked));
 	}
@@ -133,31 +131,6 @@ bool update_gnss(void*, const uint8_t* payload, int64_t now_us) {
 	adsbee::ingest_gnss(report, now_us);
 	return true;
 }
-#if AIRGREP_HAS_DISPLAY
-constexpr protocol::Stored display_settings() {
-	auto schema = protocol::stored<display::Settings>(display::kSettingsKey);
-	schema.load = [](void*, const char*, uint8_t* out, size_t) {
-		auto settings = display_settings::snapshot();
-		std::memcpy(out, &settings, sizeof settings);
-		return true;
-	};
-	schema.save = [](void*, const char*, const uint8_t* blob, size_t) {
-		display::Settings settings;
-		std::memcpy(&settings, blob, sizeof settings);
-		return display_settings::save(settings);
-	};
-	return schema;
-}
-#endif
-
-constexpr protocol::Stored kStored[] = {
-	kSettings,
-#if AIRGREP_HAS_DISPLAY
-	display_settings(),
-#endif
-};
-static_assert(protocol::kKeySize == NVS_KEY_NAME_MAX_SIZE);
-
 bool load_settings(void*, const char* key, uint8_t* out, size_t size) {
 	return settings::read(key, out, size) == ESP_OK;
 }
@@ -166,8 +139,46 @@ bool store_settings(void*, const char* key, const uint8_t* blob, size_t size) {
 	return settings::write(key, blob, size) == ESP_OK;
 }
 
+constexpr protocol::Stored device_settings() {
+	auto schema = kSettings;
+	schema.load = load_settings;
+	schema.save = store_settings;
+	return schema;
+}
+
+#if AIRGREP_HAS_DISPLAY
+constexpr protocol::Stored display_settings() {
+	auto schema = protocol::stored<display::UiSettings>(display::kSettingsKey);
+	schema.load = [](void*, const char*, uint8_t* out, size_t) {
+		const display::UiSettings settings = display::settings_in_use();
+		std::memcpy(out, &settings, sizeof settings);
+		return true;
+	};
+	schema.save = [](void*, const char*, const uint8_t* blob, size_t) {
+		display::UiSettings settings;
+		std::memcpy(&settings, blob, sizeof settings);
+		return display::store_settings(settings);
+	};
+	return schema;
+}
+#endif
+
+constexpr protocol::Stored kStored[] = {
+	device_settings(),
+#if AIRGREP_HAS_DISPLAY
+	display_settings(),
+#endif
+};
+static_assert(protocol::kKeySize == NVS_KEY_NAME_MAX_SIZE);
+
 bool erase_settings(void*) {
 	return application_settings::erase_application_settings() == ESP_OK;
+}
+
+bool set_muted(void*, uint32_t address, uint8_t source, bool muted) {
+	return source < traffic::source_count &&
+		   traffic::set_muted(address, static_cast<traffic::Source>(source),
+							  muted);
 }
 }
 
@@ -181,9 +192,8 @@ const protocol::Services& component_services() {
 											 sizeof(traffic::Tracked),
 											 list_traffic,
 											 kStored,
-											 load_settings,
-											 store_settings,
-											 erase_settings};
+											 erase_settings,
+											 set_muted};
 	return services;
 }
 }

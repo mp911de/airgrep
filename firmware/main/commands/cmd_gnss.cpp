@@ -3,9 +3,9 @@
 
 #include "adsbee/adsbee_link.hpp"
 #include "console.h"
+#include "earth/units.hpp"
 #include "esp_console.h"
 #include "esp_timer.h"
-#include "navigation/units.h"
 
 namespace {
 
@@ -39,7 +39,7 @@ int command(int argc, char**) {
 	std::printf("%-20s %lld ms ago\n", "Updated",
 				(long long)((now - state.last_gnss_report_us) / 1000));
 	static const char* const qualities[] = {"NONE", "GPS", "DGPS/SBAS"};
-	const bool fix = g.fix != adsbee::Fix::none;
+	const bool fix = g.position.fix != adsbee::Fix::none;
 	std::printf("%-20s %s, %s", "Fix", fix ? "VALID" : "NONE",
 				pick(qualities, 3, g.quality));
 	if (g.satellites_used >= 0) {
@@ -51,16 +51,20 @@ int command(int argc, char**) {
 	std::puts("");
 	if (fix) {
 		std::printf("%-20s %.6f %c, %.6f %c\n", "Position",
-					g.latitude < 0 ? -g.latitude : g.latitude,
-					g.latitude < 0 ? 'S' : 'N',
-					g.longitude < 0 ? -g.longitude : g.longitude,
-					g.longitude < 0 ? 'W' : 'E');
-		std::printf("%-20s %ld ft / %.0f m\n", "Altitude", (long)g.altitude_ft,
-					g.altitude_ft * units::metres_per_foot);
-		std::printf("%-20s %.0f kts / %.1f km/h, track %.1f deg\n", "Speed",
-					g.speed_kt,
-					g.speed_kt * (units::metres_per_nautical_mile / 1000.0),
-					g.track_deg);
+					g.position.latitude < 0 ? -g.position.latitude
+											: g.position.latitude,
+					g.position.latitude < 0 ? 'S' : 'N',
+					g.position.longitude < 0 ? -g.position.longitude
+											 : g.position.longitude,
+					g.position.longitude < 0 ? 'W' : 'E');
+		std::printf("%-20s %ld ft / %.0f m\n", "Altitude",
+					(long)g.position.altitude_ft,
+					g.position.altitude_ft * earth::metres_per_foot);
+		std::printf(
+			"%-20s %.0f kts / %.1f km/h, track %.1f deg\n", "Speed",
+			g.position.speed_kt,
+			g.position.speed_kt * (earth::metres_per_nautical_mile / 1000.0),
+			g.position.track_deg);
 	}
 	if (g.utc_known) {
 		std::printf("%-20s %02u:%02u:%02u UTC, epoch %llu ms\n", "Time",

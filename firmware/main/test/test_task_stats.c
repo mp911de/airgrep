@@ -1,13 +1,7 @@
 #include "task_stats.h"
-#include "unity.h"
 
-#ifdef ESP_PLATFORM
-#define CASE(name, description) TEST_CASE(description, "[system]")
-#else
-#define CASE(name, description) static void name()
-void setUp() {}
-void tearDown() {}
-#endif
+#define CASE_TAG "[system]"
+#include "case.h"
 
 CASE(pairing,
 	 "Tasks pair by kernel task number, sort by CPU and report created and "
@@ -26,14 +20,14 @@ CASE(pairing,
 	size_t count = task_stats_rows(before, 3, after, 3, 1000, rows, 8);
 	TEST_ASSERT_EQUAL_UINT(4, count);
 	TEST_ASSERT_EQUAL(TASK_ROW_SAMPLED, rows[0].kind);
-	TEST_ASSERT_EQUAL_STRING("IDLE0", rows[0].sample->name);
+	TEST_ASSERT_EQUAL_STRING("IDLE0", rows[0].later_or_last_sample->name);
 	TEST_ASSERT_EQUAL_UINT(80, rows[0].core_cpu_percent);
-	TEST_ASSERT_EQUAL_STRING("loop", rows[1].sample->name);
+	TEST_ASSERT_EQUAL_STRING("loop", rows[1].later_or_last_sample->name);
 	TEST_ASSERT_EQUAL_UINT(20, rows[1].core_cpu_percent);
 	TEST_ASSERT_EQUAL(TASK_ROW_CREATED, rows[2].kind);
-	TEST_ASSERT_EQUAL_STRING("new", rows[2].sample->name);
+	TEST_ASSERT_EQUAL_STRING("new", rows[2].later_or_last_sample->name);
 	TEST_ASSERT_EQUAL(TASK_ROW_DELETED, rows[3].kind);
-	TEST_ASSERT_EQUAL_STRING("gone", rows[3].sample->name);
+	TEST_ASSERT_EQUAL_STRING("gone", rows[3].later_or_last_sample->name);
 }
 
 CASE(capacity, "Rows stop at the capacity") {

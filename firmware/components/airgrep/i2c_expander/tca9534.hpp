@@ -2,28 +2,17 @@
 
 #include "device.h"
 #include "esp_err.h"
-#include "i2c_bus.h"
 #include "locked_state.hpp"
 #include "loop.hpp"
 #include "tca9534_i2c.hpp"
 
 namespace expander {
-#define EXPANDER_MAX_SUBSCRIBERS 8
-#define EXPANDER_I2C_ADDR 0x20
-#define EXPANDER_POLL_PERIOD_MS 250
-#define EXPANDER_PULSE_MS 10
+inline constexpr int kMaxSubscribers = 8;
+inline constexpr int kI2cAddress = 0x20;
+inline constexpr int kPollPeriodMs = 250;
+inline constexpr int kPulseMs = 10;
 
-const i2c_device_config_t device_config = {
-	.dev_addr_length = I2C_ADDR_BIT_LEN_7,
-	.device_address = EXPANDER_I2C_ADDR,
-	.scl_speed_hz = I2C_BUS_SPEED,
-	.scl_wait_us = 0,
-	.flags = {},
-};
-
-struct State : StateData, LockedState<State> {
-	static bool is_valid();
-};
+struct State : StateData, LockedState<State> {};
 
 using Completion = loop::Callable<void(esp_err_t)>;
 // Called on the loop after every Poll. A flipped MUTE or Wi-Fi slider, and the

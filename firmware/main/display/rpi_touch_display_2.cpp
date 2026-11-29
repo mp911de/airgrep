@@ -1,8 +1,21 @@
-#include <algorithm>
+#include <unistd.h>
 
+#include <algorithm>
+#include <atomic>
+#include <charconv>
+#include <cstdio>
+#include <cstring>
+#include <iterator>
+
+#include "brightness/charger_screen.hpp"
+#include "brightness/duty.hpp"
+#include "console.h"
+#include "display/device_model.hpp"
 #include "display/display.hpp"
+#include "display/display_panel.hpp"
+#include "display/settings_adapter.hpp"
 #include "driver/i2c_master.h"
-#include "esp_app_desc.h"
+#include "driver/ppa.h"
 #include "esp_check.h"
 #include "esp_heap_caps.h"
 #include "esp_lcd_mipi_dsi.h"
@@ -14,27 +27,52 @@
 #include "esp_timer.h"
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
-#include "p4_maintenance.hpp"
-#include "screen_mode.hpp"
-#include "system/device_info.h"
-#include "usb/usb_device.hpp"
-#if CONFIG_AIRGREP_FPS_OVERLAY
-#include "stats_overlay.hpp"
-#endif
 
 namespace {
 constexpr char TAG[] = "touch-display-2";
-constexpr int PANEL_W = 720, PANEL_H = 1280;
-constexpr int LEFT = (PANEL_W - display::HEIGHT) / 2;
-constexpr int TOP = (PANEL_H - display::WIDTH) / 2;
+// The panel scans 720 by 1280 pixels, in portrait. The device is used in
+// landscape, so the picture is rotated on its way to the panel.
+constexpr int kPanelWidth = 720, kPanelHeight = 1280;
+static_assert(display::WIDTH == kPanelHeight && display::HEIGHT == kPanelWidth,
+			  "the display variant does not have the size of this panel");
+static_assert(configTICK_RATE_HZ >= 1000,
+			  "the display task sleeps in milliseconds");
 i2c_master_dev_handle_t touch;
 i2c_master_dev_handle_t panel_mcu;
 esp_lcd_panel_handle_t lcd;
-static_assert(sizeof(lv_color_t) == 3);
-lv_color_t* scanout;
-display::ViewState model;
+lv_color16_t* frame_buffer;
+display::ViewState view_state;
+brightness::ChargerScreen charger_screen;
 
-void delay_ms(unsigned ms) { vTaskDelay(pdMS_TO_TICKS(ms) + 1); }
+constexpr display::Actions kActions{
+	.set_theme = display::set_theme,
+	.set_track_history = display::set_track_history,
+	.set_symbol_style = display::set_symbol_style,
+	.set_conflict_indicator = display::set_conflict_indicator,
+	.set_radar_range = display::set_radar_range,
+	.set_brightness_mode = display::set_brightness_mode,
+	.set_brightness_step =
+		[](uint8_t step) {
+			display::set_brightness_step(step, view_state.light_sensor);
+		},
+};
+
+constexpr uint8_t kBacklightRegister = 3;
+constexpr uint8_t kBacklightEnable = 0x80;
+constexpr uint8_t kBrightestDuty = 31;
+constexpr uint8_t backlight_value(uint8_t duty) {
+	return duty ? static_cast<uint8_t>(kBacklightEnable | duty) : 0;
+}
+
+// The duty cycle of each step by hand, chosen by eye.
+constexpr uint8_t kManualDuty[]{1, 2, 3, 5, 7, 10, 14, 18, 22, 31};
+static_assert(std::size(kManualDuty) == display::kBrightnessSteps);
+
+uint8_t backlight_target_duty() {
+	return kManualDuty[view_state.settings.brightness_step_in_use(
+						   view_state.light_sensor) -
+					   1];
+}
 
 esp_err_t add_device(i2c_master_bus_handle_t bus, uint8_t address,
 					 i2c_master_dev_handle_t* device) {
@@ -49,7 +87,36 @@ esp_err_t write_panel_reg(uint8_t reg, uint8_t value) {
 	return i2c_master_transmit(panel_mcu, bytes, sizeof bytes, 50);
 }
 
-void blank_backlight() { ESP_ERROR_CHECK_WITHOUT_ABORT(write_panel_reg(3, 0)); }
+// The panel MCU keeps its backlight through a restart, so the display task
+// must not light it again once it is blanked.
+std::atomic<bool> blanked;
+
+void blank_backlight() {
+	blanked = true;
+	ESP_ERROR_CHECK_WITHOUT_ABORT(write_panel_reg(kBacklightRegister, 0));
+}
+
+// The duty cycle set by the brightness command, or -1 for none.
+std::atomic<int> console_duty{-1};
+
+int brightness_command(int argc, char** argv) {
+	if (argc == 1) {
+		console_duty = -1;
+		std::puts("brightness: back to the steps");
+		return 0;
+	}
+	int duty{};
+	const char* end = argv[1] + std::strlen(argv[1]);
+	const auto parsed = std::from_chars(argv[1], end, duty);
+	if (argc != 2 || parsed.ec != std::errc{} || parsed.ptr != end ||
+		duty < 0 || duty > int{kBrightestDuty}) {
+		std::printf("brightness: a duty of 0 to %d, or nothing for the steps\n",
+					kBrightestDuty);
+		return 1;
+	}
+	console_duty = duty;
+	return 0;
+}
 
 void read_touch(lv_indev_t*, lv_indev_data_t* data) {
 	static lv_point_t point{};
@@ -62,10 +129,9 @@ void read_touch(lv_indev_t*, lv_indev_data_t* data) {
 	} else if (report[0] & 0x80) {
 		const int x = report[2] | (report[3] << 8);
 		const int y = report[4] | (report[5] << 8);
-		down = (report[0] & 15) && x >= LEFT && x < LEFT + display::HEIGHT &&
-			   y >= TOP && y < TOP + display::WIDTH;
+		down = report[0] & 15;
 		if (down) {
-			point = {y - TOP, LEFT + display::HEIGHT - 1 - x};
+			point = {x, y};
 		}
 		const uint8_t ack[]{0x81, 0x4e, 0};
 		if (i2c_master_transmit(touch, ack, sizeof ack, 20) != ESP_OK) {
@@ -76,29 +142,59 @@ void read_touch(lv_indev_t*, lv_indev_data_t* data) {
 	data->state = down ? LV_INDEV_STATE_PRESSED : LV_INDEV_STATE_RELEASED;
 }
 
-void flush(lv_display_t* panel, const lv_area_t* area, uint8_t* data) {
-	const auto* pixels = reinterpret_cast<const lv_color16_t*>(data);
-	const int stride = static_cast<int>(
-		lv_display_get_buf_active(panel)->header.stride / sizeof(*pixels));
-	const int x_start = LEFT + display::HEIGHT - 1 - area->y2;
-	const int y_start = TOP + area->x1;
-	const int columns = lv_area_get_width(area);
-	const int rows = lv_area_get_height(area);
-	for (int x = 0; x < columns; ++x) {
-		auto* dest = scanout + (y_start + x) * PANEL_W + x_start;
-		for (int y = rows - 1; y >= 0; --y) {
-			*dest++ = lv_color16_to_color(pixels[y * stride + x]);
-		}
+ppa_client_handle_t rotator;
+
+// lv_display_rotate_area and the pixel accelerator both turn a picture
+// counterclockwise by the angle of the same name.
+constexpr ppa_srm_rotation_angle_t accelerator_angle(
+	lv_display_rotation_t rotation) {
+	switch (rotation) {
+		case LV_DISPLAY_ROTATION_90:
+			return PPA_SRM_ROTATION_ANGLE_90;
+		case LV_DISPLAY_ROTATION_180:
+			return PPA_SRM_ROTATION_ANGLE_180;
+		case LV_DISPLAY_ROTATION_270:
+			return PPA_SRM_ROTATION_ANGLE_270;
+		default:
+			return PPA_SRM_ROTATION_ANGLE_0;
 	}
-	ESP_ERROR_CHECK(esp_lcd_panel_draw_bitmap(
-		lcd, x_start, y_start, x_start + rows, y_start + columns, scanout));
-	lv_display_flush_ready(panel);
 }
 
-struct Register {
+// LVGL renders the landscape picture into a buffer of its own. The pixel
+// accelerator rotates each changed area into the frame buffer of the panel.
+void flush(lv_display_t* lvgl_display, const lv_area_t* area, uint8_t* pixels) {
+	lv_area_t on_panel = *area;
+	lv_display_rotate_area(lvgl_display, &on_panel);
+	ppa_srm_oper_config_t rotation{};
+	rotation.in.buffer = pixels;
+	rotation.in.pic_w = display::WIDTH;
+	rotation.in.pic_h = display::HEIGHT;
+	rotation.in.block_w = static_cast<uint32_t>(lv_area_get_width(area));
+	rotation.in.block_h = static_cast<uint32_t>(lv_area_get_height(area));
+	rotation.in.block_offset_x = static_cast<uint32_t>(area->x1);
+	rotation.in.block_offset_y = static_cast<uint32_t>(area->y1);
+	rotation.in.srm_cm = PPA_SRM_COLOR_MODE_RGB565;
+	rotation.out.buffer = frame_buffer;
+	rotation.out.buffer_size =
+		kPanelWidth * kPanelHeight * sizeof(*frame_buffer);
+	rotation.out.pic_w = kPanelWidth;
+	rotation.out.pic_h = kPanelHeight;
+	rotation.out.block_offset_x = static_cast<uint32_t>(on_panel.x1);
+	rotation.out.block_offset_y = static_cast<uint32_t>(on_panel.y1);
+	rotation.out.srm_cm = PPA_SRM_COLOR_MODE_RGB565;
+	rotation.rotation_angle =
+		accelerator_angle(lv_display_get_rotation(lvgl_display));
+	rotation.scale_x = 1;
+	rotation.scale_y = 1;
+	rotation.mode = PPA_TRANS_MODE_BLOCKING;
+	ESP_ERROR_CHECK(ppa_do_scale_rotate_mirror(rotator, &rotation));
+	lv_display_flush_ready(lvgl_display);
+}
+
+struct InitCommand {
 	uint8_t command, value;
 };
-constexpr Register initialization[]{
+constexpr InitCommand kPanelInit[]{
 #include "ili9881_5inch.inc"
 };
 
@@ -118,7 +214,7 @@ esp_err_t reset_panel() {
 		if (detected == ESP_OK) {
 			break;
 		}
-		delay_ms(100);
+		(void)usleep(100 * 1000);
 	}
 	if (detected != ESP_OK) {
 		ESP_LOGE(
@@ -134,23 +230,24 @@ esp_err_t reset_panel() {
 	uint8_t id{};
 	ESP_RETURN_ON_ERROR(i2c_master_transmit(panel_mcu, &id_reg, 1, 50), TAG,
 						"check display power and ribbon");
-	delay_ms(6);
+	(void)usleep(6 * 1000);
 	ESP_RETURN_ON_ERROR(i2c_master_receive(panel_mcu, &id, 1, 50), TAG,
 						"MCU identification");
 	ESP_RETURN_ON_FALSE((id & 15) == 8 || (id & 15) == 9, ESP_ERR_NOT_SUPPORTED,
 						TAG, "unknown 5-inch panel ID 0x%02x", id);
-	ESP_RETURN_ON_ERROR(write_panel_reg(3, 0), TAG, "backlight off");
+	ESP_RETURN_ON_ERROR(write_panel_reg(kBacklightRegister, 0), TAG,
+						"backlight off");
 	ESP_RETURN_ON_ERROR(write_panel_reg(2, 0), TAG, "assert reset");
-	delay_ms(20);
+	(void)usleep(20 * 1000);
 	ESP_RETURN_ON_ERROR(write_panel_reg(2, 3), TAG,
 						"release LCD and touch reset");
-	delay_ms(50);
+	(void)usleep(50 * 1000);
 	ESP_RETURN_ON_ERROR(add_device(bus, 0x5d, &touch), TAG, "GT911");
 	ESP_RETURN_ON_ERROR(i2c_master_probe(bus, 0x5d, 50), TAG, "probe GT911");
 	ESP_LOGI(TAG, "Touch Display 2 revision 0x%02x and GT911 detected", id);
 	return ESP_OK;
 }
-esp_err_t start_panel() {
+esp_err_t init_panel() {
 	ESP_RETURN_ON_ERROR(reset_panel(), TAG, "panel reset");
 	esp_ldo_channel_config_t power{};
 	power.chan_id = 3;
@@ -169,7 +266,7 @@ esp_err_t start_panel() {
 	dbi.lcd_cmd_bits = 8;
 	dbi.lcd_param_bits = 8;
 	ESP_RETURN_ON_ERROR(esp_lcd_new_panel_io_dbi(dsi, &dbi, &io), TAG, "DCS");
-	for (auto [command, value] : initialization) {
+	for (auto [command, value] : kPanelInit) {
 		const uint8_t page[]{0x98, 0x81, value};
 		const bool select_page = command == 0xff;
 		ESP_RETURN_ON_ERROR(
@@ -182,15 +279,15 @@ esp_err_t start_panel() {
 						"tear mode");
 	ESP_RETURN_ON_ERROR(esp_lcd_panel_io_tx_param(io, 0x11, nullptr, 0), TAG,
 						"sleep out");
-	delay_ms(120);
+	(void)usleep(120 * 1000);
 	esp_lcd_dpi_panel_config_t dpi{};
 	// Match the 240 MHz source divided by three to avoid horizontal timing
 	// compensation.
 	dpi.dpi_clock_freq_mhz = 80.0F;
-	dpi.in_color_format = LCD_COLOR_FMT_RGB888;
+	dpi.in_color_format = LCD_COLOR_FMT_RGB565;
 	dpi.out_color_format = LCD_COLOR_FMT_RGB888;
-	dpi.video_timing.h_size = PANEL_W;
-	dpi.video_timing.v_size = PANEL_H;
+	dpi.video_timing.h_size = kPanelWidth;
+	dpi.video_timing.v_size = kPanelHeight;
 	dpi.video_timing.hsync_front_porch = 110;
 	dpi.video_timing.hsync_pulse_width = 2;
 	dpi.video_timing.hsync_back_porch = 105;
@@ -200,13 +297,13 @@ esp_err_t start_panel() {
 	ESP_RETURN_ON_ERROR(esp_lcd_new_panel_dpi(dsi, &dpi, &lcd), TAG, "DPI");
 	void* buffer{};
 	ESP_RETURN_ON_ERROR(esp_lcd_dpi_panel_get_frame_buffer(lcd, 1, &buffer),
-						TAG, "scanout");
-	scanout = static_cast<lv_color_t*>(buffer);
-	std::fill_n(scanout, PANEL_W * PANEL_H, lv_color_t{});
-	ESP_RETURN_ON_ERROR(
-		esp_lcd_panel_draw_bitmap(lcd, 0, 0, PANEL_W, PANEL_H, scanout), TAG,
-		"black margins");
-	ESP_RETURN_ON_ERROR(esp_lcd_panel_init(lcd), TAG, "start scanout");
+						TAG, "frame buffer");
+	frame_buffer = static_cast<lv_color16_t*>(buffer);
+	std::fill_n(frame_buffer, kPanelWidth * kPanelHeight, lv_color16_t{});
+	ESP_RETURN_ON_ERROR(esp_lcd_panel_draw_bitmap(lcd, 0, 0, kPanelWidth,
+												  kPanelHeight, frame_buffer),
+						TAG, "black frame");
+	ESP_RETURN_ON_ERROR(esp_lcd_panel_init(lcd), TAG, "start frame_buffer");
 	ESP_RETURN_ON_ERROR(esp_lcd_panel_io_tx_param(io, 0x29, nullptr, 0), TAG,
 						"display on");
 	return esp_register_shutdown_handler(blank_backlight);
@@ -214,70 +311,90 @@ esp_err_t start_panel() {
 }  // namespace
 
 static void run_display(void*) {
-	if (start_panel() != ESP_OK) {
+	if (init_panel() != ESP_OK) {
 		vTaskDelete(nullptr);
 		return;
 	}
 	lv_init();
 	lv_tick_set_cb(
 		[] { return static_cast<uint32_t>(esp_timer_get_time() / 1000); });
-	auto* panel = lv_display_create(display::WIDTH, display::HEIGHT);
-	constexpr size_t bytes = display::WIDTH * 32 * sizeof(uint16_t);
-	void* pixels = heap_caps_aligned_alloc(
-		LV_DRAW_BUF_ALIGN, bytes, MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT);
-	if (!pixels) {
-		pixels = heap_caps_aligned_alloc(LV_DRAW_BUF_ALIGN, bytes,
-										 MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT);
-	}
-	ESP_ERROR_CHECK(panel && pixels ? ESP_OK : ESP_ERR_NO_MEM);
-	lv_display_set_color_format(panel, LV_COLOR_FORMAT_RGB565);
-	lv_display_set_buffers(panel, pixels, nullptr, bytes,
-						   LV_DISPLAY_RENDER_MODE_PARTIAL);
-	lv_display_set_flush_cb(panel, flush);
+	auto* lvgl_display = lv_display_create(kPanelWidth, kPanelHeight);
+	ESP_ERROR_CHECK(lvgl_display ? ESP_OK : ESP_ERR_NO_MEM);
+	lv_display_set_rotation(lvgl_display, LV_DISPLAY_ROTATION_270);
+	ppa_client_config_t accelerator{};
+	accelerator.oper_type = PPA_OPERATION_SRM;
+	ESP_ERROR_CHECK(ppa_register_client(&accelerator, &rotator));
+	constexpr size_t bytes =
+		display::WIDTH * display::HEIGHT * sizeof(lv_color16_t);
+	void* pixels = heap_caps_aligned_calloc(
+		LV_DRAW_BUF_ALIGN, 1, bytes, MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT);
+	ESP_ERROR_CHECK(pixels ? ESP_OK : ESP_ERR_NO_MEM);
+	lv_display_set_color_format(lvgl_display, LV_COLOR_FORMAT_RGB565);
+	lv_display_set_buffers(lvgl_display, pixels, nullptr, bytes,
+						   LV_DISPLAY_RENDER_MODE_DIRECT);
+	lv_display_set_flush_cb(lvgl_display, flush);
 	auto* input = lv_indev_create();
 	ESP_ERROR_CHECK(input ? ESP_OK : ESP_ERR_NO_MEM);
 	lv_indev_set_type(input, LV_INDEV_TYPE_POINTER);
-	lv_indev_set_display(input, panel);
+	lv_indev_set_display(input, lvgl_display);
 	lv_indev_set_read_cb(input, read_touch);
-	display::Actions actions{};
-	actions.set_dark_theme = [](bool dark) {
-		model.dark_theme = dark;
-		display::update(model);
+	const auto show_model = [](bool starting) {
+		if (const display::ViewState* changed =
+				display::update_model(starting)) {
+			view_state = *changed;
+			view_state.brightness_adjustable = true;
+			display::update(view_state);
+		}
 	};
-	actions.set_radar_range = [](uint8_t range) {
-		model.radar_range_nm = range;
-		display::update(model);
-	};
-	constexpr auto power =
-		POWER_MODE_UNKNOWN;  // The Nano has no carrier power slider.
-	model.mode = display::screen_mode(power, true);
-	model.device_name = device_info()->device_id;
-	model.version = esp_app_get_description()->version;
-	display::create(panel, actions);
-	display::update(model);
-#if CONFIG_AIRGREP_FPS_OVERLAY
-	display::attach_stats_overlay(panel);
-#endif
-	lv_refr_now(panel);
-	ESP_ERROR_CHECK(write_panel_reg(3, 0x9f));
-	ESP_LOGI(TAG, "Backlight on after first 800x480 frame");
+	display::create(lvgl_display, display::with_device_settings(kActions));
+	show_model(true);
+	lv_refr_now(lvgl_display);
+	uint8_t duty = backlight_target_duty();
+	uint8_t written_backlight_value = backlight_value(duty);
+	ESP_ERROR_CHECK(
+		write_panel_reg(kBacklightRegister, written_backlight_value));
+	ESP_LOGI(TAG, "Backlight on after first %dx%d frame", display::WIDTH,
+			 display::HEIGHT);
 	const uint32_t first_frame = lv_tick_get();
 	for (;;) {
-		if (model.mode == display::Mode::starting &&
-			lv_tick_elaps(first_frame) >= 2000) {
-			model.mode = display::screen_mode(power, false);
-			display::update(model);
+		show_model(lv_tick_elaps(first_frame) < 2000);
+		const uint32_t now = lv_tick_get();
+		const uint8_t target_duty = backlight_target_duty();
+		const bool screen_lit = charger_screen.shown(
+			view_state.mode == display::Mode::charger,
+			lv_indev_get_state(input) == LV_INDEV_STATE_PRESSED,
+			view_state.health_bits, now);
+		// A dark screen is off at once and comes back as a ramp.
+		const int from_console = console_duty;
+		duty = from_console >= 0 ? static_cast<uint8_t>(from_console)
+			   : screen_lit ? brightness::step_duty_toward(duty, target_duty)
+							: 0;
+		const uint8_t value = backlight_value(duty);
+		if (value != written_backlight_value && !blanked &&
+			write_panel_reg(kBacklightRegister, value) == ESP_OK) {
+			written_backlight_value = value;
 		}
-		delay_ms(std::clamp<uint32_t>(lv_timer_handler(), 1, 20));
+		vTaskDelay(pdMS_TO_TICKS(
+			std::clamp<uint32_t>(lv_timer_handler(), 1, LV_DEF_REFR_PERIOD)));
 	}
 }
 
-extern "C" void app_main(void) {
-	(void)device_info();
-	ESP_ERROR_CHECK(xTaskCreate(run_display, "display", 16384, nullptr, 5,
-								nullptr) == pdPASS
-						? ESP_OK
-						: ESP_ERR_NO_MEM);
-	ESP_ERROR_CHECK_WITHOUT_ABORT(start_p4_maintenance());
-	ESP_ERROR_CHECK_WITHOUT_ABORT(usb::start());
+esp_err_t display::start_panel() {
+	ESP_RETURN_ON_ERROR(display::subscribe_model(), TAG, "model");
+	return xTaskCreate(run_display, "display", 16384, nullptr, 5, nullptr) ==
+				   pdPASS
+			   ? ESP_OK
+			   : ESP_ERR_NO_MEM;
+}
+
+esp_err_t display::register_panel_commands() {
+	esp_console_cmd_t command{};
+	command.command = "brightness";
+	command.help =
+		"Set the backlight to a duty of 0 to 31. Without a duty, return to "
+		"the brightness steps.";
+	command.hint = "[<duty>]";
+	command.func = brightness_command;
+	ESP_RETURN_ON_ERROR(console_register(&command), TAG, "brightness");
+	return ESP_OK;
 }

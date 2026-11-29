@@ -30,6 +30,7 @@ Note that the remaining time indicates time to well-clear-lost.
 * Ground speed: 10 kts, ±50 kt around own speed, 0 to 500 kt
 * Altitude: 250 ft steps,  ±2000 ft around own altitude, not below 0
 * Vertical speed: Omitted
+* Recovery: A way out counts when it holds for 10 s. The DAIDALUS default is 3 s, with which the recovery Bands flicker from second to second
 
 == Precision
 
@@ -43,7 +44,6 @@ The ESP32 has a single-precision FPU so any `double` computation would happen in
 | Predicted time to closest approach | 0.008 s | 0.101 s | 0.290 s
 |===
 
-== File access and errors
+== File access
 
-`DAIDALUS_FILE_IO` defaults on for native builds.
-IDF uses `CONFIG_DAIDALUS_FILE_IO` default off.
+Every build compiles the fork without its file readers and writers (`DAIDALUS_FILE_IO=0`).

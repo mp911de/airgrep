@@ -2,6 +2,7 @@
 
 #include <cstddef>
 #include <cstdint>
+#include <optional>
 
 // The CSBEE traffic lines of the ADSBee airgrep profile, decoded into Target
 // and Stats. #A: one Mode S aircraft, #F: one FLARM target, #S: the statistics
@@ -9,10 +10,10 @@
 // normalized so a Target reads the same whatever the source: feet, knots, feet
 // per minute, degrees true.
 namespace traffic {
-#define TRAFFIC_AIRCRAFT_PREFIX "#A:"
-#define TRAFFIC_FLARM_PREFIX "#F:"
-#define TRAFFIC_STATS_PREFIX "#S:"
-#define TRAFFIC_CALLSIGN_SIZE 9
+inline constexpr char kAircraftPrefix[] = "#A:";
+inline constexpr char kFlarmPrefix[] = "#F:";
+inline constexpr char kStatsPrefix[] = "#S:";
+inline constexpr int kCallsignSize = 9;
 
 enum class Source : uint8_t {
 	adsb,        // 1090 ADS-B with an ICAO address, DF17 or DF18 CF=0
@@ -23,20 +24,72 @@ enum class Source : uint8_t {
 	flarm,
 };
 
-constexpr size_t source_count = 6;
+constexpr size_t source_count = static_cast<size_t>(Source::flarm) + 1;
+
+struct TargetId {
+	uint32_t address;
+	Source source;
+
+	friend constexpr bool operator==(const TargetId&,
+									 const TargetId&) = default;
+};
 
 enum class FlarmAddressType : uint8_t { icao, synthetic };
+constexpr size_t flarm_address_type_count =
+	static_cast<size_t>(FlarmAddressType::synthetic) + 1;
+
+enum class TargetKind : uint8_t {
+	unknown,
+	light,
+	airliner,
+	glider,
+	helicopter,
+	balloon
+};
+
+enum class VerticalTrend : int8_t { descending = -1, level = 0, climbing = 1 };
 
 enum class FlarmMovement : uint8_t { unknown, ground, flying, circling };
 enum class FlarmUrgency : uint8_t { normal, high, pan_pan, mayday };
 
+// The ADSBee emitter category codes the Target kind tells apart.
+enum EmitterCategory : uint8_t {
+	kCategoryLight = 1,
+	kCategorySmall = 2,
+	kCategoryLarge = 3,
+	kCategoryHighVortex = 4,
+	kCategoryHeavy = 5,
+	kCategoryHighPerformance = 6,
+	kCategoryRotorcraft = 7,
+	kCategoryGlider = 9,
+	kCategoryLighterThanAir = 10,
+	kCategoryUltralight = 12
+};
+// The FLARM aircraft type codes the Target kind tells apart.
+enum FlarmAircraftType : uint8_t {
+	kFlarmGlider = 1,
+	kFlarmTowPlane = 2,
+	kFlarmHelicopter = 3,
+	kFlarmDropPlane = 5,
+	kFlarmHangGlider = 6,
+	kFlarmParaglider = 7,
+	kFlarmPiston = 8,
+	kFlarmJet = 9,
+	kFlarmGyrocopter = 10,
+	kFlarmBalloon = 11,
+	kFlarmAirship = 12
+};
+
 struct Target {
 	uint32_t address = 0;  // 24 bit, qualifier stripped
 	Source source = Source::adsb;
+	// The pilot silenced it. Only the table sets it, and it lasts while the
+	// table holds the Target.
+	bool muted = false;
 	int64_t last_seen_us = 0;
 
-	char callsign[TRAFFIC_CALLSIGN_SIZE]{};  // trimmed, empty when unknown
-	int16_t squawk = -1;                     // -1 unknown
+	char callsign[kCallsignSize]{};  // trimmed, empty when unknown
+	int16_t squawk = -1;             // -1 unknown
 	bool airborne = false;
 	bool position_valid = false, baro_alt_valid = false, gnss_alt_valid = false;
 	bool direction_valid = false, speed_valid = false;
@@ -70,8 +123,23 @@ struct Target {
 		0;  // the ADSBee's age of the last frame when it reported
 	uint8_t flarm_version = 0, flarm_version_max = 0;
 	uint16_t flarm_frames = 0;
+
+	// From the FLARM aircraft type of a FLARM Target, from the emitter
+	// category of any other.
+	TargetKind kind() const;
+
+	constexpr VerticalTrend vertical_trend() const {
+		constexpr int16_t kTrendFpm = 100;
+		const int16_t rate_fpm = baro_rate_valid   ? baro_rate_fpm
+								 : gnss_rate_valid ? gnss_rate_fpm
+												   : int16_t{0};
+		return rate_fpm >= kTrendFpm    ? VerticalTrend::climbing
+			   : rate_fpm <= -kTrendFpm ? VerticalTrend::descending
+										: VerticalTrend::level;
+	}
 };
 
+inline constexpr size_t kMaxTargets = 512;
 inline constexpr int kHistorySeconds = 60;
 
 enum class Sample : uint8_t { none, held, fresh };
@@ -88,6 +156,12 @@ struct Position {
 	int16_t speed_kt = 0;
 	Sample sample = Sample::none;
 	AltitudeDatum altitude_datum = AltitudeDatum::unknown;
+
+	// The ADSBee repeats the coordinates of a Target unchanged until the
+	// Target reports new ones, so exact equality is meant.
+	constexpr bool is_at(float other_latitude, float other_longitude) const {
+		return latitude == other_latitude && longitude == other_longitude;
+	}
 };
 
 // A Target with its past, the newest second first.
@@ -144,11 +218,12 @@ bool decode_aircraft(const char* text, size_t length, Target& out);
 bool decode_flarm(const char* text, size_t length, Target& out);
 bool decode_stats(const char* text, size_t length, Stats& out);
 
-// Great circle distance in nautical miles and initial bearing in degrees true
-// from the reference to the target. False when the target has no position.
-bool relative_position(const Target& target, float ref_latitude,
-					   float ref_longitude, float& distance_nm,
-					   float& bearing_deg);
+struct RelativePosition {
+	float distance_nm, true_bearing_deg;
+};
+std::optional<RelativePosition> relative_position(const Target& target,
+												  float ref_latitude,
+												  float ref_longitude);
 
 const char* source_name(Source source);
 // ADS-B emitter category as the web shows it, A3 style, or the raw code.

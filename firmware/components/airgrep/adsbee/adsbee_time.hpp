@@ -4,17 +4,17 @@
 #include <cstdint>
 
 namespace adsbee {
-#define ADSBEE_TIME_PING_COMMAND "AT+TIME_PING="
-#define ADSBEE_TIME_PING_REPLY "TIME_PING="
-#define ADSBEE_TIME_PING_COUNT 5
-#define ADSBEE_TIME_PING_SPACING_MS 200
-#define ADSBEE_TIME_PING_WINDOW_MS 150
-#define ADSBEE_TIME_SYNC_PERIOD_MS 300000
-#define ADSBEE_TIME_SYNC_DELAY_MS 3000
-#define ADSBEE_TIME_SYNC_JITTER_MS 5000
+inline constexpr char kTimePingCommand[] = "AT+TIME_PING=";
+inline constexpr char kTimePingReply[] = "TIME_PING=";
+inline constexpr int kTimePingCount = 5;
+inline constexpr int kTimePingSpacingMs = 200;
+inline constexpr int kTimePingWindowMs = 150;
+inline constexpr int kTimeSyncPeriodMs = 300000;
+inline constexpr int kTimeSyncDelayMs = 3000;
+inline constexpr int kTimeSyncJitterMs = 5000;
 // Corrections above this step the clock, smaller ones slew so time never runs
 // backwards.
-#define ADSBEE_TIME_STEP_THRESHOLD_US 1000000
+inline constexpr int kTimeStepThresholdUs = 1000000;
 
 // Reply to AT+TIME_PING=<echo>: TIME_PING=<echo>,<epoch_ms>,<pps_count>.
 struct TimePing {

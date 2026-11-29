@@ -9,7 +9,7 @@
 #include "power_mode.h"
 
 namespace health {
-enum : uint16_t {
+enum : uint32_t {
 	kRequiredI2cDeviceMissing = 1 << 0,
 	kAdsbee = 1 << 1,
 	kGnss = 1 << 2,
@@ -26,10 +26,20 @@ enum : uint16_t {
 	kBatteryCold = 1 << 13,
 	kMemory = 1 << 14,
 	kCpu = 1 << 15,
+	kConflictEngine = 1 << 16,
 };
-constexpr uint16_t kFailures = kRequiredI2cDeviceMissing | kAdsbee | kGnss |
+constexpr uint32_t kFailures = kRequiredI2cDeviceMissing | kAdsbee | kGnss |
 							   kAntennaShort | kChargerOvervoltage |
-							   kChargerOverheated | kBatteryOverheated;
+							   kChargerOverheated | kBatteryOverheated |
+							   kConflictEngine;
+
+enum class Severity : uint8_t { ok, caution, failure };
+
+constexpr Severity severity(uint32_t mask) {
+	return mask & kFailures ? Severity::failure
+		   : mask           ? Severity::caution
+							: Severity::ok;
+}
 
 struct HealthInputs {
 	int64_t now_us = 0;
@@ -46,17 +56,17 @@ struct HealthInputs {
 	bool target_decided = false;
 	charger::ChargeStop stop = charger::ChargeStop::none;
 	bool battery_low = false;
-	// The carrier gauge measures the pack and the thermistor sits in it.
 	bool battery_absent = false;
 	size_t internal_free = 0, internal_total = 0, psram_free = 0,
 		   psram_total = 0;
 	bool cpu_high = false;
+	bool conflict_engine_failed = false;
 };
 
-uint16_t evaluate_health(power_mode_t mode, const HealthInputs& s);
+uint32_t evaluate_health(power_mode_t mode, const HealthInputs& s);
 // True once every component the mode needs is ready, so a check after a mode
 // change need not wait for the periodic one.
 bool ready(power_mode_t mode, const HealthInputs& s);
 // "OK (0x0)" or "ALERT (0x206 adsbee, gnss, barometer)".
-void format(uint16_t mask, char* out, size_t size);
+void format(uint32_t mask, char* out, size_t size);
 }

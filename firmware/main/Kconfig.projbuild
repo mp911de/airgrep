@@ -11,7 +11,7 @@ menu "airgrep"
 
 	config AIRGREP_TEST_TAGS
 		string "Unity tags to run at boot, space separated"
-		default "[adsbee] [loop] [logs] [expander] [charger] [battery] [barometer] [fusb] [buzzer]"
+		default ""
 		help
 			Tests with these tags run after boot in the test build, then the
 			Unity menu opens. Empty runs nothing and opens the menu directly.
@@ -22,17 +22,6 @@ menu "airgrep"
 		help
 			Boots the normal loop, then runs the hardware checks and prints
 			one "HWTEST <name> PASS|FAIL <detail>" line per check.
-
-	config AIRGREP_FPS_OVERLAY
-		bool "Show live display statistics"
-		default n
-
-	config AIRGREP_PROFILER
-		bool "LVGL draw profiler"
-		default y if AIRGREP_HWTEST
-		help
-			Hooks the LVGL draw calls for the render_profile hardware check.
-			It costs time on every draw, so release builds leave it out.
 
 	config AIRGREP_DISPLAY
 		string "Display variant"

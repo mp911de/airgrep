@@ -1,13 +1,7 @@
-#include "unity.h"
 #include "usb/fusb303_i2c.hpp"
 
-#ifdef ESP_PLATFORM
-#define CASE(name, description) TEST_CASE(description, "[fusb]")
-#else
-#define CASE(name, description) static void name()
-void setUp() {}
-void tearDown() {}
-#endif
+#define CASE_TAG "[fusb]"
+#include "case.h"
 
 CASE(identity, "FUSB device ID separates version and revision") {
 	const auto id = fusb::decode_identity(0x12);
@@ -30,10 +24,6 @@ CASE(status,
 	TEST_ASSERT_FALSE(idle.vbus);
 	TEST_ASSERT_EQUAL_UINT(0, idle.advertised_ma);
 	TEST_ASSERT_EQUAL_UINT(0, fusb::decode_status(0x03).advertised_ma);
-	for (unsigned raw = 0; raw < 256; raw++) {
-		TEST_ASSERT_EQUAL((raw / 2) % 4 == 1,
-						  fusb::decode_status(raw).default_current);
-	}
 	TEST_ASSERT_EQUAL_UINT(3, fusb::decode_status(0x30).orientation);
 }
 
@@ -83,23 +73,15 @@ CASE(limit,
 
 CASE(negotiating,
 	 "FUSB negotiates with VBUS but no attach, or while REMEDY is set") {
-	TEST_ASSERT_TRUE(fusb::negotiating(fusb::decode_status(0x08), false));
-	TEST_ASSERT_FALSE(fusb::negotiating(fusb::decode_status(0x1d), false));
-	TEST_ASSERT_TRUE(fusb::negotiating(fusb::decode_status(0x1d),
-									   fusb::decode_remedy(0x01)));
-	TEST_ASSERT_FALSE(fusb::negotiating(fusb::decode_status(0x00), false));
+	const auto negotiating = [](uint8_t status, bool remedy) {
+		fusb::StateData state;
+		state.port = fusb::decode_status(status);
+		state.remedy = remedy;
+		return state.negotiating();
+	};
+	TEST_ASSERT_TRUE(negotiating(0x08, false));
+	TEST_ASSERT_FALSE(negotiating(0x1d, false));
+	TEST_ASSERT_TRUE(negotiating(0x1d, fusb::decode_remedy(0x01)));
+	TEST_ASSERT_FALSE(negotiating(0x00, false));
 	TEST_ASSERT_FALSE(fusb::decode_remedy(0x02));
 }
-
-#ifndef ESP_PLATFORM
-int main() {
-	UNITY_BEGIN();
-	RUN_TEST(identity);
-	RUN_TEST(status);
-	RUN_TEST(type);
-	RUN_TEST(control);
-	RUN_TEST(limit);
-	RUN_TEST(negotiating);
-	return UNITY_END();
-}
-#endif

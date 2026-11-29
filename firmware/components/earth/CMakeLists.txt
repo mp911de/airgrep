@@ -1,0 +1,8 @@
+set(srcs "atmosphere.cpp" "great_circle.cpp" "units.cpp")
+if (ESP_PLATFORM)
+    idf_component_register(SRCS ${srcs} INCLUDE_DIRS "include")
+    return()
+endif ()
+add_library(earth STATIC ${srcs})
+target_include_directories(earth PUBLIC "include")
+set_target_properties(earth PROPERTIES CXX_STANDARD 23 CXX_STANDARD_REQUIRED ON)

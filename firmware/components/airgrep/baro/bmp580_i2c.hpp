@@ -48,7 +48,6 @@ struct Iir {
 };
 
 Iir decode_iir(uint8_t raw);
-float pressure_altitude(float hpa);
 
 // State::data mirrors TEMP_DATA_XLSB..PRESS_DATA_MSB, registers 0x1D..0x22.
 static constexpr size_t kDataTemperatureOffset = 0;
