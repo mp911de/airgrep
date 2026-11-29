@@ -72,6 +72,11 @@ if(lvgl_ui)
     endif()
 endif()
 
+if(CONFIG_LV_USE_PROFILER)
+    idf_component_get_property(lvgl_lib lvgl__lvgl COMPONENT_LIB)
+    target_include_directories(${lvgl_lib} PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/components/hwtest")
+endif()
+
 # The variant is the build directory name, the preset's binaryDir: s3+800x480-touch. Each build also
 # leaves its image in build/images, named for the variant and the version the image reports.
 get_filename_component(AIRGREP_VARIANT "${CMAKE_BINARY_DIR}" NAME)
