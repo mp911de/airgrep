@@ -1,6 +1,5 @@
 #include "radar_outline.h"
 #include "airgrep_ui.h"
-#include "display/render_study.h"
 #include <stdlib.h>
 
 #ifdef ESP_PLATFORM
@@ -12,12 +11,11 @@
     #include "lvgl_private/lvgl_private.h"
 #endif
 
-enum { DIRECTIONS = 36, STEP_TENTHS = 100, GROUPS = 18, BOUNDED_SLOTS = 32 };
+enum { DIRECTIONS = 36, STEP_TENTHS = 100, PLAIN_AND_OUTLINE = 2, GROUPS = PLAIN_AND_OUTLINE * RADAR_SYMBOL_COUNT };
 
 typedef struct {
     lv_image_dsc_t image;
     lv_point_t origin;
-    bool in_use;
 } atlas_mask_t;
 
 typedef struct {
@@ -28,12 +26,6 @@ typedef struct {
 
 static symbol_group_t * groups;
 static lv_display_t * owner;
-static uint32_t mask_count;
-static uint32_t pixel_bytes;
-static uint32_t cache_hits, cache_misses;
-static atlas_mask_t * bounded[BOUNDED_SLOTS];
-static size_t next_slot;
-static unsigned selection;
 
 static void * allocate(size_t size)
 {
@@ -45,87 +37,33 @@ static void * allocate(size_t size)
 #endif
 }
 
-void radar_symbol_atlas_usage(uint32_t * masks, uint32_t * bytes)
+static void display_deleted(lv_event_t * e)
 {
-    *masks = mask_count;
-    *bytes = pixel_bytes;
-}
-
-void radar_symbol_atlas_lookups(uint32_t * hits, uint32_t * misses)
-{
-    *hits = cache_hits;
-    *misses = cache_misses;
-}
-
-static void drop_mask(atlas_mask_t * entry)
-{
-    lv_image_cache_drop(&entry->image);
-    free((void *)entry->image.data);
-    entry->image.data = NULL;
-    pixel_bytes -= entry->image.data_size;
-    mask_count--;
-}
-
-/* Between completed refreshes, no queued image task still holds these descriptors. */
-void radar_symbol_atlas_release(void)
-{
-    if(!groups) {
-        return;
-    }
-    for(size_t g = 0; g < GROUPS; g++) {
+    LV_UNUSED(e);
+    for(size_t g = 0; groups && g < GROUPS; g++) {
         for(size_t d = 0; d < DIRECTIONS; d++) {
             atlas_mask_t * entry = &groups[g].direction[d];
             if(entry->image.data) {
-                drop_mask(entry);
+                lv_image_cache_drop(&entry->image);
+                free((void *)entry->image.data);
             }
         }
     }
     free(groups);
     groups = NULL;
-    for(size_t i = 0; i < BOUNDED_SLOTS; i++) {
-        bounded[i] = NULL;
-    }
-    next_slot = 0;
-    cache_hits = 0;
-    cache_misses = 0;
+    owner = NULL;
 }
 
-static void display_event(lv_event_t * e)
-{
-    lv_event_code_t code = lv_event_get_code(e);
-    if(code == LV_EVENT_DELETE) {
-        radar_symbol_atlas_release();
-        owner = NULL;
-    }
-    else if(code == LV_EVENT_RENDER_START) {
-        unsigned mode = airgrep_render_study_flags & (RENDER_STUDY_DRAW_TEN | RENDER_STUDY_DRAW_TEN_BOUNDED);
-        if(mode != selection) {
-            radar_symbol_atlas_release();
-            selection = mode;
-        }
-        if(mode == RENDER_STUDY_DRAW_TEN_BOUNDED) {
-            for(size_t i = 0; i < BOUNDED_SLOTS; i++) {
-                if(bounded[i]) {
-                    bounded[i]->in_use = false;
-                }
-            }
-        }
-    }
-}
-
-static bool attach(lv_display_t * display, unsigned mode)
+static bool attach(lv_display_t * display)
 {
     if(!display || (owner && owner != display)) {
         return false;
     }
     if(!owner) {
-        if(!lv_display_add_event_cb(display, display_event, LV_EVENT_ALL, NULL)) {
+        if(!lv_display_add_event_cb(display, display_deleted, LV_EVENT_DELETE, NULL)) {
             return false;
         }
         owner = display;
-    }
-    if(groups && selection != mode) {
-        radar_symbol_atlas_release();
     }
     if(!groups) {
         size_t bytes = GROUPS * sizeof(*groups);
@@ -134,7 +72,6 @@ static bool attach(lv_display_t * display, unsigned mode)
             return false;
         }
         lv_memset(groups, 0, bytes);
-        selection = mode;
     }
     return true;
 }
@@ -194,25 +131,7 @@ static bool rasterize(atlas_mask_t * entry, const lv_draw_image_dsc_t * transfor
     entry->image = (lv_image_dsc_t){.header = {.magic = LV_IMAGE_HEADER_MAGIC, .cf = LV_COLOR_FORMAT_A8,
                                                .w = width, .h = height, .stride = stride},
                                    .data_size = size, .data = pixels};
-    mask_count++;
-    pixel_bytes += size;
     return true;
-}
-
-static atlas_mask_t ** reusable_slot(void)
-{
-    for(size_t i = 0; i < BOUNDED_SLOTS; i++) {
-        atlas_mask_t ** slot = &bounded[next_slot];
-        next_slot = (next_slot + 1) % BOUNDED_SLOTS;
-        if(!*slot || !(*slot)->in_use) {
-            if(*slot) {
-                drop_mask(*slot);
-                *slot = NULL;
-            }
-            return slot;
-        }
-    }
-    return NULL;
 }
 
 static atlas_mask_t * get_mask(const lv_draw_image_dsc_t * transform)
@@ -225,26 +144,9 @@ static atlas_mask_t * get_mask(const lv_draw_image_dsc_t * transform)
         group->source = transform->src;
         group->scale = transform->scale_x;
         atlas_mask_t * entry = &group->direction[transform->rotation / STEP_TENTHS];
-        if(!entry->image.data) {
-            cache_misses++;
-            atlas_mask_t ** slot = NULL;
-            if(selection == RENDER_STUDY_DRAW_TEN_BOUNDED) {
-                slot = reusable_slot();
-                if(!slot) {
-                    return NULL;
-                }
-            }
-            if(!rasterize(entry, transform)) {
-                return NULL;
-            }
-            if(slot) {
-                *slot = entry;
-            }
+        if(!entry->image.data && !rasterize(entry, transform)) {
+            return NULL;
         }
-        else {
-            cache_hits++;
-        }
-        entry->in_use = true;
         return entry;
     }
     return NULL;
@@ -255,7 +157,7 @@ bool radar_symbol_atlas_draw(lv_layer_t * layer, lv_draw_image_dsc_t * image, co
     const lv_image_dsc_t * src = image->src;
     if(!src || image->scale_y != image->scale_x ||
        image->pivot.x != (int32_t)(src->header.w / 2) || image->pivot.y != (int32_t)(src->header.h / 2) ||
-       !attach(lv_refr_get_disp_refreshing(), airgrep_render_study_flags & (RENDER_STUDY_DRAW_TEN | RENDER_STUDY_DRAW_TEN_BOUNDED))) {
+       !attach(lv_refr_get_disp_refreshing())) {
         return false;
     }
     int32_t angle = (image->rotation % 3600 + 3600) % 3600;
@@ -277,17 +179,15 @@ bool radar_symbol_atlas_draw(lv_layer_t * layer, lv_draw_image_dsc_t * image, co
     return true;
 }
 
-enum { DETAILED_SYMBOLS = 6 };
-
 static const void * detailed_symbol(unsigned index)
 {
-    const void * symbols[DETAILED_SYMBOLS] = {
+    const void * symbols[RADAR_KIND_SYMBOL_COUNT] = {
         symbol_light, symbol_airliner, symbol_glider, symbol_helicopter, symbol_balloon, symbol_unknown
     };
     return symbols[index];
 }
 
-static bool warm_symbol(const lv_image_dsc_t * symbol, int32_t scale, unsigned first, unsigned count, void (*yield)(void))
+static bool warm_symbol(const lv_image_dsc_t * symbol, int32_t scale, unsigned direction)
 {
     if(!symbol) {
         return false;
@@ -305,14 +205,9 @@ static bool warm_symbol(const lv_image_dsc_t * symbol, int32_t scale, unsigned f
         transform.scale_x = scale;
         transform.scale_y = scale;
         transform.pivot = (lv_point_t){(int32_t)(src->header.w / 2), (int32_t)(src->header.h / 2)};
-        for(unsigned d = first; d < first + count; d++) {
-            transform.rotation = (int32_t)d * STEP_TENTHS;
-            if(!get_mask(&transform)) {
-                return false;
-            }
-        }
-        if(yield) {
-            yield();
+        transform.rotation = (int32_t)direction * STEP_TENTHS;
+        if(!get_mask(&transform)) {
+            return false;
         }
     }
     return true;
@@ -320,13 +215,12 @@ static bool warm_symbol(const lv_image_dsc_t * symbol, int32_t scale, unsigned f
 
 bool radar_symbol_atlas_warm_next(lv_display_t * display, bool simple, unsigned bucket)
 {
-    unsigned mode = airgrep_render_study_flags & (RENDER_STUDY_DRAW_TEN | RENDER_STUDY_DRAW_TEN_BOUNDED);
-    unsigned last = simple ? DIRECTIONS + 1 : DETAILED_SYMBOLS * DIRECTIONS;
-    if(mode != RENDER_STUDY_DRAW_TEN || bucket > last || !attach(display, mode)) {
+    unsigned last = simple ? DIRECTIONS + 1 : RADAR_KIND_SYMBOL_COUNT * DIRECTIONS;
+    if(bucket > last || !attach(display)) {
         return false;
     }
     if(bucket == 0) {
-        return warm_symbol(simple ? symbol_paper_plane : symbol_light, RADAR_OWN_SYMBOL_SCALE, 0, 1, NULL);
+        return warm_symbol(simple ? symbol_paper_plane : symbol_light, RADAR_OWN_SYMBOL_SCALE, 0);
     }
     const unsigned index = bucket - 1;
     const void * symbol = NULL;
@@ -336,20 +230,5 @@ bool radar_symbol_atlas_warm_next(lv_display_t * display, bool simple, unsigned 
     else {
         symbol = detailed_symbol(index / DIRECTIONS);
     }
-    return warm_symbol(symbol, RADAR_SYMBOL_SCALE, index % DIRECTIONS, 1, NULL) && bucket < last;
-}
-
-bool radar_symbol_atlas_prewarm(lv_display_t * display, void (*yield)(void))
-{
-    if(!attach(display, RENDER_STUDY_DRAW_TEN)) {
-        return false;
-    }
-    for(unsigned i = 0; i < DETAILED_SYMBOLS; i++) {
-        if(!warm_symbol(detailed_symbol(i), RADAR_SYMBOL_SCALE, 0, DIRECTIONS, yield)) {
-            return false;
-        }
-    }
-    return warm_symbol(symbol_simple, RADAR_SYMBOL_SCALE, 0, DIRECTIONS, yield) &&
-           warm_symbol(symbol_light, RADAR_OWN_SYMBOL_SCALE, 0, 1, yield) &&
-           warm_symbol(symbol_paper_plane, RADAR_OWN_SYMBOL_SCALE, 0, 1, yield);
+    return warm_symbol(symbol, RADAR_SYMBOL_SCALE, index % DIRECTIONS) && bucket < last;
 }

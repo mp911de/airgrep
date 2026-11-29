@@ -15,7 +15,6 @@
     #include "lvgl_private/lvgl_private.h"
 #endif
 
-#include "radar_recovery_study.h"
 typedef struct {
     int16_t x, y;
     uint8_t alpha, degree;
@@ -55,7 +54,7 @@ struct recovery_sectors {
     lv_draw_buf_t * mask;
     lv_area_t occupied[RECOVERY_GRID * RECOVERY_GRID];
     uint8_t visible[360];
-    bool prepared, phased;
+    bool prepared;
 };
 
 typedef struct {
@@ -83,24 +82,6 @@ void radar_recovery_release(struct recovery_sectors ** owner)
     }
     lv_free(cache);
     *owner = NULL;
-}
-
-static size_t recovery_sectors_bytes(const struct recovery_sectors * cache)
-{
-    if(!cache) {
-        return 0;
-    }
-    size_t total = sizeof(*cache) + sizeof(*cache->mask) + cache->mask->data_size;
-    for(size_t i = 0; i < RECOVERY_OCTANTS; i++) {
-        total += cache->rings[i].capacity * sizeof(recovery_pixel_t);
-    }
-    for(size_t i = 0; i < RECOVERY_ANGLES; i++) {
-        const recovery_spoke_t * spoke = &cache->spokes[i];
-        if(spoke->rows) {
-            total += (size_t)(spoke->bottom - spoke->top + 1) * sizeof(*spoke->rows);
-        }
-    }
-    return total;
 }
 
 static void recovery_store_pixels(void * user, int32_t x, int32_t y, int32_t length, uint8_t alpha)
@@ -316,15 +297,9 @@ static bool recovery_stamp_spoke(struct recovery_sectors * cache, int32_t deg, i
 
 static bool recovery_compose(struct recovery_sectors * cache, const radar_track_bands_t * bands, const uint8_t visible[360])
 {
-    int64_t phase_at = radar_recovery_profile ? radar_recovery_profile->now_us() : 0;
     lv_draw_buf_clear(cache->mask, NULL);
     for(int32_t i = 0; i < RECOVERY_GRID * RECOVERY_GRID; i++) {
         cache->occupied[i] = (lv_area_t){INT32_MAX, INT32_MAX, -1, -1};
-    }
-    if(radar_recovery_profile) {
-        int64_t now = radar_recovery_profile->now_us();
-        radar_recovery_profile->clear_us += (uint64_t)(now - phase_at);
-        phase_at = now;
     }
     for(size_t octant = 0; octant < RECOVERY_OCTANTS; octant++) {
         const uint8_t * active = visible + octant * 45;
@@ -340,19 +315,7 @@ static bool recovery_compose(struct recovery_sectors * cache, const radar_track_
             }
         }
     }
-    if(radar_recovery_profile) {
-        int64_t now = radar_recovery_profile->now_us();
-        radar_recovery_profile->rings_us += (uint64_t)(now - phase_at);
-        phase_at = now;
-    }
-    if(!cache->phased) {
-        for(int deg = 0; deg < 360; deg++) {
-            if(visible[deg] != visible[(deg + 359) % 360] && !recovery_stamp_spoke(cache, deg, 0)) {
-                return false;
-            }
-        }
-    }
-    for(uint32_t i = 0; cache->phased && i < bands->wedge_count; i++) {
+    for(uint32_t i = 0; i < bands->wedge_count; i++) {
         const radar_wedge_t * wedge = &bands->wedges[i];
         if(wedge->level != RADAR_BAND_RECOVERY || wedge->sweep_deg == 360) {
             continue;
@@ -366,9 +329,6 @@ static bool recovery_compose(struct recovery_sectors * cache, const radar_track_
            !recovery_stamp_spoke(cache, radar_bearing_deg(wedge->start_deg + wedge->sweep_deg), phase)) {
             return false;
         }
-    }
-    if(radar_recovery_profile) {
-        radar_recovery_profile->spokes_us += (uint64_t)(radar_recovery_profile->now_us() - phase_at);
     }
     lv_draw_buf_flush_cache(cache->mask, NULL);
     lv_memcpy(cache->visible, visible, sizeof(cache->visible));
@@ -398,9 +358,7 @@ bool radar_recovery_draw(struct recovery_sectors ** owner, lv_layer_t * layer, c
     if(!cache) {
         return false;
     }
-    bool phased = (airgrep_render_study_flags & RENDER_STUDY_RECOVERY_RUNTIME) != 0;
-    bool changed = !cache->prepared || phased != cache->phased || lv_memcmp(visible, cache->visible, sizeof(visible));
-    cache->phased = phased;
+    bool changed = !cache->prepared || lv_memcmp(visible, cache->visible, sizeof(visible));
     if(changed && !recovery_compose(cache, bands, visible)) {
         radar_recovery_release(owner);
         return false;
@@ -413,7 +371,6 @@ bool radar_recovery_draw(struct recovery_sectors ** owner, lv_layer_t * layer, c
     lv_area_t area = {center.x - cache->extent, center.y - cache->extent, center.x + cache->extent,
                       center.y + cache->extent};
     lv_area_t original_clip = layer->_clip_area;
-    int64_t submit_at = radar_recovery_profile ? radar_recovery_profile->now_us() : 0;
     for(int32_t i = 0; i < RECOVERY_GRID * RECOVERY_GRID; i++) {
         lv_area_t rect = cache->occupied[i];
         if(rect.x2 < rect.x1) {
@@ -425,8 +382,5 @@ bool radar_recovery_draw(struct recovery_sectors ** owner, lv_layer_t * layer, c
         }
     }
     layer->_clip_area = original_clip;
-    if(radar_recovery_profile) {
-        radar_recovery_profile->submit_us += (uint64_t)(radar_recovery_profile->now_us() - submit_at);
-    }
     return true;
 }
