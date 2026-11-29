@@ -29,7 +29,7 @@ jobs:
     name: Build (${{ matrix.preset }})
     runs-on: ubuntu-latest
     container:
-      image: espressif/idf:release-v6.1
+      image: espressif/idf:v6.1.1
     defaults:
       run:
         shell: bash
@@ -55,7 +55,7 @@ jobs:
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: /opt/esp/tools/tools/esp-clang
-          key: esp-clang-release-v6.1-${{ runner.arch }}
+          key: esp-clang-v6.1.1-${{ runner.arch }}
 
       - name: Install esp-clang
         run: |
@@ -91,7 +91,7 @@ jobs:
     name: Host tests and linters
     runs-on: ubuntu-latest
     container:
-      image: espressif/idf:release-v6.1
+      image: espressif/idf:v6.1.1
     defaults:
       run:
         shell: bash

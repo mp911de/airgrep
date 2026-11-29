@@ -341,18 +341,26 @@ static void run_display(void*) {
 		[] { return static_cast<uint32_t>(esp_timer_get_time() / 1000); });
 	auto* lvgl_display = lv_display_create(kPanelWidth, kPanelHeight);
 	ESP_ERROR_CHECK(lvgl_display ? ESP_OK : ESP_ERR_NO_MEM);
-	lv_display_set_rotation(lvgl_display, LV_DISPLAY_ROTATION_270);
+	lv_display_set_rotation(lvgl_display, LV_DISPLAY_ROTATION_90);
 	ppa_client_config_t accelerator{};
 	accelerator.oper_type = PPA_OPERATION_SRM;
 	ESP_ERROR_CHECK(ppa_register_client(&accelerator, &rotator));
-	constexpr size_t bytes =
-		display::WIDTH * display::HEIGHT * sizeof(lv_color16_t);
+	// LVGL checks the buffer with portrait rows and renders landscape rows,
+	// each padded to LV_DRAW_BUF_STRIDE_ALIGN.
+	const size_t bytes = std::max(
+		lv_draw_buf_width_to_stride(kPanelWidth, LV_COLOR_FORMAT_RGB565) *
+			kPanelHeight,
+		lv_draw_buf_width_to_stride(display::WIDTH, LV_COLOR_FORMAT_RGB565) *
+			display::HEIGHT);
 	void* pixels = heap_caps_aligned_calloc(
 		LV_DRAW_BUF_ALIGN, 1, bytes, MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT);
 	ESP_ERROR_CHECK(pixels ? ESP_OK : ESP_ERR_NO_MEM);
 	lv_display_set_color_format(lvgl_display, LV_COLOR_FORMAT_RGB565);
 	lv_display_set_buffers(lvgl_display, pixels, nullptr, bytes,
 						   LV_DISPLAY_RENDER_MODE_DIRECT);
+	ESP_ERROR_CHECK(lv_display_get_buf_active(lvgl_display)
+						? ESP_OK
+						: ESP_ERR_INVALID_SIZE);
 	lv_display_set_flush_cb(lvgl_display, flush);
 	auto* input = lv_indev_create();
 	ESP_ERROR_CHECK(input ? ESP_OK : ESP_ERR_NO_MEM);

@@ -32,4 +32,13 @@ menu "airgrep"
 			Defined here because the LVGL dependency is resolved from it in
 			every build, also in those without the display component.
 
+	config AIRGREP_DISPLAY_DEBUG
+		bool "Display render monitor"
+		depends on AIRGREP_BOARD_P4_NANO
+		default n
+		help
+			Records the phase LVGL is in, the frame rate and the render and
+			flush times. The display command prints them, and a stop of the
+			LVGL thread is logged.
+
 endmenu
