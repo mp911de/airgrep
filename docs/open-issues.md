@@ -20,10 +20,6 @@ The simulations rest on these. Each one changes a result if it is far off.
 
 ## Bench tests at bring-up
 
-- [ ] **Correct BT1 coin-cell holder polarity.** The PCB connects BT1 pad 1 to GNSS_CELL and pad 2 to GND, but the BS-CR2032-8 holder's positive side contact is connected to GND. Mark confirmed side-contact continuity to GND and no bottom-contact continuity to GND on the assembled board. Correct the polarity mapping for the next revision: positive side contact to GNSS_CELL, negative bottom contact to GND. Mark will rework the delivered boards himself. Keep the coin cell out until corrected and verify contact polarity before fitting it.
-
-- [ ] **Reduce GNSS PPS LED brightness.** Mark reports that D10 is far too bright on the assembled board. Reduce its brightness and verify that PPS remains clearly visible without glare.
-
 - [x] **SW4 system reset.** Implement and read back SFET_PRESENT at startup. With battery only and with USB connected, hold SW4 past the typical 10 s trigger and scope VSYS, both 5 V module rails and ESP_3V3. Verify they fall below each device's POR threshold before restart, at minimum load and with the real module capacitors. Test both POWER slider positions. Charger and MAX17048 are outside reset coverage. Confirm the stock 6 mm button fits the 6.5 x 4.5 mm footprint before fabrication.
 
 - [x] **Before first power-up.**
@@ -97,3 +93,24 @@ Each check decides whether a workaround in the firmware stays. Paths are relativ
 - [ ] **Test build with the watchdog on.** End the test build after the tagged run without `unity_run_menu()` and check that the task watchdog does not fire (`sdkconfig.test`, `main/test_main.c`).
 - [ ] **Console reopen in the Utility.** Close the serial port explicitly with a lock in `SerialPort` and reconnect a P4 bridge several times while it writes. If no write fails, the release order goes (`utility/app/Console.swift`).
 - [ ] **Flash wait without TinyUSB.** Flash an image without TinyUSB with `tools/airgrep.py flash` and check whether the USB Serial/JTAG console it brings up can be told from the ROM port that esptool's hard reset removes, by a console kind the image would carry beside its board name. If it can, `flash` waits for that one port and the 3 s rule after the reset goes (`tools/airgrep.py`).
+
+
+## Hardware Rev 2
+
+- [ ] Refine slider posisions (mechanical, firmware stays as-is)
+    wifi up: wifi on
+    
+    mute slider up: sound
+    mute slider down: muted
+    
+    invert on/off direction
+    on off right: on
+    on off left: off (charger mode)
+
+- [ ] Correct BT1 coin-cell holder polarity The PCB connects BT1 pad 1 to GNSS_CELL and pad 2 to GND, but the BS-CR2032-8 holder's positive side contact is connected to GND.
+- [ ] Reduce GNSS PPS LED brightness
+- [ ] ESP32 loses briefly power during charger mode -> ON because of voltage drop on +5V because of inductor and buck pre-loading and PMID switching off. Q12 disables U14, and the ESP32 display switches to the main 5 V rail through U12. We would want to 
+- [ ] think about USB PD and how to make the chips safer in that regard so that we always ensure 5v and do not fry our chips in case we would see 12v. LDO to the rescue?
+- MCU: P4 vs S31?
+- Display: 800x480 vs DSI?
+- ADSBee: m1421?
