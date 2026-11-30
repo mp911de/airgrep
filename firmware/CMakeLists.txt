@@ -29,7 +29,7 @@ execute_process(COMMAND git status --porcelain --untracked-files=no WORKING_DIRE
         OUTPUT_VARIABLE AIRGREP_CHANGES ERROR_QUIET)
 set(PROJECT_VER "${AIRGREP_VERSION}")
 if(AIRGREP_COMMIT)
-    string(APPEND PROJECT_VER "-g${AIRGREP_COMMIT}")
+    string(APPEND PROJECT_VER "-${AIRGREP_COMMIT}")
 endif()
 if(AIRGREP_CHANGES)
     string(APPEND PROJECT_VER "-dirty")
