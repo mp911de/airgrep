@@ -551,38 +551,6 @@
 				23
 			]
 		},
-		"plus": {
-			"box": [
-				26,
-				26
-			],
-			"where": "radar button",
-			"source": "constructed",
-			"made": "constructed",
-			"half_covered": 0.1,
-			"ink": [
-				3,
-				3,
-				22,
-				22
-			]
-		},
-		"minus": {
-			"box": [
-				26,
-				26
-			],
-			"where": "radar button",
-			"source": "constructed",
-			"made": "constructed",
-			"half_covered": 0.091,
-			"ink": [
-				3,
-				11,
-				22,
-				14
-			]
-		},
 		"stepper_plus": {
 			"box": [
 				20,
@@ -833,6 +801,38 @@
 				0,
 				28,
 				28
+			]
+		},
+		"zoomin": {
+			"box": [
+				36,
+				34
+			],
+			"where": "radar button",
+			"source": "plus.magnifyingglass",
+			"made": "native SF symbol, fitted to ink height",
+			"half_covered": 0.25,
+			"ink": [
+				2,
+				0,
+				36,
+				34
+			]
+		},
+		"zoomout": {
+			"box": [
+				36,
+				34
+			],
+			"where": "radar button",
+			"source": "minus.magnifyingglass",
+			"made": "native SF symbol, fitted to ink height",
+			"half_covered": 0.244,
+			"ink": [
+				2,
+				0,
+				36,
+				34
 			]
 		}
 	},
@@ -1388,38 +1388,6 @@
 				35
 			]
 		},
-		"plus": {
-			"box": [
-				39,
-				39
-			],
-			"where": "radar button",
-			"source": "constructed",
-			"made": "constructed",
-			"half_covered": 0.114,
-			"ink": [
-				4,
-				4,
-				35,
-				35
-			]
-		},
-		"minus": {
-			"box": [
-				39,
-				39
-			],
-			"where": "radar button",
-			"source": "constructed",
-			"made": "constructed",
-			"half_covered": 0.103,
-			"ink": [
-				4,
-				17,
-				35,
-				22
-			]
-		},
 		"stepper_plus": {
 			"box": [
 				30,
@@ -1670,6 +1638,38 @@
 				0,
 				41,
 				42
+			]
+		},
+		"zoomin": {
+			"box": [
+				54,
+				51
+			],
+			"where": "radar button",
+			"source": "plus.magnifyingglass",
+			"made": "native SF symbol, fitted to ink height",
+			"half_covered": 0.238,
+			"ink": [
+				2,
+				0,
+				53,
+				51
+			]
+		},
+		"zoomout": {
+			"box": [
+				54,
+				51
+			],
+			"where": "radar button",
+			"source": "minus.magnifyingglass",
+			"made": "native SF symbol, fitted to ink height",
+			"half_covered": 0.236,
+			"ink": [
+				2,
+				0,
+				53,
+				51
 			]
 		}
 	},

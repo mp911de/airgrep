@@ -158,7 +158,7 @@ lv_obj_t * home_create(void)
         lv_obj_remove_theme(zoom_out, LV_PART_MAIN);
         lv_obj_add_style(zoom_out, &style_pressed, LV_STATE_PRESSED);
         lv_obj_t * lv_image_2 = lv_image_create(zoom_out);
-        lv_image_set_src(lv_image_2, icon_minus);
+        lv_image_set_src(lv_image_2, icon_zoomout);
         lv_obj_set_align(lv_image_2, LV_ALIGN_CENTER);
         lv_subject_add_observer_obj(subject_radar_range, home_lv_image_2_style_image_recolor_binding_cb, lv_image_2, NULL);
         lv_subject_add_observer_obj(color_grid, home_lv_image_2_style_image_recolor_binding_cb, lv_image_2, NULL);
@@ -182,7 +182,7 @@ lv_obj_t * home_create(void)
         lv_obj_remove_theme(zoom_in, LV_PART_MAIN);
         lv_obj_add_style(zoom_in, &style_pressed, LV_STATE_PRESSED);
         lv_obj_t * lv_image_3 = lv_image_create(zoom_in);
-        lv_image_set_src(lv_image_3, icon_plus);
+        lv_image_set_src(lv_image_3, icon_zoomin);
         lv_obj_set_align(lv_image_3, LV_ALIGN_CENTER);
         lv_subject_add_observer_obj(subject_radar_range, home_lv_image_3_style_image_recolor_binding_cb, lv_image_3, NULL);
         lv_subject_add_observer_obj(color_grid, home_lv_image_3_style_image_recolor_binding_cb, lv_image_3, NULL);

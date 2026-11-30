@@ -7,7 +7,9 @@ import AppKit
 func image(_ kind: String, _ name: String) -> NSImage? {
 	if kind == "svg" { return NSImage(contentsOf: URL(fileURLWithPath: name)) }
 	let plain = name.replacingOccurrences(of: ":hierarchical", with: "")
-	var cfg = NSImage.SymbolConfiguration(pointSize: 96, weight: .semibold)
+	var cfg = kind == "sf-zoom"
+		? NSImage.SymbolConfiguration(pointSize: 96, weight: .regular, scale: .medium)
+		: NSImage.SymbolConfiguration(pointSize: 96, weight: .semibold)
 	if plain != name { cfg = cfg.applying(NSImage.SymbolConfiguration(hierarchicalColor: .black)) }
 	return NSImage(systemSymbolName: plain, accessibilityDescription: nil)?.withSymbolConfiguration(cfg)
 }

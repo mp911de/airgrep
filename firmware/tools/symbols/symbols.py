@@ -73,8 +73,8 @@ LOGO_WIDTH, LOGO_CANVAS = 480, (305, 80)
 LOGO_PILL, LOGO_DOT, LOGO_DOT_PITCH, LOGO_DOT_SIZE = (137.35, 2, 302.98, 78), (4.77, 13.05), 13.4, 5.5
 # Plus and minus: box, length, thickness. Length and thickness share their parity, so the cross is symmetric.
 CROSS = {
-	'800x480-touch': {'': ((26, 26), 19, 3), 'stepper_': ((20, 20), 14, 2)},
-	'rpi-1280x720-touch': {'': ((39, 39), 31, 5), 'stepper_': ((30, 30), 21, 3)},
+	'800x480-touch': ((20, 20), 14, 2),
+	'rpi-1280x720-touch': ((30, 30), 21, 3),
 }
 # The radar turns a traffic symbol and draws it at a share of its mask, RADAR_SYMBOL_SCALE and RADAR_OWN_SYMBOL_SCALE of
 # 256 in widgets/radar/radar_outline.h. A mask is 64 points wide on every display, so that share is one size in points.
@@ -184,8 +184,8 @@ def bars(display, level):
 	return big.reduce(SUBPIXELS_PER_PIXEL)
 
 
-def cross(display, prefix, plus):
-	(w, h), length, thick = CROSS[display][prefix]
+def cross(display, plus):
+	(w, h), length, thick = CROSS[display]
 	big = Image.new('L', (w * SUBPIXELS_PER_PIXEL, h * SUBPIXELS_PER_PIXEL))
 	draw = ImageDraw.Draw(big)
 	x, y = (w - length) // 2, (h - thick) // 2
@@ -194,6 +194,18 @@ def cross(display, prefix, plus):
 		x, y = (w - thick) // 2, (h - length) // 2
 		rounded(draw, x, y, x + thick, y + length, thick / 2, 255)
 	return big.reduce(SUBPIXELS_PER_PIXEL)
+
+
+def magnifyingglass(work, display, source):
+	w, h = box_of(source, display, (36, 34))
+	width, height = sizes(work, [('sf-zoom', source)])['sf-zoom', source]
+	path = f'{work}/{source}.png'
+	raster(work, [f'draw sf-zoom {source} {math.ceil(width)} {math.ceil(height)} 1 0 0 {path}'])
+	left, top, right, bottom = Image.open(path).getchannel('A').getbbox()
+	scale = h / (bottom - top)
+	x = (w - (right - left) * scale) / 2 + 1 - left * scale
+	raster(work, [f'draw sf-zoom {source} {w} {h} {scale} {x} {-top * scale} {path}'])
+	return Image.open(path).getchannel('A').point(lambda coverage: round(255 * (coverage / 255) ** 0.88))
 
 
 def bar(work, display, name, box, thick, length):
@@ -315,13 +327,17 @@ def main():
 				save(alpha, display, f'signal_{level}')
 				entries[f'signal_{level}'] = {'box': list(alpha.size), 'where': 'Satellites row', 'source': 'constructed', 'made': 'constructed',
 					'half_covered': half_covered_share(alpha), 'ink': alpha.getbbox()}
-			for prefix, where in (('', 'radar button'), ('stepper_', 'brightness stepper')):
-				for plus in (True, False):
-					name = prefix + ('plus' if plus else 'minus')
-					alpha = cross(display, prefix, plus)
-					save(alpha, display, name)
-					entries[name] = {'box': list(alpha.size), 'where': where, 'source': 'constructed', 'made': 'constructed',
-						'half_covered': half_covered_share(alpha), 'ink': alpha.getbbox()}
+			for name in ('plus', 'minus'):
+				stepper = f'stepper_{name}'
+				alpha = cross(display, name == 'plus')
+				save(alpha, display, stepper)
+				entries[stepper] = {'box': list(alpha.size), 'where': 'brightness stepper', 'source': 'constructed', 'made': 'constructed',
+					'half_covered': half_covered_share(alpha), 'ink': alpha.getbbox()}
+			for name, source in (('zoomin', 'plus.magnifyingglass'), ('zoomout', 'minus.magnifyingglass')):
+				alpha = magnifyingglass(work, display, source)
+				save(alpha, display, name)
+				entries[name] = {'box': list(alpha.size), 'where': 'radar button', 'source': source, 'made': 'native SF symbol, fitted to ink height',
+					'half_covered': half_covered_share(alpha), 'ink': alpha.getbbox()}
 			size = MASK_POINTS * DISPLAYS[display]
 			assert size % 2 == 0, f'the middle of a mask of {size} pixels on {display} is no corner of four pixels'
 			size = int(size)

@@ -147,10 +147,10 @@ const void * icon_speaker = NULL;
 extern const void * icon_speaker_data;
 const void * icon_speaker_off = NULL;
 extern const void * icon_speaker_off_data;
-const void * icon_plus = NULL;
-extern const void * icon_plus_data;
-const void * icon_minus = NULL;
-extern const void * icon_minus_data;
+const void * icon_zoomin = NULL;
+extern const void * icon_zoomin_data;
+const void * icon_zoomout = NULL;
+extern const void * icon_zoomout_data;
 const void * icon_stepper_plus = NULL;
 extern const void * icon_stepper_plus_data;
 const void * icon_stepper_minus = NULL;
@@ -393,11 +393,11 @@ void airgrep_ui_init_gen(const char * asset_path)
         if (!icon_speaker_off) {
             icon_speaker_off = &icon_speaker_off_data;
         }
-        if (!icon_plus) {
-            icon_plus = &icon_plus_data;
+        if (!icon_zoomin) {
+            icon_zoomin = &icon_zoomin_data;
         }
-        if (!icon_minus) {
-            icon_minus = &icon_minus_data;
+        if (!icon_zoomout) {
+            icon_zoomout = &icon_zoomout_data;
         }
         if (!icon_stepper_plus) {
             icon_stepper_plus = &icon_stepper_plus_data;
@@ -527,11 +527,11 @@ void airgrep_ui_init_gen(const char * asset_path)
         if (!icon_speaker_off) {
             icon_speaker_off = &icon_speaker_off_data;
         }
-        if (!icon_plus) {
-            icon_plus = &icon_plus_data;
+        if (!icon_zoomin) {
+            icon_zoomin = &icon_zoomin_data;
         }
-        if (!icon_minus) {
-            icon_minus = &icon_minus_data;
+        if (!icon_zoomout) {
+            icon_zoomout = &icon_zoomout_data;
         }
         if (!icon_stepper_plus) {
             icon_stepper_plus = &icon_stepper_plus_data;
@@ -936,8 +936,8 @@ void airgrep_ui_init_gen(const char * asset_path)
     lv_xml_register_image(NULL, "icon_wifi_off", icon_wifi_off);
     lv_xml_register_image(NULL, "icon_speaker", icon_speaker);
     lv_xml_register_image(NULL, "icon_speaker_off", icon_speaker_off);
-    lv_xml_register_image(NULL, "icon_plus", icon_plus);
-    lv_xml_register_image(NULL, "icon_minus", icon_minus);
+    lv_xml_register_image(NULL, "icon_zoomin", icon_zoomin);
+    lv_xml_register_image(NULL, "icon_zoomout", icon_zoomout);
     lv_xml_register_image(NULL, "icon_stepper_plus", icon_stepper_plus);
     lv_xml_register_image(NULL, "icon_stepper_minus", icon_stepper_minus);
     lv_xml_register_image(NULL, "icon_track", icon_track);

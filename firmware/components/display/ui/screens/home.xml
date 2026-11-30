@@ -117,7 +117,7 @@
 				<remove_theme selector="main" />
 				<style name="style_pressed" selector="pressed" />
 				<lv_image
-					src="icon_minus"
+					src="icon_zoomout"
 					align="center"
 					style_image_recolor="{subject_radar_range EQ 32 ? color_grid : color_label}"
 					style_image_recolor_opa="100%"
@@ -140,7 +140,7 @@
 				<remove_theme selector="main" />
 				<style name="style_pressed" selector="pressed" />
 				<lv_image
-					src="icon_plus"
+					src="icon_zoomin"
 					align="center"
 					style_image_recolor="{subject_radar_range EQ 2 ? color_grid : color_label}"
 					style_image_recolor_opa="100%"

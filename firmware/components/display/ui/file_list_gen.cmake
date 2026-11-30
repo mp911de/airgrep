@@ -50,8 +50,8 @@ list(
   ${CMAKE_CURRENT_LIST_DIR}/images/icon_gps_antenna_data.c
   ${CMAKE_CURRENT_LIST_DIR}/images/icon_gps_fault_data.c
   ${CMAKE_CURRENT_LIST_DIR}/images/icon_gps_search_data.c
-  ${CMAKE_CURRENT_LIST_DIR}/images/icon_minus_data.c
-  ${CMAKE_CURRENT_LIST_DIR}/images/icon_plus_data.c
+  ${CMAKE_CURRENT_LIST_DIR}/images/icon_zoomout_data.c
+  ${CMAKE_CURRENT_LIST_DIR}/images/icon_zoomin_data.c
   ${CMAKE_CURRENT_LIST_DIR}/images/icon_qrcode_data.c
   ${CMAKE_CURRENT_LIST_DIR}/images/icon_signal_0_data.c
   ${CMAKE_CURRENT_LIST_DIR}/images/icon_signal_1_data.c

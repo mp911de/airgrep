@@ -255,8 +255,8 @@
 		<data name="icon_wifi_off" src_path="images/800x480-touch/wifi_off.png" color_format="a8" />
 		<data name="icon_speaker" src_path="images/800x480-touch/speaker.png" color_format="a8" />
 		<data name="icon_speaker_off" src_path="images/800x480-touch/speaker_off.png" color_format="a8" />
-		<data name="icon_plus" src_path="images/800x480-touch/plus.png" color_format="a8" />
-		<data name="icon_minus" src_path="images/800x480-touch/minus.png" color_format="a8" />
+		<data name="icon_zoomin" src_path="images/800x480-touch/zoomin.png" color_format="a8" />
+		<data name="icon_zoomout" src_path="images/800x480-touch/zoomout.png" color_format="a8" />
 		<data name="icon_stepper_plus" src_path="images/800x480-touch/stepper_plus.png" color_format="a8" />
 		<data name="icon_stepper_minus" src_path="images/800x480-touch/stepper_minus.png" color_format="a8" />
 		<data name="icon_track" src_path="images/800x480-touch/track.png" color_format="a8" />
@@ -303,8 +303,8 @@
 		<data name="icon_wifi_off" src_path="images/rpi-1280x720-touch/wifi_off.png" color_format="a8" />
 		<data name="icon_speaker" src_path="images/rpi-1280x720-touch/speaker.png" color_format="a8" />
 		<data name="icon_speaker_off" src_path="images/rpi-1280x720-touch/speaker_off.png" color_format="a8" />
-		<data name="icon_plus" src_path="images/rpi-1280x720-touch/plus.png" color_format="a8" />
-		<data name="icon_minus" src_path="images/rpi-1280x720-touch/minus.png" color_format="a8" />
+		<data name="icon_zoomin" src_path="images/rpi-1280x720-touch/zoomin.png" color_format="a8" />
+		<data name="icon_zoomout" src_path="images/rpi-1280x720-touch/zoomout.png" color_format="a8" />
 		<data name="icon_stepper_plus" src_path="images/rpi-1280x720-touch/stepper_plus.png" color_format="a8" />
 		<data name="icon_stepper_minus" src_path="images/rpi-1280x720-touch/stepper_minus.png" color_format="a8" />
 		<data name="icon_track" src_path="images/rpi-1280x720-touch/track.png" color_format="a8" />
