@@ -1,5 +1,23 @@
 cmake_minimum_required(VERSION 3.22)
 
+if(AIRGREP_FORMAT_ONLY)
+    project(airgrep-format NONE)
+    find_program(CLANG_FORMAT_EXECUTABLE NAMES clang-format REQUIRED)
+    execute_process(COMMAND git ls-files --cached --others --exclude-standard
+            WORKING_DIRECTORY "${CMAKE_SOURCE_DIR}"
+            OUTPUT_VARIABLE paths OUTPUT_STRIP_TRAILING_WHITESPACE COMMAND_ERROR_IS_FATAL ANY)
+    string(REPLACE "\n" ";" paths "${paths}")
+    list(FILTER paths INCLUDE REGEX "\\.(c|cc|cpp|cxx|h|hh|hpp|hxx|inc|m|mm)$")
+    foreach(path IN LISTS paths)
+        if(EXISTS "${CMAKE_SOURCE_DIR}/${path}")
+            list(APPEND format_sources "${path}")
+        endif()
+    endforeach()
+    add_custom_target(format COMMAND "${CLANG_FORMAT_EXECUTABLE}" --style=file -i -- ${format_sources}
+            WORKING_DIRECTORY "${CMAKE_SOURCE_DIR}" COMMENT "Formatting project sources" VERBATIM)
+    return()
+endif()
+
 set(version_file "${CMAKE_CURRENT_SOURCE_DIR}/version.txt")
 set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${version_file}")
 file(STRINGS "${version_file}" AIRGREP_VERSION)

@@ -3,7 +3,6 @@
 #include <cmath>
 #include <fstream>
 #include <iterator>
-#include <string>
 #include <string_view>
 #include <unordered_map>
 #include <vector>
@@ -22,7 +21,6 @@ struct Table {
 	bool mounted = false;
 	std::unordered_map<std::string_view, uint16_t> by_name;
 	std::vector<display::Zone> zones;
-	std::string abbreviation;
 };
 
 Table& table() {
@@ -82,9 +80,10 @@ display::Clock local(const char* zone, int64_t utc_s) {
 	const tz::LocalTime time = tz::local_time(rule_of(zone), utc_s);
 	const int64_t minutes =
 		((utc_s + time.east_s) / 60 % kDayMinutes + kDayMinutes) % kDayMinutes;
-	std::string& abbreviation = table().abbreviation;
-	abbreviation = time.abbreviation;
-	return {static_cast<uint8_t>(minutes / 60),
-			static_cast<uint8_t>(minutes % 60), abbreviation.c_str()};
+	display::Clock clock{static_cast<uint8_t>(minutes / 60),
+						 static_cast<uint8_t>(minutes % 60)};
+	(void)time.abbreviation.copy(clock.zone_abbreviation,
+								 sizeof clock.zone_abbreviation - 1);
+	return clock;
 }
 }

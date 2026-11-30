@@ -54,6 +54,7 @@ struct State {
 	std::chrono::sys_days day;
 	std::deque<std::string> recent_actions;
 	std::string last_detected_zone;
+	display::Clock clock;
 	bool starting = true;
 	bool installing = false;
 	bool clicked = false;
@@ -252,11 +253,13 @@ void refresh() {
 								.first(state().conflict_state.result_count)};
 	conflicts::show(state().conflict_state, conflicts);
 	model.update(conflicts);
-	model.update(zones::local(zone_in_use, utc_s),
-				 {.automatic = device_settings.tz_detect != 0,
-				  .in_use = zone_in_use,
-				  .detected = state().last_detected_zone.c_str(),
-				  .zones = zones::zones(utc_s)});
+	state().clock = zones::local(zone_in_use, utc_s);
+	model.update(state().clock);
+	model.update(
+		display::TimeZones{.automatic = device_settings.tz_detect != 0,
+						   .in_use = zone_in_use,
+						   .detected = state().last_detected_zone.c_str(),
+						   .zones = zones::zones(utc_s)});
 	model.update(display::ViewInputs{
 		.battery = picture.states.battery,
 		.charger = picture.states.charger,

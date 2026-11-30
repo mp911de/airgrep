@@ -173,6 +173,7 @@ constexpr ppa_srm_rotation_angle_t accelerator_angle(
 	}
 }
 
+// RPI Display 2 is 720x1280 (Portrait orientation) so we need to rotate it.
 // LVGL renders the landscape picture into a buffer of its own. The pixel
 // accelerator rotates each changed area into the frame buffer of the panel.
 void flush(lv_display_t* lvgl_display, const lv_area_t* area, uint8_t* pixels) {

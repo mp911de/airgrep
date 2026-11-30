@@ -245,10 +245,13 @@ void Model::update(const adsbee::StateData& gnss_receiver, int64_t now_us) {
 
 void Model::update(const ConflictResults& results) { conflicts_ = results; }
 
-void Model::update(const Clock& clock, const TimeZones& time_zones) {
+void Model::update(const Clock& clock) {
 	view_state_.hour = clock.hour;
 	view_state_.minute = clock.minute;
 	view_state_.zone_abbreviation = clock.zone_abbreviation;
+}
+
+void Model::update(const TimeZones& time_zones) {
 	view_state_.time_zone_automatic = time_zones.automatic;
 	view_state_.zone = time_zones.in_use;
 	view_state_.zone_detected = time_zones.detected;

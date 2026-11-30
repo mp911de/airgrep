@@ -90,7 +90,8 @@ struct Device {
 		updated.update(display::ConflictResults{
 			inputs.conflicts, inputs.track_bands, inputs.altitude_bands,
 			inputs.speed_bands});
-		updated.update(inputs.clock, {});
+		updated.update(inputs.clock);
+		updated.update(display::TimeZones{});
 		updated.update(static_cast<const display::ViewInputs&>(inputs));
 		updated.update(inputs.device_settings);
 	}

@@ -1,6 +1,7 @@
 {
 	"version": 6,
 	"configurePresets": [
+		{ "name": "format", "generator": "Ninja", "binaryDir": "${sourceDir}/build/format", "cacheVariables": { "AIRGREP_FORMAT_ONLY": "ON" } },
 		{
 			"name": "esp-idf",
 			"hidden": true,
@@ -53,6 +54,7 @@
 		{ "name": "s3+800x480-touch+hwtest", "displayName": "S3 Plus, 800x480, hardware test", "inherits": ["s3", "+800x480-touch", "+hwtest"] }
 	],
 	"buildPresets": [
+		{ "name": "format", "configurePreset": "format", "targets": ["format"] },
 		{ "name": "p4+rpi-1280x720-touch", "configurePreset": "p4+rpi-1280x720-touch" },
 		{ "name": "p4+rpi-1280x720-touch-flash", "configurePreset": "p4+rpi-1280x720-touch", "targets": ["flash-device"] },
 		{ "name": "p4+rpi-1280x720-touch+debug", "configurePreset": "p4+rpi-1280x720-touch+debug" },
@@ -77,6 +79,7 @@
 		{ "name": "s3+800x480-touch+hwtest-flash", "configurePreset": "s3+800x480-touch+hwtest", "targets": ["flash-device"] }
 	],
 	"workflowPresets": [
+		{ "name": "format", "steps": [{ "type": "configure", "name": "format" }, { "type": "build", "name": "format" }] },
 		{ "name": "p4+rpi-1280x720-touch", "steps": [{ "type": "configure", "name": "p4+rpi-1280x720-touch" }, { "type": "build", "name": "p4+rpi-1280x720-touch" }] },
 		{ "name": "p4+rpi-1280x720-touch-flash", "steps": [{ "type": "configure", "name": "p4+rpi-1280x720-touch" }, { "type": "build", "name": "p4+rpi-1280x720-touch-flash" }] },
 		{ "name": "p4+rpi-1280x720-touch+debug", "steps": [{ "type": "configure", "name": "p4+rpi-1280x720-touch+debug" }, { "type": "build", "name": "p4+rpi-1280x720-touch+debug" }] },

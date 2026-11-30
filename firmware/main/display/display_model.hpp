@@ -18,7 +18,9 @@
 namespace display {
 struct Clock {
 	uint8_t hour = 0, minute = 0;
-	const char* zone_abbreviation = "";
+	char zone_abbreviation[8] = {};
+
+	bool operator==(const Clock&) const = default;
 };
 
 struct TimeZones {
@@ -102,7 +104,8 @@ class Model {
 	void update(std::span<const traffic::Tracked> traffic);
 	void update(const adsbee::StateData& gnss_receiver, int64_t now_us);
 	void update(const ConflictResults& results);
-	void update(const Clock& clock, const TimeZones& time_zones);
+	void update(const Clock& clock);
+	void update(const TimeZones& time_zones);
 	void update(const ViewInputs& inputs);
 
 	// Valid until the next call or update.
