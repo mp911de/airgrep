@@ -41,10 +41,9 @@ static bool final_frames(Output& output, lv_display_t* panel) {
 
 	esp_pm_config_t previous_clock{};
 	ESP_ERROR_CHECK(esp_pm_get_configuration(&previous_clock));
-	const esp_pm_config_t clock{
-		.max_freq_mhz = CONFIG_ESP_DEFAULT_CPU_FREQ_MHZ,
-		.min_freq_mhz = CONFIG_ESP_DEFAULT_CPU_FREQ_MHZ,
-		.light_sleep_enable = false};
+	const esp_pm_config_t clock{.max_freq_mhz = CONFIG_ESP_DEFAULT_CPU_FREQ_MHZ,
+								.min_freq_mhz = CONFIG_ESP_DEFAULT_CPU_FREQ_MHZ,
+								.light_sleep_enable = false};
 	ESP_ERROR_CHECK(esp_pm_configure(&clock));
 	char sha[65]{};
 	const auto* desc = esp_app_get_description();
@@ -83,8 +82,9 @@ static bool final_frames(Output& output, lv_display_t* panel) {
 			lv_obj_invalidate(lv_display_get_screen_active(panel));
 			lv_refr_now(panel);
 			us = static_cast<unsigned>(sample.last.count());
-			accepted &= sample.frames == before + 1 && full == 1 && us > 0 &&
-						esp_clk_cpu_freq() == CONFIG_ESP_DEFAULT_CPU_FREQ_MHZ * 1000000;
+			accepted &=
+				sample.frames == before + 1 && full == 1 && us > 0 &&
+				esp_clk_cpu_freq() == CONFIG_ESP_DEFAULT_CPU_FREQ_MHZ * 1000000;
 		};
 		for (auto& us : durations) {
 			draw(us);
