@@ -131,11 +131,8 @@ This draft assigns initial protocol version 1. That one version covers
 the frame contract, command payloads and the State layouts of all
 exposed components. It is independent of the firmware version string.
 
-A change to a shared field’s position, size, type, unit or meaning
-requires a protocol version change. Component ID changes and
-incompatible command changes also require a version change. No separate
-component layout version, layout fingerprint or `sizeof` field is
-transmitted.
+During development, firmware and clients evolve together under version 1.
+Each build uses the current shared layouts and command definitions.
 
 State payloads are the existing C or C{plus}{plus} object bytes,
 including their layout padding. They are not a second serialization
@@ -308,13 +305,42 @@ baseline separate from console calls. Memory fields use the same
 internal RAM and PSRAM categories and return byte counts, not formatted
 text.
 
-`health` is the `system++_++health()` result, unchanged. Its bits are
-the causes of `firmware/components/airgrep/system/health.hpp`, bit 0 to
-bit 16: required I2C device missing, ADSBee, GNSS, antenna short, charger
-overvoltage, charger overheated, battery overheated, antenna open, backup
-battery, barometer, gauge, USB-C, battery low, battery cold, memory, CPU
-and conflict engine. A Health bit names the component to inspect, not
-the failure reason. There is no separate CPU overload field in HELLO.
+HELLO carries the 32-bit mask returned by `system_health()`.
+Zero means OK. Any failure bit makes the overall status red. A mask
+containing only cautions is yellow.
+
+[cols="1,2,3,1,5",options="header"]
+|===
+|Bit |Component |Cause |Severity |Description
+|0 |I2C |`i2c` |Failure |The I/O expander or a required charger has no fresh reading.
+|1 |ADSBee |`adsbee` |Caution |Waiting for the first valid telemetry frame, or the last frame is over 5 s old.
+|2 |ADSBee |`adsbee_timeout` |Failure |At least 10 s have elapsed without valid telemetry in ON mode.
+|3 |GNSS receiver |`gnss` |Failure |The first GNSS report is overdue, or the last report is over 5 s old.
+|4 |GNSS antenna |`gnss_antenna_open` |Caution |The receiver reports an open antenna circuit.
+|5 |GNSS receiver |`gnss_backup_battery` |Caution |The GNSS report gives a backup battery status other than OK.
+|6 |GNSS antenna |`antenna_short` |Failure |The receiver reports a shorted antenna.
+|7 |Charger |`charger_overvoltage` |Failure |The charger reports an overvoltage fault.
+|8 |Charger |`charger_overheated` |Failure |The charger reports thermal shutdown.
+|9 |Battery |`battery_overheated` |Failure |Battery temperature is too high for charging.
+|10 |Battery |`battery_low` |Caution |The fuel gauge reports low charge in ON mode.
+|11 |Battery |`battery_cold` |Caution |Battery temperature is too low for charging.
+|12 |Barometer |`barometer` |Caution |No fresh pressure reading in ON mode.
+|13 |Battery fuel gauge |`gauge` |Caution |No fresh fuel gauge reading when the battery requires monitoring.
+|14 |USB-C controller |`usb_c` |Caution |No fresh USB-C controller reading in ON or CHARGER mode.
+|15 |Memory |`memory` |Caution |Internal RAM or PSRAM has less than 10% free.
+|16 |CPU |`cpu` |Caution |The busiest core exceeds 50% load.
+|17 |Conflict engine |`conflict_engine` |Failure |The most recent conflict calculation failed.
+|===
+
+In ON mode, bit 1 is set until the first valid CSBee telemetry frame
+and whenever the last frame is more than five seconds old. At ten seconds
+of silence bit 2 is also set. Silence is measured from power-on or the
+last valid frame in this power cycle. A valid frame clears both bits.
+
+GNSS health is evaluated while ADSBee telemetry is fresh. The first GNSS
+report is due ten seconds after the first valid telemetry frame. After
+that first report, a report more than five seconds old sets bit 3.
+A fresh report clears bit 3 even when the receiver is searching for a fix.
 
 === LIST++_++TRAFFIC
 
@@ -459,8 +485,8 @@ latter name avoids colliding with the existing `gnss` report member.
 This draft assigns READ = 0 and IGNORE = 1. Here READ means accept live
 input, not execute the READ protocol command.
 
-In version 1, these fields occupy State byte offsets 232 and 233
-respectively. The existing Gnss object used by UPDATE++_++GNSS is 168
+In version 1, these fields occupy State byte offsets 248 and 249
+respectively. The existing Gnss object used by UPDATE++_++GNSS is 184
 bytes.
 
 * Both fields are RAM-only and default to READ after reboot.
@@ -660,7 +686,7 @@ replies blocked after reset, ingestion flags restored, timed-out writes
 not automatically repeated.
 
 |HELLO measurements |CPU calculation and memory categories match uptime
-behavior, unavailable CPU value, mode values, unchanged Health bit mask.
+behavior, unavailable CPU value, mode values, version 1 Health bit assignments and severity.
 
 |Reset commands |Reply emitted before reset action, no reset after a
 rejected frame.

@@ -499,7 +499,8 @@ EmulatedDevice charging() {
 
 EmulatedDevice causes() {
 	EmulatedDevice device = no_fix();
-	device.hello.health = health::kAdsbee | health::kAntennaOpen | health::kCpu;
+	device.hello.health = health::kAdsbee | health::kAdsbeeTimeout |
+						  health::kGnssAntennaOpen | health::kCpu;
 	device.hello.cpu_core0 = 87;
 	device.states.adsbee.last_gnss_report.antenna = adsbee::AntennaStatus::open;
 	return device;

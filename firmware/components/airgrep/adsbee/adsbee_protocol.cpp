@@ -157,7 +157,7 @@ bool decode_gnss(const char* text, size_t length, Gnss& out) {
 
 void Link::set_powered(bool powered, int64_t now_us) {
 	if (!powered) {
-		powered_since_us_ = received_us_ = 0;
+		powered_since_us_ = first_received_us_ = received_us_ = 0;
 	} else if (!powered_since_us_) {
 		powered_since_us_ = now_us;
 	}
@@ -167,6 +167,9 @@ void Link::received(int64_t received_us) {
 	if (powered_since_us_ && received_us >= powered_since_us_ &&
 		received_us > received_us_) {
 		received_us_ = received_us;
+		if (!first_received_us_) {
+			first_received_us_ = received_us;
+		}
 	}
 }
 

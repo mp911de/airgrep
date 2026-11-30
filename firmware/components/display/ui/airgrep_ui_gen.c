@@ -14,7 +14,7 @@ static uint32_t airgrep_ui_target = AIRGREP_UI_COMPILE_TARGET;
 
 #ifndef LV_EDITOR_PREVIEW
     static const char * translation_languages[] = {"en", "de", NULL};
-    static const char * translation_tags[] = {"no_gps_fix", "system", "section_time_zone", "automatic", "time_zone", "section_gps", "fix", "satellites", "antenna", "antenna_unknown", "antenna_active_ok", "antenna_short", "antenna_disconnected", "section_health", "all_systems", "ok", "section_display", "theme", "light", "dark", "brightness_automatic", "brightness", "track_history", "symbols", "planes", "simple", "conflict_indicator", "section_filter", "altitude", "altitude_zero", "section_ownship", "callsign", "icao_address", "not_set", "section_info", "device_id", "version", "licenses", "section_quick_access", "section_regions", "detected", "section_components", "wifi_battery", "section_wifi", "network", "password", "section_battery", "charge", "remaining", "no_battery", "charging", "fully_charged", "scan_to_join", "wifi_off", "mute", "unmute", "own_ship", "beyond", "i2c", "adsbee", "barometer", "usb_c", "cpu", "oom", "gps_receiver", "gps_antenna", "charger", "battery", "memory", "traffic_engine", "unresponsive", "overvoltage", "overheated", "backup_battery", "battery_low", "too_cold", "installing_firmware", NULL};
+    static const char * translation_tags[] = {"no_gps_fix", "system", "section_time_zone", "automatic", "time_zone", "section_gps", "fix", "satellites", "antenna", "antenna_unknown", "antenna_active_ok", "antenna_short", "antenna_disconnected", "section_health", "all_systems", "ok", "section_display", "theme", "light", "dark", "brightness_automatic", "brightness", "track_history", "symbols", "planes", "simple", "conflict_indicator", "section_filter", "altitude", "altitude_zero", "section_ownship", "callsign", "icao_address", "not_set", "section_info", "device_id", "version", "licenses", "section_quick_access", "section_regions", "detected", "section_components", "wifi_battery", "section_wifi", "network", "password", "section_battery", "charge", "remaining", "no_battery", "charging", "fully_charged", "scan_to_join", "wifi_off", "mute", "unmute", "own_ship", "beyond", "i2c", "adsbee", "barometer", "usb_c", "cpu", "oom", "gps_receiver", "gps_antenna", "charger", "battery", "memory", "traffic_engine", "waiting_for_data", "unresponsive", "overvoltage", "overheated", "backup_battery", "battery_low", "too_cold", "installing_firmware", NULL};
     static const char * translation_texts[] = {
         "NO GPS FIX", "KEIN GPS-FIX", /* no_gps_fix */
         "System", "System", /* system */
@@ -86,6 +86,7 @@ static uint32_t airgrep_ui_target = AIRGREP_UI_COMPILE_TARGET;
         "Battery", "Akku", /* battery */
         "Memory", "Speicher", /* memory */
         "Traffic Engine", "Verkehrsrechner", /* traffic_engine */
+        "Waiting for data", "Warte auf Daten",
         "Unresponsive", "Kein Signal", /* unresponsive */
         "Overvoltage", "Überspannung", /* overvoltage */
         "Overheated", "Überhitzt", /* overheated */

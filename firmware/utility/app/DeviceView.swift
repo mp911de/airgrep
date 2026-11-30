@@ -321,7 +321,8 @@ private struct ConnectedView: View {
         if details.health == 0 {
             Label("System OK", systemImage: "checkmark.circle.fill").foregroundStyle(.green)
         } else {
-            Label(details.healthText, systemImage: "exclamationmark.triangle.fill").foregroundStyle(.orange)
+            Label(details.healthText, systemImage: "exclamationmark.triangle.fill")
+                .foregroundStyle(details.healthFailure ? Color.red : Color.yellow)
         }
     }
 

@@ -622,15 +622,16 @@ struct Wording {
 
 constexpr Wording health_messages_by_priority[] = {
 	{health::kRequiredI2cDeviceMissing, "i2c", "unresponsive"},
-	{health::kAdsbee, "adsbee", "unresponsive"},
+	{health::kAdsbeeTimeout, "adsbee", "unresponsive"},
+	{health::kAdsbee, "adsbee", "waiting_for_data"},
 	{health::kGnss, "gps_receiver", "unresponsive"},
 	{health::kAntennaShort, "gps_antenna", "antenna_short"},
 	{health::kChargerOvervoltage, "charger", "overvoltage"},
 	{health::kChargerOverheated, "charger", "overheated"},
 	{health::kBatteryOverheated, "battery", "overheated"},
 	{health::kConflictEngine, "traffic_engine", "unresponsive"},
-	{health::kAntennaOpen, "gps_antenna", "antenna_disconnected"},
-	{health::kBackupBattery, "gps_receiver", "backup_battery"},
+	{health::kGnssAntennaOpen, "gps_antenna", "antenna_disconnected"},
+	{health::kGnssBackupBattery, "gps_receiver", "backup_battery"},
 	{health::kBarometer, "barometer", "unresponsive"},
 	{health::kGauge, "battery", "unresponsive"},
 	{health::kUsbC, "usb_c", "unresponsive"},
@@ -724,13 +725,16 @@ void show_health(const ViewState& model) {
 // The symbol of the header, as subject_gps_symbol counts. A cause that
 // explains a missing fix takes the place of the fix.
 int32_t gps_symbol(const ViewState& model) {
-	if (model.health_bits & (health::kAdsbee | health::kGnss)) {
+	if (model.health_bits & (health::kAdsbeeTimeout | health::kGnss)) {
 		return 5;
+	}
+	if (model.health_bits & health::kAdsbee) {
+		return 0;
 	}
 	if (model.health_bits & health::kAntennaShort) {
 		return 3;
 	}
-	if (model.health_bits & health::kAntennaOpen) {
+	if (model.health_bits & health::kGnssAntennaOpen) {
 		return 4;
 	}
 	return static_cast<int32_t>(model.fix);

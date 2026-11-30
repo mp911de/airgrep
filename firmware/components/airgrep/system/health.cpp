@@ -7,6 +7,7 @@
 
 namespace health {
 namespace {
+constexpr int64_t kReceiverTimeoutUs = 10000000;
 bool overvoltage(const charger::Fault0& f0, const charger::Fault1& f1) {
 	return f0.vbus_overvoltage || f0.battery_overvoltage ||
 		   f0.ac1_overvoltage || f0.ac2_overvoltage || f1.system_overvoltage ||
@@ -23,13 +24,19 @@ bool needs_gauge(power_mode_t mode, const HealthInputs& s) {
 // What the GNSS frame says. A missing fix is no cause, the receiver may
 // still search.
 uint32_t gnss_causes(const HealthInputs& s) {
+	if (s.last_update.gnss_us < s.adsbee_link.powered_since()) {
+		return s.now_us - s.adsbee_link.first_received() >= kReceiverTimeoutUs
+				   ? kGnss
+				   : 0;
+	}
 	if (!state_usable(s.last_update.gnss_us, s.now_us)) {
 		return kGnss;
 	}
 	return (s.gnss_antenna == adsbee::AntennaStatus::shorted ? kAntennaShort
 															 : 0) |
-		   (s.gnss_antenna == adsbee::AntennaStatus::open ? kAntennaOpen : 0) |
-		   (s.gnss_bbr ? 0 : kBackupBattery);
+		   (s.gnss_antenna == adsbee::AntennaStatus::open ? kGnssAntennaOpen
+														  : 0) |
+		   (s.gnss_bbr ? 0 : kGnssBackupBattery);
 }
 }
 
@@ -70,8 +77,14 @@ uint32_t evaluate_health(power_mode_t mode, const HealthInputs& s) {
 		if (!usable(s.last_update.barometer_us)) {
 			mask |= kBarometer;
 		}
-		if (!usable(s.last_update.adsbee_us)) {
+		const auto& link = s.adsbee_link;
+		if (!usable(link.last_received())) {
 			mask |= kAdsbee;
+			const int64_t since = link.last_received() ? link.last_received()
+													   : link.powered_since();
+			if (since && s.now_us - since >= kReceiverTimeoutUs) {
+				mask |= kAdsbeeTimeout;
+			}
 		} else {
 			mask |= gnss_causes(s);
 		}
@@ -116,18 +129,19 @@ bool ready(power_mode_t mode, const HealthInputs& s) {
 void format(uint32_t mask, char* out, size_t size) {
 	static const char* const names[] = {"i2c",
 										"adsbee",
+										"adsbee_timeout",
 										"gnss",
+										"gnss_antenna_open",
+										"gnss_backup_battery",
 										"antenna_short",
 										"charger_overvoltage",
 										"charger_overheated",
 										"battery_overheated",
-										"antenna_open",
-										"backup_battery",
+										"battery_low",
+										"battery_cold",
 										"barometer",
 										"gauge",
 										"usb_c",
-										"battery_low",
-										"battery_cold",
 										"memory",
 										"cpu",
 										"conflict_engine"};
@@ -135,7 +149,9 @@ void format(uint32_t mask, char* out, size_t size) {
 		(void)snprintf(out, size, "OK (0x0)");
 		return;
 	}
-	size_t used = snprintf(out, size, "ALERT (0x%" PRIX32, mask);
+	size_t used = snprintf(
+		out, size, "%s (0x%" PRIX32,
+		severity(mask) == Severity::failure ? "ALERT" : "CAUTION", mask);
 	const char* separator = " ";
 	for (size_t bit = 0; bit < sizeof names / sizeof *names; bit++) {
 		if (mask & (1u << bit) && used < size) {

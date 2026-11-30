@@ -26,6 +26,7 @@ inline constexpr int kInitRepeatMs = 100;
 inline constexpr char kDeviceInfoCommand[] = "AT+DEVICE_INFO?";
 
 struct State : StateData, LockedState<State> {};
+Link link_status();
 
 struct Message {
 	decoder_kind_t kind;

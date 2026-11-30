@@ -34,6 +34,7 @@ typedef struct {
 	char firmware[128], board[128], chip[128];
 	// Health bits, and their names separated by commas.
 	uint32_t health;
+	bool health_failure;
 	char health_names[256];
 	char mode[16];
 	uint8_t cpu_core0, cpu_core1, cpu_overall;

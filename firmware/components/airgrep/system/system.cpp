@@ -66,7 +66,7 @@ health::HealthInputs health_snapshot() {
 	s.last_update.barometer_us = baro.updated_us;
 	s.barometer_ready = is_ready(baro);
 	const adsbee::State link = adsbee::State::copy();
-	s.last_update.adsbee_us = link.updated_us;
+	s.adsbee_link = adsbee::link_status();
 	s.adsbee_ready = adsbee::accepts_requests();
 	s.last_update.gnss_us = link.last_gnss_report_us;
 	s.gnss_bbr = link.last_gnss_report.bbr;

@@ -19,7 +19,7 @@ import time
 from types import SimpleNamespace
 
 
-VERSION = 2
+VERSION = 1
 TIMEOUT = 3.0
 TIMEOUT_MS = int(TIMEOUT * 1000)
 APP_USB = (0xFA00, 0xFA01)
@@ -41,6 +41,7 @@ def colors(file=sys.stdout):
 
 
 GREEN, ORANGE, BLUE, RESET = ("\033[32m", "\033[38;5;208m", "\033[38;2;146;179;244m", "\033[0m") if colors() else ("",) * 4
+YELLOW, RED = ("\033[33m", "\033[31m") if colors() else ("", "")
 STATUS_NAMES = (
     "OK", "CRC_MISMATCH", "VERSION_MISMATCH", "UNKNOWN_COMMAND",
     "UNKNOWN_COMPONENT", "INVALID_LENGTH", "INVALID_RANGE", "INTERNAL_ERROR",
@@ -50,10 +51,15 @@ HELLO = struct.Struct("<Q32s32s7I5B7x128s128s128s")
 # Whether READ and WRITE exist.
 SERVICE_NAMES = ("UNAVAILABLE", "AVAILABLE")
 HEALTH_NAMES = (
-    "i2c", "adsbee", "gnss", "antenna_short", "charger_overvoltage", "charger_overheated",
-    "battery_overheated", "antenna_open", "backup_battery", "barometer", "gauge", "usb_c",
-    "battery_low", "battery_cold", "memory", "cpu", "conflict_engine",
+    "i2c", "adsbee", "adsbee_timeout", "gnss", "gnss_antenna_open",
+    "gnss_backup_battery", "antenna_short", "charger_overvoltage", "charger_overheated", "battery_overheated",
+    "battery_low", "battery_cold", "barometer", "gauge", "usb_c",
+    "memory", "cpu", "conflict_engine",
 )
+HEALTH_FAILURES = sum(1 << HEALTH_NAMES.index(name) for name in (
+    "i2c", "gnss", "antenna_short", "charger_overvoltage", "charger_overheated",
+    "battery_overheated", "conflict_engine", "adsbee_timeout",
+))
 
 
 class ProtocolError(Exception):
@@ -552,8 +558,9 @@ def print_hello(payload, serial_number=None):
     print(f"{'Uptime':20} {uptime // 86400}d {uptime // 3600 % 24:02}:{uptime // 60 % 60:02}:{uptime % 60:02}")
     color = {"ON": GREEN, "CHARGER": BLUE, "UNKNOWN": ORANGE}.get(mode_name, "")
     print(f"{'Mode':20} {color}{mode_name}{RESET if color else ''}")
-    color = ORANGE if health else GREEN
-    status = f"ALERT (0x{health:X}{' ' + ', '.join(failures) if failures else ''})" if health else "OK (0x0)"
+    color = RED if health & HEALTH_FAILURES else YELLOW if health else GREEN
+    level = "ALERT" if health & HEALTH_FAILURES else "CAUTION" if health else "OK"
+    status = f"{level} (0x{health:X}{' ' + ', '.join(failures) if failures else ''})"
     print(f"{'Health':20} {color}{status}{RESET}")
     service = SERVICE_NAMES[hello.service] if hello.service < len(SERVICE_NAMES) else str(hello.service)
     print(f"{'Service commands':20} {service}")

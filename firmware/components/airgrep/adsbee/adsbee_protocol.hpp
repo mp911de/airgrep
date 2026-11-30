@@ -162,8 +162,11 @@ class Link {
 	void set_powered(bool powered, int64_t now_us);
 	void received(int64_t received_us);
 	bool permits_tx(int64_t now_us) const;
+	int64_t powered_since() const { return powered_since_us_; }
+	int64_t first_received() const { return first_received_us_; }
+	int64_t last_received() const { return received_us_; }
 
    private:
-	int64_t powered_since_us_ = 0, received_us_ = 0;
+	int64_t powered_since_us_ = 0, first_received_us_ = 0, received_us_ = 0;
 };
 }

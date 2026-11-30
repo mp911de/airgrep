@@ -92,6 +92,8 @@ void airgrep_status_of(const airgrep_connection* connection,
 	device::put(status->chip,
 				{hello.chip, strnlen(hello.chip, sizeof hello.chip)});
 	status->health = hello.health;
+	status->health_failure =
+		health::severity(hello.health) == health::Severity::failure;
 	health::format(hello.health, status->health_names,
 				   sizeof status->health_names);
 	device::put(status->mode,

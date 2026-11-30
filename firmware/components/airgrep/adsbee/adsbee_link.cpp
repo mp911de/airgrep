@@ -52,9 +52,9 @@ QueueHandle_t events;
 bool started, tx_attached;
 loop::Handle init_step;
 unsigned init_sent;
-Link liveness;
 loop::Handle periodic;
 void update_tx();
+struct LinkState : Link, LockedState<LinkState> {};
 
 constexpr size_t kCommandCapacity = 256;
 
@@ -142,7 +142,8 @@ void finish_request(loop::Handle handle) {
 
 void receive(const Message& message) {
 	if (message.kind == DECODER_CSBEE) {
-		liveness.received(message.received_us);
+		LinkState::update(
+			[&](Link& link) { link.received(message.received_us); });
 		update_tx();
 		Gnss gnss;
 		if (State::copy().gnss_ingestion == Ingestion::read &&
@@ -291,7 +292,7 @@ loop::Result init(loop::Handle, loop::Value&) {
 
 void update_tx() {
 	const int64_t now = esp_timer_get_time();
-	bool alive = liveness.permits_tx(now);
+	const bool alive = link_status().permits_tx(now);
 	State::update([&](State& state) { state.known = alive; });
 	if (!started || !alive) {
 		if (tx_attached) {
@@ -358,8 +359,10 @@ loop::Result send(Request* request, loop::Handle handle) {
 }
 
 void on_mode(const events::Event& event, void*) {
-	liveness.set_powered(event.data.mode.to == POWER_MODE_ON,
+	LinkState::update([&](Link& link) {
+		link.set_powered(event.data.mode.to == POWER_MODE_ON,
 						 esp_timer_get_time());
+	});
 	update_tx();
 	if (event.data.mode.from == POWER_MODE_ON) {
 		AntennaStatus antenna = AntennaStatus::unreported;
@@ -432,6 +435,8 @@ bool accepts_requests() {
 	const auto link = State::copy();
 	return link.tx_attached && link.initialized;
 }
+
+Link link_status() { return LinkState::copy(); }
 
 esp_err_t uart_init() {
 	esp_err_t result = uart_driver_install(uart, kUartRxBuffer, kUartTxBuffer,

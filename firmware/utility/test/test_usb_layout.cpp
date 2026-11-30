@@ -35,7 +35,7 @@ void wire_layout() {
 					 .psram_free = 2300,
 					 .psram_minimum = 2100,
 					 .psram_total = 2500,
-					 .health = 0x00014102,
+					 .health = 0x00028026,
 					 .mode = 1,
 					 .cpu_core0 = 17,
 					 .cpu_core1 = 63,
@@ -55,7 +55,7 @@ void wire_layout() {
 	CHECK_EQUAL(2300u, hello.psram_free);
 	CHECK_EQUAL(2100u, hello.psram_minimum);
 	CHECK_EQUAL(2500u, hello.psram_total);
-	CHECK_EQUAL(0x00014102u, hello.health);
+	CHECK_EQUAL(0x00028026u, hello.health);
 	CHECK_EQUAL(1, hello.mode);
 	CHECK_EQUAL(17, hello.cpu_core0);
 	CHECK_EQUAL(63, hello.cpu_core1);

@@ -204,9 +204,11 @@ void health_levels() {
 	CHECK(severity(0) == Severity::ok);
 	CHECK(severity(health::kRequiredI2cDeviceMissing) == Severity::failure);
 	CHECK(severity(health::kBatteryOverheated) == Severity::failure);
-	CHECK(severity(health::kAntennaOpen) == Severity::caution);
+	CHECK(severity(health::kGnssAntennaOpen) == Severity::caution);
 	CHECK(severity(health::kCpu) == Severity::caution);
-	CHECK(severity(health::kCpu | health::kAdsbee) == Severity::failure);
+	CHECK(severity(health::kCpu | health::kAdsbee) == Severity::caution);
+	CHECK(severity(health::kAdsbee | health::kAdsbeeTimeout) ==
+		  Severity::failure);
 	CHECK(severity(health::kCpu | health::kMemory) == Severity::caution);
 }
 

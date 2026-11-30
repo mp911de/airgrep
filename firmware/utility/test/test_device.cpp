@@ -66,7 +66,7 @@ class FaultInjectingTransport : public device::Transport {
 };
 
 void frames() {
-	const std::vector<uint8_t> hello = {0x02, 0x06, 0x00, 0x01, 0x29, 0xcb};
+	const std::vector<uint8_t> hello = {0x01, 0x06, 0x00, 0x01, 0xf5, 0x50};
 	CHECK(device::request(Command::hello) == hello);
 	usb::protocol::Decoder decoder(true);
 	const uint8_t component = 4;

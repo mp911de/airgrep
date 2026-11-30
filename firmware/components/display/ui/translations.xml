@@ -69,6 +69,7 @@
 	<translation tag="battery" en="Battery" de="Akku" />
 	<translation tag="memory" en="Memory" de="Speicher" />
 	<translation tag="traffic_engine" en="Traffic Engine" de="Verkehrsrechner" />
+	<translation tag="waiting_for_data" en="Waiting for data" de="Warte auf Daten" />
 	<translation tag="unresponsive" en="Unresponsive" de="Kein Signal" />
 	<translation tag="overvoltage" en="Overvoltage" de="Überspannung" />
 	<translation tag="overheated" en="Overheated" de="Überhitzt" />

@@ -8,6 +8,7 @@ struct Details: Equatable {
     var uptime: UInt64 = 0
     var firmware = "", board = "", chip = ""
     var health: UInt32 = 0
+    var healthFailure = false
     var healthText = ""
     var mode = ""
     /// Percent of core 0, core 1 and both, or nil when the firmware does not measure it.
@@ -28,6 +29,7 @@ struct Details: Equatable {
         board = text(status.board)
         chip = text(status.chip)
         health = status.health
+        healthFailure = status.health_failure
         healthText = text(status.health_names)
         mode = text(status.mode)
         load = [status.cpu_core0, status.cpu_core1, status.cpu_overall].map { $0 == AIRGREP_CPU_UNAVAILABLE ? nil : Int($0) }
