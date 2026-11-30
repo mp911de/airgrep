@@ -314,7 +314,7 @@ body.shot .sym.pulse { animation: none; }
 .kbd > div { display: flex; justify-content: center; gap: 8px; height: 72px; }
 .kbd .key { width: 70px; }
 .kbd .key.save { width: 148px; }
-.lic { flex: 1; background: var(--surface); padding: 20px 24px; font-size: var(--t-text); font-family: var(--f-text); line-height: 1.4; white-space: pre-line; }
+.lic { flex: 1; background: var(--surface); padding: 20px 24px; font-size: var(--t-text); font-family: var(--f-text); line-height: 1.4; white-space: pre-wrap; }
 
 /* Startup: the logo of ../../assets, its dots alive. The wordmark keeps its own colours in both themes. */
 /* Charger mode: the battery of the header, large, with the percentage inside it. */
@@ -887,7 +887,7 @@ function home(scenario, gps = 'fix3d', { first = 0, open = {}, muted = [], scrol
 			${fix ? '' : '<div class="nofix"><span>NO GPS FIX</span></div>'}
 			<div class="bar l"></div><div class="bar r"></div>${bands && !alerting ? tapes(bands) : ''}
 			<div class="rbtn trk ${tracks ? 'on' : ''}">${sym(tracks ? 'track_on' : 'track')}${touchZone()}</div>
-			<div class="rbtn zout ${range === RANGES.at(-1) ? 'off' : ''}">${sym('minus')}${range === RANGES.at(-1) ? '' : touchZone()}</div><div class="rbtn zin ${range === RANGES[0] ? 'off' : ''}">${sym('plus')}${range === RANGES[0] ? '' : touchZone()}</div></div>
+			<div class="rbtn zout ${range === RANGES.at(-1) ? 'off' : ''}">${sym('zoomout')}${range === RANGES.at(-1) ? '' : touchZone()}</div><div class="rbtn zin ${range === RANGES[0] ? 'off' : ''}">${sym('zoomin')}${range === RANGES[0] ? '' : touchZone()}</div></div>
 		<div class="tbl"><div class="row head"><div>TRAFFIC</div><div class="r">ALT</div><div></div><div class="c">BRG</div><div class="r">NM</div></div>
 			<div style="flex:1;overflow:hidden"><div style="margin-top:${-scrolled}px">${rows}</div></div>
 			${scrolling ? sbar(height, TABLE_HEIGHT, scrolled, HEAD_HEIGHT, TABLE_HEIGHT) : ''}</div></div>`;
@@ -1093,21 +1093,29 @@ function startup(greeting) {
 	return `<div class="boot">${logo()}<div class="unit">S3 Plus · 0.1.0</div><div class="greeting">${greeting}</div></div>`;
 }
 
-// Sample entries. The shipped list is generated from the build.
-const LICENSES = [['LVGL', 'MIT'], ['ESP-IDF', 'Apache-2.0'], ['FreeRTOS Kernel', 'MIT'], ['TinyUSB', 'MIT'], ['mbed TLS', 'Apache-2.0'], ['DAIDALUS', 'NASA-1.3'], ['Icons', 'to be decided']];
+const LICENSES = [['ADSBee firmware', 'GPL-3.0'], ['DAIDALUS', 'NASA-1.3'], ['ESP-IDF', 'Apache-2.0'], ['FreeRTOS Kernel', 'MIT'], ['LVGL', 'MIT'], ['mbed TLS', 'Apache-2.0'], ['TinyUSB', 'MIT']];
 function licenses() {
 	return header() + `<div class="page">${nav('Licenses')}<div class="cols">${touchZone('drag')}
 		<div class="col"><div class="sect">COMPONENTS</div><div class="group">
-			${LICENSES.slice(0, 5).map(([name, id]) => cell(name, id + ' ' + chev, 'ro')).join('')}</div></div>
+			${LICENSES.map(([name, id]) => cell(name, id + ' ' + chev, 'ro')).join('')}</div></div>
 	</div></div>`;
 }
 function licenseText() {
-	return header() + `<div class="page">${nav('LVGL')}<div class="cols">${touchZone('drag')}<div class="lic">MIT licence
-Copyright (c) 2025 LVGL Kft
+	return header() + `<div class="page">${nav(LICENSES[0][0])}<div class="cols">${touchZone('drag')}<div class="lic">ADSBee firmware, as shipped on the ADSBee receiver in this device.
+Source: https://github.com/mp911de/adsbee/tree/flarm
+Upstream: https://github.com/PantsForBirds/adsbee
 
-Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the “Software”), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:
+                    GNU GENERAL PUBLIC LICENSE
+                       Version 3, 29 June 2007
 
-The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.</div></div></div>`;
+ Copyright (C) 2007 Free Software Foundation, Inc. &lt;https://fsf.org/&gt;
+ Everyone is permitted to copy and distribute verbatim copies
+ of this license document, but changing it is not allowed.
+
+                            Preamble
+
+  The GNU General Public License is a free, copyleft license for
+software and other kinds of works.</div></div></div>`;
 }
 
 // WIFI:T:WPA;S:airgrep-a1b2c3d4e5f6;P:glide-9x2k-tower;; as version 4, level M, mask 2. The modules LVGL draws for it.
