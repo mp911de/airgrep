@@ -90,6 +90,7 @@ bool starting_in_view, installing_in_view;
 uint32_t greeting_seed;
 std::vector<Zone> zones;
 time_t minute_in_view = -1;
+Clock clock_in_view;
 
 template <typename T>
 T* allocate(size_t count) {
@@ -213,6 +214,11 @@ const ViewState* update_model(bool starting, bool installing) {
 		model->update(results);
 		changed = true;
 	}
+	if (const Clock clock = device_clock(now); clock != clock_in_view) {
+		clock_in_view = clock;
+		model->update(clock_in_view);
+		changed = true;
+	}
 	if (parts & device) {
 		battery_state = battery::State::copy();
 		charger_state = charger::State::copy();
@@ -223,13 +229,12 @@ const ViewState* update_model(bool starting, bool installing) {
 		if (const tz_table* table = tz::mounted_table()) {
 			list_zones(*table, now, zones);
 		}
-		model->update(
-			device_clock(now),
-			{.automatic = device_settings.tz_detect != 0,
-			 .in_use = device_settings.tz_detect ? time_zone.detected_iana_zone
-												 : device_settings.zone,
-			 .detected = time_zone.detected_iana_zone,
-			 .zones = zones});
+		model->update(TimeZones{.automatic = device_settings.tz_detect != 0,
+								.in_use = device_settings.tz_detect
+											  ? time_zone.detected_iana_zone
+											  : device_settings.zone,
+								.detected = time_zone.detected_iana_zone,
+								.zones = zones});
 		model->update(ViewInputs{.battery = battery_state,
 								 .charger = charger_state,
 								 .expander = expander_state,

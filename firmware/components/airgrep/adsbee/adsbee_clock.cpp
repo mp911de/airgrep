@@ -69,29 +69,8 @@ void finish_time_sync() {
 		State::record_error(ESP_ERR_INVALID_RESPONSE);
 		return;
 	}
-	const bool set = State::copy().clock_set_from_gnss;
-	esp_err_t result = ESP_OK;
-	if (!set || correction > kTimeStepThresholdUs ||
-		correction < -kTimeStepThresholdUs) {
-		const timeval next{time_t(projected_utc_us / 1000000),
-						   suseconds_t(projected_utc_us % 1000000)};
-		if (settimeofday(&next, nullptr) != 0) {
-			result = ESP_FAIL;
-		}
-	} else {
-		const timeval delta{time_t(correction / 1000000),
-							suseconds_t(correction % 1000000)};
-		if (adjtime(&delta, nullptr) != 0) {
-			result = ESP_FAIL;
-		}
-	}
-	if (result != ESP_OK) {
-		State::record_error(result);
-		return;
-	}
-	ESP_LOGI(tag, "clock %s by %lld us, rtt %lld us, pps %lu",
-			 set ? "slewed" : "set", (long long)correction,
-			 (long long)estimate.rtt_us, (unsigned long)estimate.pps);
+	const bool clock_set_from_gnss = State::copy().clock_set_from_gnss;
+
 	State::update([&](State& state) {
 		state.clock_set_from_gnss = true;
 		state.last_sync_us = now;
@@ -99,7 +78,28 @@ void finish_time_sync() {
 		state.rtt_us = estimate.rtt_us;
 		state.pps = estimate.pps;
 	});
-	if (!set) {
+	if (!clock_set_from_gnss || correction > kTimeStepThresholdUs ||
+		correction < -kTimeStepThresholdUs) {
+		const timeval next{time_t(projected_utc_us / 1000000),
+						   suseconds_t(projected_utc_us % 1000000)};
+		if (settimeofday(&next, nullptr) != 0) {
+			State::record_error(ESP_FAIL);
+			return;
+		}
+	} else {
+		const timeval delta{time_t(correction / 1000000),
+							suseconds_t(correction % 1000000)};
+		if (adjtime(&delta, nullptr) != 0) {
+			State::record_error(ESP_FAIL);
+			return;
+		}
+	}
+
+	ESP_LOGI(tag, "clock %s by %lld us, rtt %lld us, pps %lu",
+			 clock_set_from_gnss ? "slewed" : "set", (long long)correction,
+			 (long long)estimate.rtt_us, (unsigned long)estimate.pps);
+
+	if (!clock_set_from_gnss) {
 		events::publish(events::Event::clock_set());
 	}
 }
@@ -169,6 +169,15 @@ esp_err_t schedule_gnss_time_sync() {
 namespace {
 void on_gnss(const Gnss& gnss, int64_t, bool acquired, void*) {
 	const bool fix = gnss.position.fix != Fix::none;
+
+	const bool clock_set_from_gnss = State::copy().clock_set_from_gnss;
+	if (fix && gnss.epoch_ms != 0 && !clock_set_from_gnss) {
+		const timeval timeofday{
+			static_cast<time_t>(gnss.epoch_ms / 1000ULL),
+			static_cast<suseconds_t>((gnss.epoch_ms % 1000ULL) * 1000ULL)};
+		settimeofday(&timeofday, nullptr);
+	}
+
 	if (fix && (acquired || !sync_requested_for_fix)) {
 		sync_requested_for_fix = schedule_gnss_time_sync() == ESP_OK;
 	} else if (!fix) {
