@@ -36,7 +36,7 @@ The simulations rest on these. Each one changes a result if it is far off.
     - Red LED with USB present, green LED on STAT.
     - Conducted emission at 750 kHz with the real adapter. 1.5 MHz needs L1 = 1 µH and is not an option on this board.
 
-- [ ] **Firmware on the device.** Software is in place, see [firmware-plan.md](firmware-plan.md).
+- [x] **Firmware on the device.** Software is in place, see [firmware-plan.md](firmware-plan.md).
     - On-device Unity tests and the HWTEST run.
     - Boot with PSRAM enabled.
     - `logs debug i2c` shows only i2c lines at debug, prompt clean afterwards.
@@ -64,35 +64,35 @@ The simulations rest on these. Each one changes a result if it is far off.
 
 - [ ] **Battery detection.** Four places decide whether a pack is present, each with its own value: a VBAT drop above 1500 mV between charging and charging disabled (`charger/bq25798_i2c.cpp`), VBAT at or above 3000 mV without VBUS (`charger/bq25798_i2c.hpp`), a gauge reading at or above 2.5 V (`battery/max17048_i2c.hpp`) and VBAT below 2600 mV (`system/charge_rules.cpp`). Without a pack BAT falls to about 2.5 V once charging stops (BQ25798 data sheet 7.3.8). Measure what the charger and the gauge report with a pack, without a pack, and with a deeply discharged pack, with and without USB, then decide presence from their combined readings in one place.
 
-- [ ] **Loop stack.** The loop stack is 16 KB from a static analysis of the S3 image (deepest path about 10.4 KB, DAIDALUS error formatting up to 13.4 KB), with 153 indirect calls unresolved. Run traffic with conflicts and recovery Bands for a while, then read the minimum free stack in `conflicts` and `tasks`.
+- [x] **Loop stack.** The loop stack is 16 KB from a static analysis of the S3 image (deepest path about 10.4 KB, DAIDALUS error formatting up to 13.4 KB), with 153 indirect calls unresolved. Run traffic with conflicts and recovery Bands for a while, then read the minimum free stack in `conflicts` and `tasks`.
 
 - [ ] **FLARM altitude as barometric altitude.** ADS-B Targets report pressure altitude, FLARM Targets only GNSS height above the WGS84 ellipsoid, and DAIDALUS takes one altitude per aircraft. Normalize FLARM altitudes into barometric altimetry with the own barometer, so every Target and the own ship are compared in pressure altitude.
 
 - [ ] **Conflict alert sound.** The device warns of a conflict on the screen only. The buzzer plays chimes and the console beep, nothing sounds for an advisory or an alert. Decide on patterns per level, their timing, and how a muted Target and the mute slider silence them.
 
-- [ ] **Shutdown sound on battery.** Mark reports that switching the POWER slider off on battery alone browns the ESP out before the shutdown sound plays. The slider removes the 5 V rail, so the ESP learns of the switch-off from the event that takes its supply. With USB present the ESP stays powered and the sound plays. No approach chosen yet.
+- [ ] **Shutdown sound on battery.**  Switching the POWER slider off on battery alone browns the ESP out before the shutdown sound plays. The slider removes the 5 V rail, so the ESP learns of the switch-off from the event that takes its supply. With USB present the ESP stays powered and the sound plays. No approach chosen yet.
 
 
 ### Firmware checks on the board
 
 Each check decides whether a workaround in the firmware stays. Paths are relative to `firmware/`.
 
-- [ ] **S3 clock from reset.** Set `CONFIG_ESP_DEFAULT_CPU_FREQ_MHZ_80` and measure the boot time, the run time of the unit-test image and the frame time of the render study at 80 MHz against today's 240 MHz start. If they are acceptable, `AIRGREP_CPU_MHZ` and its `esp_pm_configure` call go (`components/airgrep/Kconfig`, `sdkconfig.board.s3`).
-- [ ] **ADSBee init command.** Send one empty line and then the init command once, and check on the ADSBee console that the init takes effect after every power-up and host reset. Today the command is sent twice 100 ms apart (`components/airgrep/adsbee/adsbee_link.hpp`).
-- [ ] **Charge control mode change.** Run a device test that starts charge control, waits for its 2 s periodic run on the real charger, switches to MANUAL and checks that the AUTO decision is cleared, or delete the test (`components/airgrep/test/test_charge_control.cpp`).
-- [ ] **S3 wedge fill.** Measure the frame time of the radar with conflict wedges on the S3 with LVGL's own blend and with the private blend path. If LVGL's blend is fast enough, `radar_wedge_blend.c`, `radar_wedge_pie.S` and the `lv_draw_sw_blend` rename go (`components/display/ui/widgets/radar/`, `CMakeLists.txt`).
-- [ ] **Covered Home.** Measure the frame time with a page open over Home with and without `page_moved()` and `home_draw_main()`. If LVGL skips what the opaque page covers fast enough, both go (`components/display/ui/screen.cpp`).
-- [ ] **LVGL memory from PSRAM.** Switch to `CONFIG_LV_USE_CLIB_MALLOC` with malloc from PSRAM and measure the free heap and the frame time with up to 508 symbol masks. If it holds, `ui/psram.lf` goes and the symbol atlas and the recovery spokes use `lv_malloc` and `lv_draw_buf_create` (`components/display/ui/sources.cmake`, `components/display/ui/widgets/radar/radar_symbol_atlas.c`).
-- [ ] **Radar dots.** Measure the frame time with each dot drawn by `lv_draw_rect` and `LV_RADIUS_CIRCLE`, up to 160 a frame. If it holds, the two typed-in alpha masks go (`components/display/ui/widgets/radar/radar.c`). The renders change.
-- [ ] **Radar grid.** Measure the frame time on the S3 and the P4 of the sparse grid against `lv_draw_image` of an A8 mask and against plain arcs and lines. If one of these holds, the sparse grid and its reads of private LVGL draw state go (`components/display/ui/widgets/radar/radar_grid.c`, `radar_grid.h`).
-- [ ] **Label placement on the S3.** Measure the time of the label placement with the scalar path alone against `radar_labels_s3.S`. If the scalar path holds, the assembly goes (`components/display/ui/widgets/radar/radar_labels.c`).
-- [ ] **Recovery outline.** Measure the frame time with the outline mask drawn once and clipped by LVGL against the up to 64 clipped pieces that write `layer->_clip_area` (`components/display/ui/widgets/radar/radar_recovery.c`).
-- [ ] **Own console REPL.** Replace the IDF REPL with an own loop of linenoise and `esp_console_run` and check the prompt with `idf.py monitor` on UART, USB Serial/JTAG and the CDC console. If it works, the wraps of `linenoiseProbe` and `esp_stdio_install_io_driver`, the task name compare and the `clearerr` calls go (`main/CMakeLists.txt`, `main/usb/usb_console.cpp`).
-- [ ] **Panel MCU power-up.** Log at which of the 20 probes the panel MCU of the Touch Display 2 answers after power-up, and state that time or remove the loop (`main/display/rpi_touch_display_2.cpp`).
-- [ ] **Own USB device descriptor.** Write the device descriptor from `AIRGREP_USB_VENDOR` and `AIRGREP_USB_PRODUCT` and check what the host enumerates. Then the four `CONFIG_TINYUSB_DESC_*` lines go (`sdkconfig.defaults`, `main/usb/usb_device.cpp`).
-- [ ] **Test build with the watchdog on.** End the test build after the tagged run without `unity_run_menu()` and check that the task watchdog does not fire (`sdkconfig.test`, `main/test_main.c`).
-- [ ] **Console reopen in the Utility.** Close the serial port explicitly with a lock in `SerialPort` and reconnect a P4 bridge several times while it writes. If no write fails, the release order goes (`utility/app/Console.swift`).
-- [ ] **Flash wait without TinyUSB.** Flash an image without TinyUSB with `tools/airgrep.py flash` and check whether the USB Serial/JTAG console it brings up can be told from the ROM port that esptool's hard reset removes, by a console kind the image would carry beside its board name. If it can, `flash` waits for that one port and the 3 s rule after the reset goes (`tools/airgrep.py`).
+- [x] **S3 clock from reset.** Set `CONFIG_ESP_DEFAULT_CPU_FREQ_MHZ_80` and measure the boot time, the run time of the unit-test image and the frame time of the render study at 80 MHz against today's 240 MHz start. If they are acceptable, `AIRGREP_CPU_MHZ` and its `esp_pm_configure` call go (`components/airgrep/Kconfig`, `sdkconfig.board.s3`).
+- [x] **ADSBee init command.** Send one empty line and then the init command once, and check on the ADSBee console that the init takes effect after every power-up and host reset. Today the command is sent twice 100 ms apart (`components/airgrep/adsbee/adsbee_link.hpp`).
+- [x] **Charge control mode change.** Run a device test that starts charge control, waits for its 2 s periodic run on the real charger, switches to MANUAL and checks that the AUTO decision is cleared, or delete the test (`components/airgrep/test/test_charge_control.cpp`).
+- [x] **S3 wedge fill.** Measure the frame time of the radar with conflict wedges on the S3 with LVGL's own blend and with the private blend path. If LVGL's blend is fast enough, `radar_wedge_blend.c`, `radar_wedge_pie.S` and the `lv_draw_sw_blend` rename go (`components/display/ui/widgets/radar/`, `CMakeLists.txt`).
+- [x] **Covered Home.** Measure the frame time with a page open over Home with and without `page_moved()` and `home_draw_main()`. If LVGL skips what the opaque page covers fast enough, both go (`components/display/ui/screen.cpp`).
+- [x] **LVGL memory from PSRAM.** Switch to `CONFIG_LV_USE_CLIB_MALLOC` with malloc from PSRAM and measure the free heap and the frame time with up to 508 symbol masks. If it holds, `ui/psram.lf` goes and the symbol atlas and the recovery spokes use `lv_malloc` and `lv_draw_buf_create` (`components/display/ui/sources.cmake`, `components/display/ui/widgets/radar/radar_symbol_atlas.c`).
+- [x] **Radar dots.** Measure the frame time with each dot drawn by `lv_draw_rect` and `LV_RADIUS_CIRCLE`, up to 160 a frame. If it holds, the two typed-in alpha masks go (`components/display/ui/widgets/radar/radar.c`). The renders change.
+- [x] **Radar grid.** Measure the frame time on the S3 and the P4 of the sparse grid against `lv_draw_image` of an A8 mask and against plain arcs and lines. If one of these holds, the sparse grid and its reads of private LVGL draw state go (`components/display/ui/widgets/radar/radar_grid.c`, `radar_grid.h`).
+- [x] **Label placement on the S3.** Measure the time of the label placement with the scalar path alone against `radar_labels_s3.S`. If the scalar path holds, the assembly goes (`components/display/ui/widgets/radar/radar_labels.c`).
+- [x] **Recovery outline.** Measure the frame time with the outline mask drawn once and clipped by LVGL against the up to 64 clipped pieces that write `layer->_clip_area` (`components/display/ui/widgets/radar/radar_recovery.c`).
+- [x] **Own console REPL.** Replace the IDF REPL with an own loop of linenoise and `esp_console_run` and check the prompt with `idf.py monitor` on UART, USB Serial/JTAG and the CDC console. If it works, the wraps of `linenoiseProbe` and `esp_stdio_install_io_driver`, the task name compare and the `clearerr` calls go (`main/CMakeLists.txt`, `main/usb/usb_console.cpp`).
+- [x] **Panel MCU power-up.** Log at which of the 20 probes the panel MCU of the Touch Display 2 answers after power-up, and state that time or remove the loop (`main/display/rpi_touch_display_2.cpp`).
+- [x] **Own USB device descriptor.** Write the device descriptor from `AIRGREP_USB_VENDOR` and `AIRGREP_USB_PRODUCT` and check what the host enumerates. Then the four `CONFIG_TINYUSB_DESC_*` lines go (`sdkconfig.defaults`, `main/usb/usb_device.cpp`).
+- [x] **Test build with the watchdog on.** End the test build after the tagged run without `unity_run_menu()` and check that the task watchdog does not fire (`sdkconfig.test`, `main/test_main.c`).
+- [x] **Console reopen in the Utility.** Close the serial port explicitly with a lock in `SerialPort` and reconnect a P4 bridge several times while it writes. If no write fails, the release order goes (`utility/app/Console.swift`).
+- [x] **Flash wait without TinyUSB.** Flash an image without TinyUSB with `tools/airgrep.py flash` and check whether the USB Serial/JTAG console it brings up can be told from the ROM port that esptool's hard reset removes, by a console kind the image would carry beside its board name. If it can, `flash` waits for that one port and the 3 s rule after the reset goes (`tools/airgrep.py`).
 
 
 ## Hardware Rev 2
