@@ -43,7 +43,7 @@ PIXEL = 64
 # Where the optical size axis of Inter ends. A larger font takes this one.
 OPSZ_MAX = 32
 CHARACTERS = [*range(0x20, 0x7F), *range(0xA0, 0x100), *range(0x2010, 0x2040), 0x20AC, *range(0x2190, 0x2200),
-              0x2212, *range(0x25A0, 0x2600)]
+              0x2212, 0x2248, *range(0x25A0, 0x2600)]
 DESIGN_WEIGHT = {550: 500, 650: 600}
 STEM_PIXELS = 3
 

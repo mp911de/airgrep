@@ -1,5 +1,4 @@
 <component>
-	<!-- A shipped component and its license identifier. A tap shows the license text. -->
 	<api>
 		<prop name="component" type="string" />
 		<prop name="identifier" type="string" />
@@ -8,7 +7,6 @@
 	<view extends="lv_obj" width="100%" height="{touch}" clickable="true" scrollable="false" style_pad_left="{p16}">
 		<remove_theme selector="main" />
 		<style name="style_pressed_clear" selector="pressed" />
-		<!-- Not clickable, so the press lands on the row. -->
 		<lv_obj
 			name="content"
 			width="100%"

@@ -1,5 +1,4 @@
 <component>
-	<!-- Rows on a surface between two hairlines, iOS 12 grouped style. -->
 	<api>
 		<slot name="rows" />
 	</api>
@@ -15,7 +14,6 @@
 		style_border_side="top"
 	>
 		<remove_theme selector="main" />
-		<!-- The lower hairline is on the inner object: the export cannot combine two border sides. -->
 		<lv_obj
 			name="rows"
 			width="100%"

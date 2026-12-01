@@ -1,0 +1,89 @@
+<component>
+	<view extends="page" page="10">
+		<nav_bar title="altimeter" page="10" back="1">
+			<nav_bar-trailing>
+				<entry_field name="field" />
+				<lv_obj name="unit" width="content" height="{touch}" flex_flow="row" clickable="true" scrollable="false"
+					style_flex_cross_place="center" style_flex_track_place="center">
+					<remove_theme selector="main" />
+					<lv_label text="{subject_pressure_unit}" style_text_font="font_title" style_text_color="{color_tint}" />
+				</lv_obj>
+			</nav_bar-trailing>
+		</nav_bar>
+		<keyboard name="keys" layout="digits" />
+		<lv_obj name="beside" floating="true" clickable="false" scrollable="false">
+			<remove_theme selector="main" />
+			<lv_obj
+				name="modes"
+				width="100%"
+				height="content"
+				align="top_mid"
+				y="{(p72 - p44 - p3 - p3) / 2}"
+				flex_flow="row"
+				scrollable="false"
+				style_pad_all="{p3}"
+				style_radius="{radius}"
+				style_bg_color="{color_control}"
+				style_bg_opa="100%"
+				style_text_font="font_label"
+			>
+				<remove_theme selector="main" />
+				<lv_obj name="qnh" height="{p44}" flex_grow="1" flex_flow="row" clickable="true" scrollable="false"
+					style_flex_main_place="center" style_flex_cross_place="center" style_flex_track_place="center"
+					style_radius="{p9}" style_bg_color="{color_surface}" style_bg_opa="{subject_altimeter_mode EQ 0 ? 255 : 0}">
+					<remove_theme selector="main" />
+					<lv_label text="QNH" />
+					<set_subject_event subject="subject_altimeter_mode" value="0" trigger="clicked" />
+				</lv_obj>
+				<lv_obj name="qfe" height="{p44}" flex_grow="1" flex_flow="row" clickable="true" scrollable="false"
+					style_flex_main_place="center" style_flex_cross_place="center" style_flex_track_place="center"
+					style_radius="{p9}" style_bg_color="{color_surface}" style_bg_opa="{subject_altimeter_mode EQ 1 ? 255 : 0}">
+					<remove_theme selector="main" />
+					<lv_label text="QFE" />
+					<set_subject_event subject="subject_altimeter_mode" value="1" trigger="clicked" />
+				</lv_obj>
+				<lv_obj name="std" height="{p44}" flex_grow="1" flex_flow="row" clickable="true" scrollable="false"
+					style_flex_main_place="center" style_flex_cross_place="center" style_flex_track_place="center"
+					style_radius="{p9}" style_bg_color="{color_surface}" style_bg_opa="{subject_altimeter_mode EQ 2 ? 255 : 0}">
+					<remove_theme selector="main" />
+					<lv_label text="STD" />
+					<set_subject_event subject="subject_altimeter_mode" value="2" trigger="clicked" />
+				</lv_obj>
+			</lv_obj>
+			<lv_obj name="suggestions" width="100%" height="{touch}" y="{p72}" flex_flow="row" clickable="false" scrollable="false"
+				style_pad_hor="{p3}" style_text_font="font_small" style_text_color="{color_label_2}">
+				<remove_theme selector="main" />
+				<lv_obj name="suggest_qnh" height="100%" flex_grow="1" flex_flow="column" clickable="true" scrollable="false"
+					style_flex_cross_place="center" style_flex_track_place="center">
+					<remove_theme selector="main" />
+					<lv_obj width="content" height="content" flex_flow="column" clickable="false" scrollable="false"
+						style_flex_cross_place="end" style_translate_y="{suggestion_y}">
+						<remove_theme selector="main" />
+						<lv_label name="reading" />
+						<lv_label name="setting" />
+					</lv_obj>
+				</lv_obj>
+				<lv_obj name="suggest_qfe" height="100%" flex_grow="1" flex_flow="column" clickable="true" scrollable="false"
+					style_flex_cross_place="center" style_flex_track_place="center">
+					<remove_theme selector="main" />
+					<lv_obj width="content" height="content" flex_flow="column" clickable="false" scrollable="false"
+						style_flex_cross_place="end" style_translate_y="{suggestion_y}">
+						<remove_theme selector="main" />
+						<lv_label name="reading" />
+						<lv_label name="setting" />
+					</lv_obj>
+				</lv_obj>
+				<lv_obj name="suggest_std" height="100%" flex_grow="1" flex_flow="column" clickable="true" scrollable="false"
+					style_flex_cross_place="center" style_flex_track_place="center">
+					<remove_theme selector="main" />
+					<lv_obj width="content" height="content" flex_flow="column" clickable="false" scrollable="false"
+						style_flex_cross_place="end" style_translate_y="{suggestion_y}">
+						<remove_theme selector="main" />
+						<lv_label name="reading" />
+						<lv_label name="setting" />
+					</lv_obj>
+				</lv_obj>
+			</lv_obj>
+		</lv_obj>
+	</view>
+</component>

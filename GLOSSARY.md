@@ -104,6 +104,42 @@ _Avoid_: ownship, self
 A Target or the own ship at one moment: its position, altitude, track, ground speed and vertical speed, on a clock that all flights of a step share.
 _Avoid_: aircraft, state
 
+**Pressure altitude**:
+The height in the ICAO standard atmosphere at which the measured static pressure prevails. The own ship and Targets are compared on it.
+_Avoid_: baro altitude, barometric altitude
+
+**Altimeter setting**:
+The reference pressure an altimeter is set to, in whole hPa or hundredths of an inHg.
+_Avoid_: pressure setting, Kollsman setting, baro setting
+
+**Altimeter mode**:
+The kind of Altimeter setting in use: QNH, QFE or STD.
+
+**QNH**:
+An Altimeter setting at which the altimeter shows the height above mean sea level.
+
+**QFE**:
+An Altimeter setting at which the altimeter shows zero on the aerodrome.
+
+**STD**:
+The standard Altimeter setting, 1013.25 hPa or 29.92 inHg. The altimeter then shows the Flight level.
+_Avoid_: QNE, standard setting
+
+**Flight level**:
+Pressure altitude in hundreds of feet, shown in STD.
+
+**Indicated altitude**:
+What an altimeter shows for the measured pressure at a given Altimeter setting.
+_Avoid_: barometric altitude, baro altitude
+
+**Altitude readout**:
+The Indicated altitude in the status header, with the Altimeter mode and setting beside it.
+_Avoid_: baro display, altimeter display
+
+**Suggested setting**:
+An Altimeter setting the device proposes from its own sensors: QNH from the GNSS height, QFE from the pressure at the device, STD. The pilot confirms it with Save.
+_Avoid_: estimated QNH, recommended setting
+
 **Well clear**:
 The volume around the own ship that DO-365B keeps Targets out of. An alert counts down to its loss.
 

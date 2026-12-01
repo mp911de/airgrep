@@ -1,6 +1,4 @@
 <component>
-	<!-- One choice of a list: its name and a note in secondary colour. A tap picks it. The application shows the
-	     checkmark of the chosen row. Every row keeps the place of the checkmark, so the notes stay in one line. -->
 	<api>
 		<prop name="title" type="string" />
 		<prop name="detail" type="string" />
@@ -9,7 +7,6 @@
 	<view extends="lv_obj" width="100%" height="{touch}" clickable="true" scrollable="false" style_pad_left="{p16}">
 		<remove_theme selector="main" />
 		<style name="style_pressed_clear" selector="pressed" />
-		<!-- Not clickable, so the press lands on the row. -->
 		<lv_obj
 			name="content"
 			width="100%"

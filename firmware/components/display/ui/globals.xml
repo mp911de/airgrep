@@ -208,7 +208,7 @@
 	<!-- Inter with tabular figures at the optical size of each font, made by fonts/tabular.py. -->
 	<fonts if_target="touch_800x480">
 		<bin name="font_label" size="20" src_path="fonts/InterTabular-20-650.ttf" bpp="8" range="0x20-0x7F,0xA0-0xFF" symbols="−–°" as_file="false" />
-		<bin name="font_small" size="16" src_path="fonts/InterTabular-16-650.ttf" bpp="8" range="0x20-0x7F,0xA0-0xFF" symbols="−–°" as_file="false" />
+		<bin name="font_small" size="16" src_path="fonts/InterTabular-16-650.ttf" bpp="8" range="0x20-0x7F,0xA0-0xFF" symbols="−–°≈" as_file="false" />
 		<bin name="font_text" size="20" src_path="fonts/InterTabular-20-550.ttf" bpp="8" range="0x20-0x7F,0xA0-0xFF" symbols="−–°‘’“”" as_file="false" />
 		<bin name="font_title" size="24" src_path="fonts/InterTabular-24-650.ttf" bpp="8" range="0x20-0x7F,0xA0-0xFF" symbols="−–°" as_file="false" />
 		<bin name="font_data" size="30" src_path="fonts/InterTabular-30-650.ttf" bpp="8" range="0x20-0x7F,0xA0-0xFF" symbols="−–°…" as_file="false" />
@@ -217,7 +217,7 @@
 	</fonts>
 	<fonts if_target="rpi_1280x720">
 		<bin name="font_label" size="30" src_path="fonts/rpi-1280x720-touch/InterTabular-20-650.ttf" bpp="8" range="0x20-0x7F,0xA0-0xFF" symbols="−–°" as_file="false" />
-		<bin name="font_small" size="24" src_path="fonts/rpi-1280x720-touch/InterTabular-16-650.ttf" bpp="8" range="0x20-0x7F,0xA0-0xFF" symbols="−–°" as_file="false" />
+		<bin name="font_small" size="24" src_path="fonts/rpi-1280x720-touch/InterTabular-16-650.ttf" bpp="8" range="0x20-0x7F,0xA0-0xFF" symbols="−–°≈" as_file="false" />
 		<bin name="font_text" size="30" src_path="fonts/rpi-1280x720-touch/InterTabular-20-550.ttf" bpp="8" range="0x20-0x7F,0xA0-0xFF" symbols="−–°‘’“”" as_file="false" />
 		<bin name="font_title" size="36" src_path="fonts/rpi-1280x720-touch/InterTabular-24-650.ttf" bpp="8" range="0x20-0x7F,0xA0-0xFF" symbols="−–°" as_file="false" />
 		<bin name="font_data" size="45" src_path="fonts/rpi-1280x720-touch/InterTabular-30-650.ttf" bpp="8" range="0x20-0x7F,0xA0-0xFF" symbols="−–°…" as_file="false" />

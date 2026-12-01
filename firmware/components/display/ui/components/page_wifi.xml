@@ -1,5 +1,4 @@
 <component>
-	<!-- Display only. The Wi-Fi slider on the device owns the state, the layout is the same when it is off. -->
 	<view extends="page" page="2">
 		<nav_bar title="wifi_battery" page="2" />
 		<lv_obj name="sheet" width="100%" flex_grow="1" flex_flow="row" scrollable="false" style_pad_column="{p16}">
@@ -53,7 +52,6 @@
 				style_pad_row="{p10}"
 			>
 				<remove_theme selector="main" />
-				<!-- White in both themes, a phone reads dark on light. -->
 				<lv_obj
 					name="qr_box"
 					width="{p232}"
@@ -66,8 +64,6 @@
 					style_bg_opa="100%"
 				>
 					<remove_theme selector="main" />
-					<!-- qr_size is p5 for each of the 33 modules of a version 4 code. The white box around it is the
-					     quiet zone: a QR code needs four modules of it on every side, this leaves more than six. -->
 					<lv_qrcode name="wifi_qr" size="{qr_size}" align="center" dark_color="0x000000" light_color="0xffffff" quiet_zone="false" data="{subject_wifi_join}" />
 				</lv_obj>
 				<lv_label

@@ -1,11 +1,9 @@
 <component>
-	<!-- Label left, value right. The separator starts after the leading edge. -->
 	<api>
 		<prop name="label" type="string" help="Translation tag" />
 		<prop name="separator" type="bool" default="true" help="False on the last row of a group" />
 		<slot name="value" />
 	</api>
-	<!-- Not clickable. The application makes a row clickable that goes deeper, then the row shows the press. -->
 	<view extends="lv_obj" width="100%" height="{touch}" clickable="false" scrollable="false" style_pad_left="{p16}">
 		<remove_theme selector="main" />
 		<style name="style_pressed_clear" selector="pressed" />

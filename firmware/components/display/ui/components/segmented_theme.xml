@@ -1,5 +1,4 @@
 <component>
-	<!-- A choice of two. The chosen half lies on the surface. -->
 	<view
 		extends="lv_obj"
 		width="content"

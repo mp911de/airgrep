@@ -1,5 +1,4 @@
 <component>
-	<!-- A page slides in from the right over Home and leaves the status header in place. -->
 	<api>
 		<prop name="page" type="int" help="The number of this page in subject_page" />
 	</api>
@@ -23,7 +22,6 @@
 		style_bg_opa="100%"
 	>
 		<remove_theme selector="main" />
-		<!-- Not subject_page: going back to a page that is still open under another one must not slide it in again. -->
 		<play_timeline_event trigger="{subject_page_opening EQ page}" target="self" timeline="timeline_push" />
 		<play_timeline_event trigger="{subject_page_closing EQ page}" target="self" timeline="timeline_push" reverse="true" />
 	</view>

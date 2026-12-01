@@ -1,6 +1,4 @@
 <component>
-	<!-- One cause the health check found: what it is about and its state. The state is there once per level,
-	     in the colour of the level. The application shows the one that applies. -->
 	<api>
 		<prop name="title" type="string" />
 		<prop name="value" type="string" />

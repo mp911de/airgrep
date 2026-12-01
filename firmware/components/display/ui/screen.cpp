@@ -499,7 +499,7 @@ Entry altitude_filter{.page = ALTITUDE,
 					  .save = save_altitude_filter};
 enum AltimeterMode : int32_t { QNH, QFE, STD };
 constexpr auto SETTING_PLACES = static_cast<uint32_t>(
-	pressure_setting::range(PressureUnit::hpa).most_digits);
+	pressure_setting::get_valid_range(PressureUnit::hpa).most_digits);
 constexpr const char* ALTIMETER_MODES[] = {"QNH", "QFE", "STD"};
 struct {
 	AltimeterMode mode = STD;
@@ -682,7 +682,7 @@ void show_suggestions() {
 				: altitude_text(*pressure, setting_hpa(setting)) + " ft";
 		set_text_if_changed(lv_obj_find_by_name(column, "reading"), {reading});
 		set_text_if_changed(lv_obj_find_by_name(column, "setting"),
-							{setting_text(setting)});
+							{(mode == STD ? "" : "≈ ") + setting_text(setting)});
 	}
 }
 

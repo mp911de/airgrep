@@ -1,5 +1,4 @@
 <component>
-	<!-- Two halves that show, and two touch targets of half the width each on top of them. -->
 	<view
 		extends="lv_obj"
 		width="100%"
@@ -72,7 +71,6 @@
 				style_image_recolor="{color_green}"
 				style_image_recolor_opa="100%"
 			/>
-			<!-- One antenna symbol, its colour is the level: a short is a failure, a missing antenna a caution. -->
 			<lv_image
 				src="icon_gps_antenna"
 				hidden="{subject_gps_symbol NE 3}"
@@ -113,9 +111,6 @@
 			style_pad_column="{p12}"
 		>
 			<remove_theme selector="main" />
-			<!-- A symbol of odd height lies between two pixels. Flex takes the upper one, the design the lower one.
-			     A slashed symbol is wider than its plain one, at each side by what its token says. The margins take
-			     that away, so nothing beside it moves. -->
 			<lv_image
 				src="icon_speaker"
 				hidden="{subject_muted EQ 1}"
@@ -169,7 +164,6 @@
 				<remove_theme selector="main" />
 				<remove_theme selector="indicator" />
 			</lv_bar>
-			<!-- The battery's terminal, in the padding right of the bar. -->
 			<lv_obj
 				name="battery_terminal"
 				floating="true"
@@ -183,21 +177,59 @@
 			>
 				<remove_theme selector="main" />
 			</lv_obj>
-			<!-- Bolt and slash lie on the middle of the bar, each by its inset from the right edge of the bar. Between
-			     two pixels they lie on the right one, as the design does. -->
 			<lv_image src="icon_bolt_cut" floating="true" align="right_mid" x="{0 - bolt_cut_inset}" hidden="{subject_battery_state NE 2}" style_image_recolor="{color_bg}" style_image_recolor_opa="100%" />
 			<lv_image src="icon_bolt" floating="true" align="right_mid" x="{0 - bolt_inset}" hidden="{subject_battery_state NE 2}" style_image_recolor="{color_label}" style_image_recolor_opa="100%" />
 			<lv_image src="icon_battery_slash_cut" floating="true" align="right_mid" x="{0 - battery_slash_inset}" hidden="{subject_battery_state NE 0}" style_image_recolor="{color_bg}" style_image_recolor_opa="100%" />
 			<lv_image src="icon_battery_slash" floating="true" align="right_mid" x="{0 - battery_slash_inset}" hidden="{subject_battery_state NE 0}" style_image_recolor="{color_label}" style_image_recolor_opa="100%" />
 		</lv_obj>
 
-		<!-- The touch targets lie on top of everything the header shows. Whatever is added to a half,
-		     it cannot take a touch from them. In C: opening a page has to close the one that is open. -->
+		<lv_obj
+			name="baro_value"
+			floating="true"
+			align="right_mid"
+			x="{0 - traffic_width - p24}"
+			width="content"
+			height="100%"
+			flex_flow="row"
+			clickable="false"
+			scrollable="false"
+			hidden="{subject_baro EQ 0}"
+			style_flex_cross_place="center"
+			style_flex_track_place="center"
+			style_pad_column="{p8}"
+		>
+			<remove_theme selector="main" />
+			<lv_image
+				src="icon_barometer"
+				style_translate_y="{header_symbol_half_pixel}"
+				style_image_recolor="{color_label_2}"
+				style_image_recolor_opa="100%"
+			/>
+			<lv_label text="{subject_baro_value}" style_text_font="font_title" />
+		</lv_obj>
+		<lv_label
+			name="baro_setting"
+			floating="true"
+			align="left_mid"
+			x="{stage_width - traffic_width - p24 + p8}"
+			text="{subject_baro_setting}"
+			hidden="{subject_baro EQ 0}"
+			style_text_font="font_title"
+			style_text_color="{color_pill_flarm_label}"
+			style_text_align="center"
+			style_min_width="{subject_baro EQ 2 ? p72 : 0}"
+			style_radius="{p32}"
+			style_bg_color="{color_pill_flarm}"
+			style_bg_opa="100%"
+			style_pad_hor="{p14}"
+			style_pad_ver="{baro_pill_pad_ver}"
+		/>
+
 		<lv_obj
 			name="touch_left"
 			floating="true"
 			align="left_mid"
-			width="50%"
+			width="{stage_width / 3}"
 			height="100%"
 			clickable="true"
 			scrollable="false"
@@ -207,10 +239,24 @@
 			<event_cb callback="header_left_clicked" trigger="clicked" />
 		</lv_obj>
 		<lv_obj
+			name="touch_middle"
+			floating="true"
+			align="left_mid"
+			x="{stage_width / 3}"
+			width="{stage_width - stage_width / 3 - p216}"
+			height="100%"
+			clickable="true"
+			scrollable="false"
+		>
+			<remove_theme selector="main" />
+			<style name="style_pressed_clear" selector="pressed" />
+			<event_cb callback="header_middle_clicked" trigger="clicked" />
+		</lv_obj>
+		<lv_obj
 			name="touch_right"
 			floating="true"
 			align="right_mid"
-			width="50%"
+			width="{p216}"
 			height="100%"
 			clickable="true"
 			scrollable="false"

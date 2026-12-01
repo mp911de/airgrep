@@ -40,6 +40,14 @@ static void status_header_lv_image_12_hidden_binding_cb(lv_observer_t * observer
 static void status_header_lv_image_12_style_image_recolor_binding_cb(lv_observer_t * observer, lv_subject_t * subject);
 static void status_header_lv_image_13_hidden_binding_cb(lv_observer_t * observer, lv_subject_t * subject);
 static void status_header_lv_image_13_style_image_recolor_binding_cb(lv_observer_t * observer, lv_subject_t * subject);
+static void status_header_baro_value_hidden_binding_cb(lv_observer_t * observer, lv_subject_t * subject);
+static void status_header_lv_image_14_style_image_recolor_binding_cb(lv_observer_t * observer, lv_subject_t * subject);
+static void status_header_lv_label_3_text_binding_cb(lv_observer_t * observer, lv_subject_t * subject);
+static void status_header_baro_setting_text_binding_cb(lv_observer_t * observer, lv_subject_t * subject);
+static void status_header_baro_setting_hidden_binding_cb(lv_observer_t * observer, lv_subject_t * subject);
+static void status_header_baro_setting_style_text_color_binding_cb(lv_observer_t * observer, lv_subject_t * subject);
+static void status_header_baro_setting_style_min_width_binding_cb(lv_observer_t * observer, lv_subject_t * subject);
+static void status_header_baro_setting_style_bg_color_binding_cb(lv_observer_t * observer, lv_subject_t * subject);
 
 lv_obj_t * status_header_create(lv_obj_t * parent)
 {
@@ -272,11 +280,53 @@ lv_obj_t * status_header_create(lv_obj_t * parent)
         lv_subject_add_observer_obj(color_label, status_header_lv_image_13_style_image_recolor_binding_cb, lv_image_13, NULL);
         lv_obj_set_style_image_recolor_opa(lv_image_13, (255 * 100 / 100), 0);
 
+        lv_obj_t * baro_value = lv_obj_create(lv_obj_0);
+        lv_obj_set_name(baro_value, "baro_value");
+        lv_obj_set_floating(baro_value, true);
+        lv_obj_set_align(baro_value, LV_ALIGN_RIGHT_MID);
+        lv_obj_set_x(baro_value, 0 - TRAFFIC_WIDTH - P24);
+        lv_obj_set_width(baro_value, LV_SIZE_CONTENT);
+        lv_obj_set_height(baro_value, lv_pct(100));
+        lv_obj_set_flex_flow(baro_value, LV_FLEX_FLOW_ROW);
+        lv_obj_set_clickable(baro_value, false);
+        lv_obj_set_scrollable(baro_value, false);
+        lv_subject_add_observer_obj(subject_baro, status_header_baro_value_hidden_binding_cb, baro_value, NULL);
+        lv_obj_set_style_flex_cross_place(baro_value, LV_FLEX_ALIGN_CENTER, 0);
+        lv_obj_set_style_flex_track_place(baro_value, LV_FLEX_ALIGN_CENTER, 0);
+        lv_obj_set_style_pad_column(baro_value, P8, 0);
+        lv_obj_remove_theme(baro_value, LV_PART_MAIN);
+        lv_obj_t * lv_image_14 = lv_image_create(baro_value);
+        lv_image_set_src(lv_image_14, icon_barometer);
+        lv_obj_set_style_translate_y(lv_image_14, HEADER_SYMBOL_HALF_PIXEL, 0);
+        lv_subject_add_observer_obj(color_label_2, status_header_lv_image_14_style_image_recolor_binding_cb, lv_image_14, NULL);
+        lv_obj_set_style_image_recolor_opa(lv_image_14, (255 * 100 / 100), 0);
+
+        lv_obj_t * lv_label_3 = lv_label_create(baro_value);
+        lv_subject_add_observer_obj(subject_baro_value, status_header_lv_label_3_text_binding_cb, lv_label_3, NULL);
+        lv_obj_set_style_text_font(lv_label_3, font_title, 0);
+
+        lv_obj_t * baro_setting = lv_label_create(lv_obj_0);
+        lv_obj_set_name(baro_setting, "baro_setting");
+        lv_obj_set_floating(baro_setting, true);
+        lv_obj_set_align(baro_setting, LV_ALIGN_LEFT_MID);
+        lv_obj_set_x(baro_setting, STAGE_WIDTH - TRAFFIC_WIDTH - P24 + P8);
+        lv_subject_add_observer_obj(subject_baro_setting, status_header_baro_setting_text_binding_cb, baro_setting, NULL);
+        lv_subject_add_observer_obj(subject_baro, status_header_baro_setting_hidden_binding_cb, baro_setting, NULL);
+        lv_obj_set_style_text_font(baro_setting, font_title, 0);
+        lv_subject_add_observer_obj(color_pill_flarm_label, status_header_baro_setting_style_text_color_binding_cb, baro_setting, NULL);
+        lv_obj_set_style_text_align(baro_setting, LV_TEXT_ALIGN_CENTER, 0);
+        lv_subject_add_observer_obj(subject_baro, status_header_baro_setting_style_min_width_binding_cb, baro_setting, NULL);
+        lv_obj_set_style_radius(baro_setting, P32, 0);
+        lv_subject_add_observer_obj(color_pill_flarm, status_header_baro_setting_style_bg_color_binding_cb, baro_setting, NULL);
+        lv_obj_set_style_bg_opa(baro_setting, (255 * 100 / 100), 0);
+        lv_obj_set_style_pad_hor(baro_setting, P14, 0);
+        lv_obj_set_style_pad_ver(baro_setting, BARO_PILL_PAD_VER, 0);
+
         lv_obj_t * touch_left = lv_obj_create(lv_obj_0);
         lv_obj_set_name(touch_left, "touch_left");
         lv_obj_set_floating(touch_left, true);
         lv_obj_set_align(touch_left, LV_ALIGN_LEFT_MID);
-        lv_obj_set_width(touch_left, lv_pct(50));
+        lv_obj_set_width(touch_left, STAGE_WIDTH / 3);
         lv_obj_set_height(touch_left, lv_pct(100));
         lv_obj_set_clickable(touch_left, true);
         lv_obj_set_scrollable(touch_left, false);
@@ -284,11 +334,24 @@ lv_obj_t * status_header_create(lv_obj_t * parent)
         lv_obj_add_style(touch_left, &style_pressed_clear, LV_STATE_PRESSED);
         lv_obj_add_event_cb(touch_left, header_left_clicked, LV_EVENT_CLICKED, NULL);
 
+        lv_obj_t * touch_middle = lv_obj_create(lv_obj_0);
+        lv_obj_set_name(touch_middle, "touch_middle");
+        lv_obj_set_floating(touch_middle, true);
+        lv_obj_set_align(touch_middle, LV_ALIGN_LEFT_MID);
+        lv_obj_set_x(touch_middle, STAGE_WIDTH / 3);
+        lv_obj_set_width(touch_middle, STAGE_WIDTH - STAGE_WIDTH / 3 - P216);
+        lv_obj_set_height(touch_middle, lv_pct(100));
+        lv_obj_set_clickable(touch_middle, true);
+        lv_obj_set_scrollable(touch_middle, false);
+        lv_obj_remove_theme(touch_middle, LV_PART_MAIN);
+        lv_obj_add_style(touch_middle, &style_pressed_clear, LV_STATE_PRESSED);
+        lv_obj_add_event_cb(touch_middle, header_middle_clicked, LV_EVENT_CLICKED, NULL);
+
         lv_obj_t * touch_right = lv_obj_create(lv_obj_0);
         lv_obj_set_name(touch_right, "touch_right");
         lv_obj_set_floating(touch_right, true);
         lv_obj_set_align(touch_right, LV_ALIGN_RIGHT_MID);
-        lv_obj_set_width(touch_right, lv_pct(50));
+        lv_obj_set_width(touch_right, P216);
         lv_obj_set_height(touch_right, lv_pct(100));
         lv_obj_set_clickable(touch_right, true);
         lv_obj_set_scrollable(touch_right, false);
@@ -578,5 +641,61 @@ static void status_header_lv_image_13_style_image_recolor_binding_cb(lv_observer
     LV_UNUSED(subject);
     lv_obj_t * obj = lv_observer_get_target_obj(observer);
     lv_obj_set_style_image_recolor(obj, lv_subject_get_color(color_label), 0);
+}
+
+static void status_header_baro_value_hidden_binding_cb(lv_observer_t * observer, lv_subject_t * subject)
+{
+    LV_UNUSED(subject);
+    lv_obj_t * obj = lv_observer_get_target_obj(observer);
+    lv_obj_set_hidden(obj, lv_subject_get_int(subject_baro) == 0);
+}
+
+static void status_header_lv_image_14_style_image_recolor_binding_cb(lv_observer_t * observer, lv_subject_t * subject)
+{
+    LV_UNUSED(subject);
+    lv_obj_t * obj = lv_observer_get_target_obj(observer);
+    lv_obj_set_style_image_recolor(obj, lv_subject_get_color(color_label_2), 0);
+}
+
+static void status_header_lv_label_3_text_binding_cb(lv_observer_t * observer, lv_subject_t * subject)
+{
+    LV_UNUSED(subject);
+    lv_obj_t * obj = lv_observer_get_target_obj(observer);
+    lv_label_set_text(obj, lv_subject_get_string(subject_baro_value));
+}
+
+static void status_header_baro_setting_text_binding_cb(lv_observer_t * observer, lv_subject_t * subject)
+{
+    LV_UNUSED(subject);
+    lv_obj_t * obj = lv_observer_get_target_obj(observer);
+    lv_label_set_text(obj, lv_subject_get_string(subject_baro_setting));
+}
+
+static void status_header_baro_setting_hidden_binding_cb(lv_observer_t * observer, lv_subject_t * subject)
+{
+    LV_UNUSED(subject);
+    lv_obj_t * obj = lv_observer_get_target_obj(observer);
+    lv_obj_set_hidden(obj, lv_subject_get_int(subject_baro) == 0);
+}
+
+static void status_header_baro_setting_style_text_color_binding_cb(lv_observer_t * observer, lv_subject_t * subject)
+{
+    LV_UNUSED(subject);
+    lv_obj_t * obj = lv_observer_get_target_obj(observer);
+    lv_obj_set_style_text_color(obj, lv_subject_get_color(color_pill_flarm_label), 0);
+}
+
+static void status_header_baro_setting_style_min_width_binding_cb(lv_observer_t * observer, lv_subject_t * subject)
+{
+    LV_UNUSED(subject);
+    lv_obj_t * obj = lv_observer_get_target_obj(observer);
+    lv_obj_set_style_min_width(obj, lv_subject_get_int(subject_baro) == 2 ? P72 : 0, 0);
+}
+
+static void status_header_baro_setting_style_bg_color_binding_cb(lv_observer_t * observer, lv_subject_t * subject)
+{
+    LV_UNUSED(subject);
+    lv_obj_t * obj = lv_observer_get_target_obj(observer);
+    lv_obj_set_style_bg_color(obj, lv_subject_get_color(color_pill_flarm), 0);
 }
 

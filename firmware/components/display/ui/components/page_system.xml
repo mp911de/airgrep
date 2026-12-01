@@ -1,7 +1,6 @@
 <component>
 	<view extends="page" page="1">
 		<nav_bar title="system" page="1" />
-		<!-- Both columns scroll together as one sheet. -->
 		<lv_obj name="sheet" width="100%" flex_grow="1" flex_flow="row" scroll_dir="ver" scroll_elastic="false"
 			scrollbar_mode="active" style_width-scrollbar="{p4}" style_radius-scrollbar="{p2}" style_pad_right-scrollbar="{p2}"
 			style_bg_opa-scrollbar="100%" style_bg_color-scrollbar="{color_grid}" style_pad_column="{p16}">
@@ -54,7 +53,6 @@
 				</list_group>
 
 				<section_header title="section_health" />
-				<!-- The application adds one row per cause and hides the row of a device without one. -->
 				<list_group name="health_list">
 					<list_group-rows>
 						<list_row name="all_systems" label="all_systems" separator="false">
@@ -75,7 +73,6 @@
 								<lv_label text="3D" hidden="{subject_gps NE 2}" style_text_color="{color_green}" />
 							</list_row-value>
 						</list_row>
-						<!-- Without a receiver there is no count and no level, the application sets the level to -1. -->
 						<list_row label="satellites">
 							<list_row-value>
 								<lv_label text="–" hidden="{subject_gps_symbol NE 5}" style_text_color="{color_label_2}" />
@@ -122,7 +119,6 @@
 
 			<lv_obj name="right" flex_grow="1" height="content" flex_flow="column" scrollable="false">
 				<remove_theme selector="main" />
-				<!-- What decides which traffic counts. Each row opens its number page. -->
 				<section_header title="section_filter" />
 				<list_group>
 					<list_group-rows>
@@ -161,8 +157,6 @@
 								<segmented_theme />
 							</list_row-value>
 						</list_row>
-						<!-- Only a display whose backlight can be dimmed has these two rows, and only one with a light
-						     sensor the first. -->
 						<list_row name="brightness_automatic_row" label="brightness_automatic" hidden="{subject_brightness_rows NE 2}">
 							<list_row-value>
 								<lv_switch

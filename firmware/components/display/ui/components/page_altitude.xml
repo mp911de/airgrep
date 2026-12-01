@@ -1,5 +1,4 @@
 <component>
-	<!-- The altitude filter in feet on a keypad of digits. The application owns the draft and what Save does. -->
 	<view extends="page" page="9">
 		<nav_bar title="altitude" page="9" back="1">
 			<nav_bar-trailing>
