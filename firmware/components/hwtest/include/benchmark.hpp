@@ -12,9 +12,6 @@ struct Result {
 	uint32_t alerted_last_step = 0, peak_alerted = 0;
 };
 
-// The warm-up step introduces the traffic and is excluded from the timings.
-// rest is called after every step, outside the timing: a device lets its
-// other tasks run there, or its watchdog ends the run.
 Result engine(size_t aircraft, uint32_t steps, void (*rest)() = nullptr);
 
 struct Cache {
@@ -33,8 +30,6 @@ struct Cycle {
 	}
 };
 
-// The scenario with this many aircraft and an engine that has met them. As
-// many as the engine computes its Bands against head for the own ship.
 class Cycles {
    public:
 	explicit Cycles(size_t aircraft, Cache (*probe)() = nullptr);

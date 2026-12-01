@@ -14,8 +14,6 @@ constexpr float kClimbFpm = 500;
 constexpr float kLowestFt = 1000, kLevelStepFt = 500;
 constexpr uint32_t kLevels = 18;
 constexpr float kSlowestKt = 60, kFastestKt = 250;
-// High and fast enough that the bands of the engine reach all the way to
-// either side.
 constexpr float kOwnFt = 5000, kOwnKt = 100;
 constexpr size_t kEncounterSpacing = 16;
 constexpr float kEarliestEncounterS = 20, kLatestEncounterS = 240,
@@ -31,7 +29,6 @@ class Xorshift32 {
 		state_ ^= state_ << 5;
 		return state_;
 	}
-	// From 0 up to, not including, 1.
 	float unit() { return static_cast<float>(next() >> 8) / 16777216.0f; }
 	float between(float low, float high) { return low + unit() * (high - low); }
 

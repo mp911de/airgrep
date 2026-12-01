@@ -77,8 +77,6 @@ if(CONFIG_LV_USE_PROFILER)
     target_include_directories(${lvgl_lib} PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/components/hwtest")
 endif()
 
-# The variant is the build directory name, the preset's binaryDir: s3+800x480-touch. Each build also
-# leaves its image in build/images, named for the variant and the version the image reports.
 get_filename_component(AIRGREP_VARIANT "${CMAKE_BINARY_DIR}" NAME)
 idf_component_get_property(airgrep_lib airgrep COMPONENT_LIB)
 target_compile_definitions(${airgrep_lib} PRIVATE "AIRGREP_VARIANT=\"${AIRGREP_VARIANT}\"")

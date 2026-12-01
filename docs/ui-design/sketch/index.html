@@ -140,6 +140,13 @@ whole-pixel { display: inline-block; }
 body.shot .sym.pulse { animation: none; }
 .hdr .dot.caution { background: var(--yellow); }
 .hdr .dot.fail { background: var(--red); }
+/* Proposed: the barometric altitude. Its value ends where the track button ends, its setting follows in a pill. */
+.hdr .baro { position: absolute; top: 0; height: var(--touch); display: grid; align-items: center; }
+.hdr .baro .num { display: flex; align-items: center; justify-content: flex-end; gap: 8px; font-size: var(--t-title); font-family: var(--f-title); font-weight: 600; }
+.hdr .baro .num .sym { color: var(--label-2); }
+.hdr .baro .pill { justify-self: start; margin-left: 8px; font-size: var(--t-title); font-family: var(--f-title); padding: 4px 14px; }
+.hdr .baro .pill.fl { min-width: 72px; text-align: center; }
+.hdr .zone-third { position: absolute; top: 0; height: var(--touch); }
 .nofix { position: absolute; left: 0; right: 0; top: 104px; text-align: center; font-size: var(--t-title); font-family: var(--f-title); font-weight: 600; color: var(--label); }
 .nofix span { display: inline-block; padding: 10px 20px; border-radius: 99px; background: var(--yellow); color: var(--on-yellow); }
 .radar.lost .ring, .radar.lost .own { opacity: .35; }
@@ -309,6 +316,16 @@ body.shot .sym.pulse { animation: none; }
 .nav .slots.number { padding-right: 8px; }
 .nav .unit { padding-right: 14px; font-size: var(--t-title); font-family: var(--f-title); font-weight: 600; color: var(--label-2); }
 .pad .hint { grid-column: span 3; grid-row: 1 / span 3; padding: 4px 8px; font-size: var(--t-text); font-family: var(--f-text); line-height: 1.4; color: var(--label-2); }
+/* Proposed: the Altimeter page. Under each mode a reading over its setting, right aligned, the block centred. */
+.alt .seg { grid-column: span 3; grid-row: 1; align-self: center; }
+.alt .seg span { flex: 1; justify-content: center; padding: 0; }
+.alt .under { grid-column: span 3; grid-row: 2 / span 2; display: flex; padding: 0 var(--p3); align-self: start; margin-top: -8px; }
+.alt .under > span { flex: 1; display: flex; justify-content: center; position: relative; }
+.alt .under > span > div { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; font-size: var(--t-small); font-family: var(--f-small); font-weight: 600; color: var(--label-2); }
+.zones .alt .under > span > touch-zone { bottom: auto; height: var(--touch); }
+.alt .key.off { color: var(--grid); }
+.alt .nav .unit { color: var(--tint); position: relative; }
+.slots .point { width: auto; box-shadow: none; color: var(--label-2); }
 /* Keyboard: four rows of up to ten keys. */
 .kbd { flex: 1; display: flex; flex-direction: column; gap: 8px; padding: 24px 14px 16px; }
 .kbd > div { display: flex; justify-content: center; gap: 8px; height: 72px; }
@@ -566,12 +583,14 @@ function traffic(scenario, muted = [], sorted = true) {
 // With a failure the device cannot do its job, with a caution it works with a limit. The names are those of the simulator.
 const CAUSES = [
 	['i2c', 'fail', 'I2C', 'Unresponsive'],
-	['adsbee', 'fail', 'ADSBee', 'Unresponsive'],
+	// The ADSBee is a caution after 5 s without data and a failure after 10 s, in one row.
+	['adsbee-timeout', 'fail', 'ADSBee', 'Unresponsive'],
 	['gps-receiver', 'fail', 'GPS receiver', 'Unresponsive'],
 	['antenna-short', 'fail', 'GPS antenna', 'Short'],
 	['charger-overvoltage', 'fail', 'Charger', 'Overvoltage'],
 	['charger-overheated', 'fail', 'Charger', 'Overheated'],
 	['battery-overheated', 'fail', 'Battery', 'Overheated'],
+	['adsbee', 'caution', 'ADSBee', 'Unresponsive'],
 	['antenna-open', 'caution', 'GPS antenna', 'Disconnected'],
 	['backup-battery', 'caution', 'GPS receiver', 'Backup battery'],
 	['barometer', 'caution', 'Barometer', 'Unresponsive'],
@@ -625,14 +644,27 @@ function battery(state = 'discharging', percent = 78) {
 }
 // The same moment in each sample zone: the time of day and the short name the header shows.
 const CLOCK = { 'Etc/UTC': ['14:32', 'UTC'], 'Europe/Berlin': ['15:32', 'CET'] };
-function header({ fix = 'fix3d', causes = [], wifiOn = true, muted = false, batteryState = 'discharging', percent = 78, zone = fix === 'fix3d' || fix === 'fix2d' ? 'Europe/Berlin' : 'Etc/UTC' } = {}) {
+// Proposed: the barometric altitude in the header, STD after every start. baro: mode, ft, the setting in hPa and its unit.
+// With it the header has three touch zones: the right one holds sound, Wi-Fi and battery, the middle one reaches up to it.
+const HEADER_RIGHT_ZONE = 216, FT_PER_HPA = 27.3, HPA_PER_INHG = 33.8639;
+const flightLevel = ft => String(Math.round(ft / 100)).padStart(3, '0');
+const pressureSetting = (hpa, unit) => unit === 'inHg' ? (hpa / HPA_PER_INHG).toFixed(2) : String(Math.floor(hpa));
+function baroReadout({ mode, ft, hpa, unit = 'hPa' }) {
+	const edge = RADAR_WIDTH - 24, width = 200, std = mode === 'STD';
+	return `<div class="baro" style="left:${edge - width}px;grid-template-columns:${width}px ${width}px">
+		<span class="num">${sym('barometer')}${std ? flightLevel(ft) : ft}</span><span class="pill flarm ${std ? 'fl' : ''}">${std ? 'FL' : mode + pressureSetting(hpa, unit)}</span></div>`;
+}
+const headerZones = () => [[0, STAGE_WIDTH / 3], [STAGE_WIDTH / 3, STAGE_WIDTH - HEADER_RIGHT_ZONE], [STAGE_WIDTH - HEADER_RIGHT_ZONE, STAGE_WIDTH]]
+	.map(([from, to]) => `<div class="zone-third" style="left:${from}px;width:${to - from}px">${touchZone()}</div>`).join('');
+function header({ fix = 'fix3d', causes = [], wifiOn = true, muted = false, batteryState = 'discharging', percent = 78, zone = fix === 'fix3d' || fix === 'fix2d' ? 'Europe/Berlin' : 'Etc/UTC', baro = null } = {}) {
 	const [icon, cls] = GPS[gpsState(fix, causes)];
 	const [time, name] = CLOCK[zone];
 	return `<div class="hdr">
 		<div class="half"><span class="time">${time}</span><span class="zone">${name}</span><span class="dot ${level(causes)}"></span>
-			<span class="gps">${sym(icon, cls)}</span>${touchZone()}</div>
+			<span class="gps">${sym(icon, cls)}</span>${baro ? '' : touchZone()}</div>
 		<div class="half r">${sym(muted ? 'speaker_off' : 'speaker', 'spk')}${sym(wifiOn ? 'wifi' : 'wifi_off', 'wifi')}
-			${battery(batteryState, percent)}${touchZone()}</div>
+			${battery(batteryState, percent)}${baro ? '' : touchZone()}</div>
+		${baro ? baroReadout(baro) + headerZones() : ''}
 	</div>`;
 }
 
@@ -868,7 +900,7 @@ const BEYOND_LISTED = 10;
 // The header of the table, the table below it, a row and the band in px.
 const HEAD_HEIGHT = 32, TABLE_HEIGHT = 384, ROW_HEIGHT = 64, BAND_HEIGHT = 32;
 // only: the callsigns of the scene, all of the scenario without it.
-function home(scenario, gps = 'fix3d', { first = 0, open = {}, muted = [], scrolling = false, range = 4, tracks = false, causes = [], only = null, language = 'en', bands = null, simple = false } = {}) {
+function home(scenario, gps = 'fix3d', { first = 0, open = {}, muted = [], scrolling = false, range = 4, tracks = false, causes = [], only = null, language = 'en', bands = null, simple = false, baro = null } = {}) {
 	const fix = (gps === 'fix3d' || gps === 'fix2d') && !noReceiver(causes);
 	// Without a position nothing tells inside from beyond: the table lists every Target in the order of the reports,
 	// the radar shows no traffic, and there is no band and no section.
@@ -882,7 +914,7 @@ function home(scenario, gps = 'fix3d', { first = 0, open = {}, muted = [], scrol
 	// first: the rows the table is scrolled by. It stops where its last row rests on the lower edge.
 	const height = (near.length + listed.length) * ROW_HEIGHT + (listed.length ? BAND_HEIGHT : 0);
 	const scrolled = Math.max(Math.min(first * ROW_HEIGHT, height - TABLE_HEIGHT), 0);
-	return header({ fix: gps, causes }) + `<div class="home">
+	return header({ fix: gps, causes, baro }) + `<div class="home">
 		<div class="radar ${alerting ? 'alerting' : ''} ${fix ? '' : 'lost'}">${radar(list, fix, { range, tracks, beyond, bands, simple })}
 			${fix ? '' : '<div class="nofix"><span>NO GPS FIX</span></div>'}
 			<div class="bar l"></div><div class="bar r"></div>${bands && !alerting ? tapes(bands) : ''}
@@ -938,7 +970,7 @@ function system(theme, scrolled = 0, antenna = 'active',
 	const move = `style="transform:translateY(${-scrolled}px)"`;
 	const say = text => language === 'de' && DE[text] || text;
 	// One row per cause, sorted by the label as it is shown. Causes with the same label keep the order of the table.
-	const all = withAntenna(causes, antenna), found = active(all).sort((a, b) => say(a.label).localeCompare(say(b.label), language));
+	const all = withAntenna(causes, antenna), found = active(all).filter(cause => cause.name !== 'adsbee' || !all.includes('adsbee-timeout')).sort((a, b) => say(a.label).localeCompare(say(b.label), language));
 	// The state is in the colour of its level.
 	const health = found.map(cause => cell(say(cause.label), cause.name === 'cpu' ? `${cpu} %` : say(cause.state), cause.level)).join('');
 	// Without the receiver there is nothing to show. The antenna row keeps the state last known.
@@ -1021,11 +1053,12 @@ function wifi(on = true, batteryState = 'discharging') {
 }
 
 // typed is null until a key is pressed: the field then shows the stored address in grey.
-function slots(places, stored, typed) {
+// point: the place a fixed decimal point stands before. It only separates, no key types it.
+function slots(places, stored, typed, point = null) {
 	// Every place is underlined, always. The one the next key lands on is highlighted: untouched, that is the first.
 	const at = typed === null ? 0 : typed.length;
 	const slot = i => `<span class="${typed === null ? 'stored' : ''} ${i === at ? 'next' : ''}">${(typed === null ? stored : typed)[i] || ''}</span>`;
-	return Array.from({ length: places }, (_, i) => slot(i)).join('');
+	return Array.from({ length: places }, (_, i) => (i === point ? '<span class="point">.</span>' : '') + slot(i)).join('');
 }
 const key = k => `<div class="key">${k}${touchZone()}</div>`;
 const deleteKey = `<div class="key fn">${sym('delete')}${touchZone()}</div>`;
@@ -1049,6 +1082,32 @@ function numberPage(language, title, places, unit, stored, typed = null, hint = 
 	</div></div>`;
 }
 const ALTITUDE_ZERO = '0 ft shows traffic at every altitude.';
+
+// Proposed: the Altimeter page. A mode picks at once. Under each mode the reading of its suggested setting over that
+// setting: whole hPa rounded down, QNH from the GNSS height, QFE from the pressure here, STD 1013.25. QNH has none
+// without a fix. A tap on a setting fills the field and keeps the mode. The unit switches between hPa and inHg.
+// pa: pressure altitude in ft, gnss: GNSS height in ft or null without a fix.
+function altimeter(mode, typed = null, { pa = 2210, gnss = 2350, unit = 'hPa' } = {}) {
+	const std = mode === 'STD', inhg = unit === 'inHg';
+	const reading = hpa => Math.round((pa + (hpa - 1013.25) * FT_PER_HPA) / 10) * 10;
+	const draft = typed?.length === 4 ? (inhg ? Math.round(+typed / 100 * HPA_PER_INHG) : +typed) : null;
+	const baro = draft && !std ? { mode, ft: reading(draft), hpa: draft, unit } : { mode: 'STD', ft: pa };
+	const here = 1013.25 - pa / FT_PER_HPA;
+	const suggested = { QNH: gnss === null ? null : Math.floor(here + gnss / FT_PER_HPA), QFE: Math.floor(here), STD: 1013.25 };
+	const column = m => {
+		const hpa = suggested[m];
+		if (hpa === null) return '<span></span>';
+		const reads = m === 'STD' ? 'FL' + flightLevel(pa) : `${reading(hpa) < 0 ? '−' : ''}${Math.abs(reading(hpa))} ft`;
+		return `<span><div><span>${reads}</span><span>${m === 'STD' ? '' : '≈ '}${pressureSetting(hpa, unit)}</span></div>${touchZone()}</span>`;
+	};
+	const digit = k => std ? `<div class="key off">${k}</div>` : key(k);
+	const field = std ? [...'1013'].map(c => `<span class="stored">${c}</span>`).join('') : slots(4, '', typed, inhg ? 2 : null);
+	return header({ fix: gnss === null ? 'search' : 'fix3d', baro }) + `<div class="page alt">${nav('Altimeter', `<div class="slots number">${field}</div><div class="unit">${unit}${touchZone()}</div>`)}<div class="pad">
+		<div class="keys">${[...'123456789'].map(digit).join('')}<div></div>${digit('0')}${std ? `<div class="key fn off">${sym('delete')}</div>` : deleteKey}</div>
+		<div class="keys"><div class="seg">${['QNH', 'QFE', 'STD'].map(m => `<span class="${m === mode ? 'on' : ''}">${m}${touchZone()}</span>`).join('')}</div>
+			<div class="under">${['QNH', 'QFE', 'STD'].map(column).join('')}</div>${saveKey(std || draft !== null)}</div>
+	</div></div>`;
+}
 
 // One keyboard per language of the user interface: the rows of keys, top to bottom. Delete and Save end the last row.
 const KEYBOARDS = {
@@ -1270,7 +1329,7 @@ const SCREENS = [
 	[17, 'time-zone-america', 'Time zone, zones with long names', () => timeZoneZones('America', 'Europe/Berlin')],
 	[18, 'home-tracks', 'Home, tracks on', () => home('normal', 'fix3d', { tracks: true })],
 	[19, 'home-range-16-busy', 'Home at 16 NM, 32 targets', () => home('busy', 'fix3d', { tracks: true, range: 16 })],
-	[20, 'system-causes', 'System, several causes', theme => system(theme, 0, 'disconnected', { causes: ['adsbee', 'cpu'], cpu: 87 })],
+	[20, 'system-causes', 'System, several causes', theme => system(theme, 0, 'disconnected', { causes: ['adsbee', 'adsbee-timeout', 'cpu'], cpu: 87 })],
 	[21, 'altitude', 'Altitude', () => numberPage('en', 'Altitude', 4, 'ft', String(ALTITUDE_FT), null, ALTITUDE_ZERO)],
 	[22, 'home-beyond', 'Home, traffic beyond the ring', () => home('beyond', 'fix3d', { tracks: true, range: 2, only: ['D-EFGH', 'N172SP'] })],
 	[23, 'home-conflict', 'Home, conflicts inside and beyond the ring', () => home('conflict', 'fix3d', { tracks: true, range: 2, only: ['D-EFGH', 'N172SP', 'D-KXYZ', 'D-HXAB', 'D-OBAL'] })],
@@ -1281,6 +1340,16 @@ const SCREENS = [
 	[26, 'system-brightness-auto', 'System, automatic brightness', theme => system(theme, 262, 'active', { brightness: { automatic: true, step: 5 } })],
 	[27, 'system-brightness-dim', 'System, automatic brightness, dimmed for the night', theme => system(theme, 262, 'active', { brightness: { automatic: true, step: 2 } })],
 	[28, 'home-muted', 'Home, two Targets muted', () => home('normal', 'fix3d', { muted: ['D-EFGH', 'N172SP'] })],
+	// Proposed: the barometric altitude and the Altimeter page.
+	[29, 'home-altitude-std', 'Home, altitude STD', () => home('normal', 'fix3d', { baro: { mode: 'STD', ft: 2210 } })],
+	[30, 'home-altitude-qnh', 'Home, altitude QNH', () => home('normal', 'fix3d', { baro: { mode: 'QNH', ft: 2340, hpa: 1018 } })],
+	[31, 'home-altitude-inhg', 'Home, altitude QNH in inHg', () => home('normal', 'fix3d', { baro: { mode: 'QNH', ft: 2340, hpa: 1018, unit: 'inHg' } })],
+	[32, 'altimeter', 'Altimeter', () => altimeter('QNH')],
+	[33, 'altimeter-typed', 'Altimeter, QNH typed', () => altimeter('QNH', '1018')],
+	[34, 'altimeter-qfe', 'Altimeter, QFE on the ground', () => altimeter('QFE', null, { pa: 1130, gnss: 1260 })],
+	[35, 'altimeter-std', 'Altimeter, STD', () => altimeter('STD')],
+	[36, 'altimeter-inhg', 'Altimeter, QNH typed in inHg', () => altimeter('QNH', '3006', { unit: 'inHg' })],
+	[37, 'altimeter-no-fix', 'Altimeter without GPS fix', () => altimeter('QNH', null, { gnss: null })],
 ];
 // index.html#shot=dark,3 shows one bare stage, for an 800x480 screenshot.
 const shot = HASH.match(/^#shot=(light|dark),(\d+)$/);

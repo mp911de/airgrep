@@ -34,7 +34,8 @@ func pictures() -> [Picture] {
 			"7-home-swipe-mute", "8-home-swipe-ownship", "9-system-info", "10-licenses", "11-license-text", "12-icao-address",
 			"13-callsign", "14-startup", "16-time-zone", "17-time-zone-america", "18-home-tracks", "19-home-range-16-busy",
 			"20-system-causes", "21-altitude", "22-home-beyond", "23-home-conflict", "24-home-simple", "25-system-brightness",
-			"26-system-brightness-auto", "28-home-muted",
+			"26-system-brightness-auto", "28-home-muted", "29-home-altitude-std", "30-home-altitude-qnh", "31-home-altitude-inhg",
+			"32-altimeter", "33-altimeter-typed", "34-altimeter-qfe", "35-altimeter-std", "36-altimeter-inhg", "37-altimeter-no-fix",
 		].map { screen("shot", "light", $0) }
 		// The themes differ in the values of their tokens and in nothing else. Two screens show every token in dark.
 		// Charger mode is dark whatever the theme setting says. Dimmed for the night is a state of the dark theme.
@@ -43,6 +44,7 @@ func pictures() -> [Picture] {
 		list += ["1-home", "2-home-alert", "4-system", "5-wifi-battery", "7-home-swipe-mute", "8-home-swipe-ownship",
 			"9-system-info", "10-licenses", "11-license-text", "12-icao-address", "13-callsign", "16-time-zone",
 			"17-time-zone-america", "21-altitude", "25-system-brightness", "26-system-brightness-auto", "28-home-muted",
+			"31-home-altitude-inhg", "32-altimeter",
 		].map { screen("shot", "light", $0, zones: true) }
 		list += ["4-system", "27-system-brightness-dim"].map { screen("shot", "dark", $0, zones: true) }
 		for theme in ["light", "dark"] {

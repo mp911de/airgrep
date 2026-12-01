@@ -199,6 +199,8 @@ Which Target comes too close, and when. Only a display computes it: a device wit
 
 | Number page | Altitude. The digits, delete and Save of the hex keypad at the same place and size, no letters. The places with the unit after them sit in the navigation bar. Proposed. |
 
+| Altimeter page | The number page of the Altimeter setting, four places: 3 or 4 digits in hPa, 4 in inHg. In inHg a fixed point in `label-2` stands between the second and the third place, no key types it. The unit in `tint` after the places switches between hPa and inHg. Where the letters would be: a segmented control QNH, QFE, STD, and under each mode two lines in `t-small`, `label-2`, right aligned, the block centred under its segment: the altitude its suggested setting shows, then that setting. In STD the keys, delete and the field are in `grid`, the field shows 1013 or 29.92. Save while it is off is in `grid` too: in the middle of an invalid draft, or for QNH and QFE without a setting. Its rules are in [interaction.md](interaction.md). Proposed. |
+
 | Selection list | A pushed list page, one row per choice. The chosen row carries a `checkmark` in `tint` at the trailing edge. A tap picks. Used for the time zone. Proposed. |
 
 No keyboard for free text, no sliders, no pickers. The time zone is a row that pushes a sheet with UTC, the detected zone and the regions, and a region pushes the list of its zones.
@@ -213,6 +215,17 @@ FILTER on System holds what decides which traffic shows. The value is a number t
 |---|---|---|
 | Altitude (Vertikal) | 0 to 9999 ft, default 3000 | The vertical distance to the own ship. A Target shows only when its relative altitude is within it, radar and table alike. A Target of unknown altitude shows, and so does a Target in conflict at any altitude. 0 shows traffic at every altitude. |
 
+## Altitude readout
+
+The header shows the Altitude readout between the GPS symbol and the sound symbol, proposed. Without a usable reading of the barometer it shows nothing.
+
+- The barometer symbol in `label-2`, then the value in `t-title`. The value ends where the track button ends, 24 pt left of the table.
+- After it a pill in `t-title` with the colours of the FLARM pill, `pill-flarm` and `pill-flarm-label`, 4 pt above and below, 14 pt at the sides: the mode and its setting, "QNH1018", "QFE971", in inHg "QNH30.06".
+- STD shows the flight level, "022", and the pill "FL", at least 72 pt wide. Every start begins in STD, and a mode without a setting shows the flight level too.
+- The setting is held as typed, in whole hPa or hundredths of an inHg, and never converted to the other unit. The altitude is computed from that exact setting and rounded to the nearest 10 ft. The flight level is the pressure altitude in hundreds of feet.
+- The suggested settings are rounded down, to whole hPa or to hundredths of inHg. QNH makes the altimeter show the GNSS height above mean sea level and needs a 3D fix. QFE is the pressure here, the altimeter then shows zero. STD is 1013.25 hPa, shown as 1013 or 29.92.
+- Mode and setting hold until the next start. The unit is a setting of the display, another unit drops the setting.
+
 ## Health
 
 The health check finds causes: what keeps the device from working as it should. A failure means it cannot do its job, a caution means it works with a limit.
@@ -220,13 +233,14 @@ The health check finds causes: what keeps the device from working as it should. 
 | Level | Cause: label, state (German) |
 |---|---|
 | Failure, red | I2C, Unresponsive (Kein Signal) |
-| | ADSBee, Unresponsive (Kein Signal) |
+| | ADSBee, Unresponsive (Kein Signal), after 10 s without data |
 | | GPS receiver, Unresponsive (GPS-Empfänger, Kein Signal) |
 | | GPS antenna, Short (GPS-Antenne, Kurzschluss) |
 | | Charger, Overvoltage (Ladegerät, Überspannung) |
 | | Charger, Overheated (Ladegerät, Überhitzt) |
 | | Battery, Overheated (Akku, Überhitzt) |
-| Caution, yellow | GPS antenna, Disconnected (GPS-Antenne, Getrennt) |
+| Caution, yellow | ADSBee, Unresponsive (Kein Signal), after 5 s without data |
+| | GPS antenna, Disconnected (GPS-Antenne, Getrennt) |
 | | GPS receiver, Backup battery (GPS-Empfänger, Batterie) |
 | | Barometer, Unresponsive (Kein Signal) |
 | | Battery, Unresponsive (Akku, Kein Signal) |
@@ -237,6 +251,7 @@ The health check finds causes: what keeps the device from working as it should. 
 | | CPU, the load of the busiest core, "87 %" |
 
 - The dot in the status header is the level: green without a cause, yellow with at least one caution, red with at least one failure.
+- The ADSBee is a caution after 5 s without data and a failure after 10 s. HEALTH shows it in one row, in the colour of its level.
 - A missing fix is no cause and leaves the dot alone. The GPS symbol next to the dot says it.
 - The GPS symbol shows the first that holds: ADSBee or GPS receiver unresponsive, antenna short, antenna disconnected, then the fix. A cause takes the place of the fix, because it is why the fix is missing or in doubt.
 - A disconnected antenna is yellow: the receiver sometimes needs a while to detect its antenna, red would be a false alarm.

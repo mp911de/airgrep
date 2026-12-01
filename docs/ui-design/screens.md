@@ -8,24 +8,26 @@ A section with a number has a picture: it shows a layout no other screen shows. 
 
 ```
 Home
- ├─ tap left half of the header  → System
- │                                  ├─ Time zone     → UTC, detected zone, regions → zones of a region
- │                                  ├─ Altitude      → number page
- │                                  ├─ Callsign      → keyboard
- │                                  ├─ ICAO address  → hex keypad
- │                                  └─ Licenses      → list of components → license text
- └─ tap right half of the header → Wi-Fi and Battery
+ ├─ tap left third of the header   → System
+ │                                    ├─ Time zone     → UTC, detected zone, regions → zones of a region
+ │                                    ├─ Altitude      → number page
+ │                                    ├─ Callsign      → keyboard
+ │                                    ├─ ICAO address  → hex keypad
+ │                                    └─ Licenses      → list of components → license text
+ ├─ tap middle of the header       → Altimeter
+ └─ tap right end of the header    → Wi-Fi and Battery
 ```
 
-Tap what you see, get its details. Pages slide in from the right, a tap on the navigation bar with its back chevron returns. A tap on either half of the header returns from any page to Home at once. Without input every page returns to Home: after 10 s, and after 30 s from a page that is read or typed on, see [interaction.md](interaction.md).
+Tap what you see, get its details. Pages slide in from the right, a tap on the navigation bar with its back chevron returns. A tap on any of the three zones of the header returns from any page to Home at once. Without input every page returns to Home: after 10 s, and after 30 s from a page that is read or typed on, see [interaction.md](interaction.md).
 Display and Ownship settings have no indicator in the header, they sit on the System page by convention.
 
 ## Status header
 
-On every screen, 64 px tall, fixed. Two touch targets of half the width each, together the full width on every display.
+On every screen, 64 px tall, fixed. Three touch targets, together the full width on every display: the left third, the right end of 216 pt with sound, Wi-Fi and battery, and the middle between them.
 
 - Left: time with its zone, health dot, GPS symbol. No satellite count, it distracted.
 - The dot is the level of the health check: green, yellow with a caution, red with a failure. The GPS symbol is the fix, or the cause that stands in its way. See Health in [design-language.md](design-language.md).
+- Middle: the Altitude readout, see screens 29 to 31. Without a barometer reading it is empty, the middle zone still opens the Altimeter.
 - Right: mute symbol, Wi-Fi symbol, battery percent and icon.
 - The battery is green, and red below 20 %.
 
@@ -518,4 +520,63 @@ The scene of screen 1 with D-EFGH of FLARM and N172SP of ADS-B muted.
 - The struck bell in `tint` stands beside the pill. It is taller than the pill and lies over the line, so the pill and the callsign sit where they sit on every other row.
 - The whole callsign cell is the touch target of the bell.
 - It is compared in both themes.
+
+## 29. Home, altitude STD
+
+![Home, altitude STD](screens/800x480-touch/light-29-home-altitude-std.png)
+
+The scene of screen 1 with the Altitude readout. After every start the altimeter is in STD: the barometer symbol, the flight level "022" and the pill "FL". The value ends where the track button ends. Proposed.
+
+## 30. Home, altitude QNH
+
+![Home, altitude QNH](screens/800x480-touch/light-30-home-altitude-qnh.png)
+
+QNH 1018 is set: the altitude "2340" and the pill "QNH1018". QFE shows the same way, "QFE971".
+
+## 31. Home, altitude QNH in inHg
+
+![Home, altitude QNH in inHg](screens/800x480-touch/light-31-home-altitude-inhg.png)
+
+The same setting in inHg: "QNH30.06".
+
+## 32. Altimeter
+
+![Altimeter](screens/800x480-touch/light-32-altimeter.png)
+
+Opened by the middle of the header. The page of the Altimeter setting, proposed.
+
+- The navigation bar holds four places and the unit in `tint`, a tap on the unit switches hPa and inHg.
+- The digits, delete and Save are those of the number page. Where the letters would be: the modes QNH, QFE and STD. A mode shows at once, Save applies it.
+- Under each mode the altitude its suggested setting shows, over that setting: QNH from the GNSS height, QFE the pressure here, STD 1013. A tap types the setting into the field and keeps the mode.
+- QNH is chosen and nothing is typed: the header shows the flight level.
+
+## 33. Altimeter, QNH typed
+
+![Altimeter, QNH typed](screens/800x480-touch/light-33-altimeter-typed.png)
+
+1018 is typed. Save is blue, and the header already shows what Save sets.
+
+## 34. Altimeter, QFE on the ground
+
+![Altimeter, QFE on the ground](screens/800x480-touch/light-34-altimeter-qfe.png)
+
+QFE is chosen on an airfield at 1130 ft pressure altitude.
+
+## 35. Altimeter, STD
+
+![Altimeter, STD](screens/800x480-touch/light-35-altimeter-std.png)
+
+STD takes no setting: the field shows 1013 in `grid`, the keys and delete are in `grid` and take no tap. Save is blue and applies STD.
+
+## 36. Altimeter, QNH typed in inHg
+
+![Altimeter, QNH typed in inHg](screens/800x480-touch/light-36-altimeter-inhg.png)
+
+In inHg a fixed point stands between the second and the third place. Four digits are still typed, 3006 for 30.06.
+
+## 37. Altimeter without GPS fix
+
+![Altimeter without GPS fix](screens/800x480-touch/light-37-altimeter-no-fix.png)
+
+Without a 3D fix there is no GNSS height, so QNH has no suggestion and its column is empty.
 

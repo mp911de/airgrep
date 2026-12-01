@@ -66,8 +66,6 @@ void update(Scene scene, unsigned step, bool history = true) {
 	display::update(model);
 }
 
-// A refresh timer may run with no invalidated area. Only a completed draw
-// counts.
 struct Measurement {
 	Clock::time_point start{};
 	Microseconds last{};
