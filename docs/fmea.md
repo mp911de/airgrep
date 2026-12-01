@@ -8,14 +8,14 @@ Sources: [specs and design decisions](specs.adoc), [pin maps](interfaces.md), lo
 
 | ID | Failure and consequence | Existing protection and remaining action |
 |---|---|---|
-| B1 | Reversed pack at J11 can damage the charger, gauge and GNSS backup supply | F1 is not polarity isolation. Meter-check each lead; [issue 0002](../issues/0002-battery-reverse-polarity-protection.md) is not implemented. |
+| B1 | Reversed pack at J11 can damage the charger, gauge and GNSS backup supply | F1 is not polarity isolation. Meter-check each lead; [issue 0002](issues/0002-battery-reverse-polarity-protection.md) is not implemented. |
 | B2 | Pack plugged into NTC J12 applies cell voltage to BAT_TS | J11/J12/J13 use interchangeable two-pin PH housings. Label and colour-code plugs, constrain lead reach; consider distinct sensor connectors. |
 | B3, B4 | Battery or sensor plugs exchanged with thermostat J13 can defeat temperature protection or prevent startup | Verify harness wiring and both temperature cut-offs before use. Do not infer correct wiring from startup alone. |
 | B5 | Lead chafe or a short upstream of F1 heats the harness | Only pack protection acts upstream of F1. Provide strain relief, an insulated edge path and inspection access. |
 | B6 | JST-PH contact or crimp overheats | The 2 A contact rating is exceeded by some short-term load cases. Measure contact temperature during charging and peak loads; connector upgrade remains open. |
 | B7, B8 | Pack internal fault or failed protection circuit | NTC and thermostat only sense temperature. Inspect for swelling, use the selected packs and retain a vent path. Pack protection has not been physically qualified. |
 | B9, B10 | F1 open, bridged or incorrectly fitted | An open fuse removes battery operation; a bridge removes board overcurrent protection. Inspect part marking and continuity. USB display power can remain with J13 open. |
-| B11 | Gauge supply short, or soft short on VBAT/VSYS/boost input | POWER does not isolate the pack. F1 and pack protection do not guarantee interruption of every damaging current. Avoid board flex and review [off-state isolation](../issues/0001-battery-disconnect-switch.md). |
+| B11 | Gauge supply short, or soft short on VBAT/VSYS/boost input | POWER does not isolate the pack. F1 and pack protection do not guarantee interruption of every damaging current. Avoid board flex and review [off-state isolation](issues/0001-battery-disconnect-switch.md). |
 | B12 | Gauge reads high or stops responding | Low-battery warning can be lost. Firmware needs voltage plausibility checks and a visible peripheral fault. Hardware undervoltage cut-off remains independent. |
 
 ## Charger and USB input
