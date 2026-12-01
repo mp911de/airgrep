@@ -9,7 +9,6 @@ class Output {
    public:
 	explicit Output(std::FILE* stream) : stream_(stream) {}
 	void print(const char* format, ...) __attribute__((format(printf, 2, 3)));
-	// One line "HWTEST <name> PASS|FAIL <detail>", for a host script to judge.
 	void report(const char* name, bool pass, const char* detail);
 
    private:
@@ -30,6 +29,5 @@ enum class RunResult { done, busy, no_memory };
 RunResult run(const Entry& entry, std::FILE* stream,
 			  std::optional<unsigned> mask = {});
 
-// Call after starting the loop and initializing the drivers.
 void run_boot_checks();
 }

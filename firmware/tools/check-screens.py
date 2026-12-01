@@ -25,19 +25,23 @@ from PIL import Image, ImageDraw
 FIRMWARE = Path(__file__).resolve().parents[1]
 VARIANTS = FIRMWARE / "components/display/variants"
 DISPLAYS = sorted(folder.name for folder in VARIANTS.iterdir() if (folder / "sources.cmake").exists())
-# The stage of a display is 480 points high and as wide as that makes it.
 STAGE_POINTS = 480
 RENDER = FIRMWARE / "utility/build/test_render"
-# A finger is placed in points. An x below zero counts from the right edge: the table and the right half of the
-# header and of a page keep their distance to it when the stage is wider.
-# The System page scrolls 360 points: this drag passes its end, so every run rests on the end.
 TO_END = "drag:200,460,200,70"
-# A tap on the left half of the header opens System, on the right half Wi-Fi and Battery.
 SYSTEM, WIFI = ["--do", "tap:100,32"], ["--do", "tap:-100,32"]
 TO_TIME_ZONE = [*SYSTEM, "--do", "tap:200,256"]
-# System scrolled by 262 points, so that five rows of DISPLAY end at the edge. The finger stays down.
 TO_DISPLAY = [*SYSTEM, "--do", "hold:200,460,200,198"]
-# The Time zone row opens its page only for a zone chosen by hand.
+ALTIMETER, QNH, QFE = ["--do", "tap:400,32"], ["--do", "tap:-327,188"], ["--do", "tap:-204,188"]
+SAVE = ["--do", "tap:-200,428"]
+KEYS = {key: f"tap:{x},{y}" for row, y in zip(("123", "456", "789", " 0"), (188, 268, 348, 428))
+        for key, x in zip(row, (76, 204, 332))}
+
+
+def typed(text):
+    return [word for key in text for word in ("--do", KEYS[key])]
+
+
+AIRBORNE, GROUND = "normal pressure=934.88 msl=2340", "normal pressure=972.56 msl=1260"
 BERLIN_BY_HAND = "normal zone=Europe/Berlin"
 CONFLICT = "conflict tracks range=2"
 Screen = namedtuple("Screen", "fixture options")
@@ -47,11 +51,9 @@ SCREENS = {
     "3-home-no-gps-fix": Screen("no-fix", []),
     "4-system": Screen("normal", SYSTEM),
     "5-wifi-battery": Screen("normal", WIFI),
-    # Past the end of the table. The finger stays down: the indicator shows only then.
     "6-home-scrolled": Screen("normal", ["--do", "hold:-200,440,-200,100"]),
     "7-home-swipe-mute": Screen("advisory", ["--do", "drag:-100,128,-260,128"]),
     "8-home-swipe-ownship": Screen("own-ship no-own-ship", ["--do", "drag:-300,128,-140,128"]),
-    # Past the end of the sheet, so every run rests on the end.
     "9-system-info": Screen("normal", [*SYSTEM, "--do", "hold:200,460,200,70"]),
     "10-licenses": Screen("normal", [*SYSTEM, "--do", TO_END, "--do", "tap:200,448"]),
     "11-license-text": Screen("normal", [*SYSTEM, "--do", TO_END, "--do", "tap:200,448", "--do", "tap:200,192"]),
@@ -60,40 +62,38 @@ SCREENS = {
     "14-startup": Screen("normal", ["--startup"]),
     "15-charger": Screen("charging", []),
     "16-time-zone": Screen(BERLIN_BY_HAND, TO_TIME_ZONE),
-    # America, whose zones have the longest names, scrolled into them.
     "17-time-zone-america": Screen(BERLIN_BY_HAND, [*TO_TIME_ZONE, "--do", "tap:200,416", "--do", "hold:200,440,200,248"]),
     "18-home-tracks": Screen("normal tracks", []),
     "19-home-range-16-busy": Screen("busy tracks range=16", []),
-    # A device that had a fix and lost it: the zone it detected holds. Screen 3 never had one and shows UTC.
     "20-system-causes": Screen("causes", ["--do", "gnss:normal", "--do", "gnss:causes", *SYSTEM]),
     "21-altitude": Screen("normal", [*SYSTEM, "--do", "tap:-200,192"]),
     "22-home-beyond": Screen("beyond tracks range=2", []),
     "23-home-conflict": Screen(CONFLICT, []),
     "24-home-simple": Screen("normal tracks simple-symbols", []),
-    # A display with a backlight to dim and a light sensor.
     "25-system-brightness": Screen("normal light-sensor brightness=10", TO_DISPLAY),
     "26-system-brightness-auto": Screen("normal light-sensor auto-brightness=5", TO_DISPLAY),
     "27-system-brightness-dim": Screen("normal light-sensor auto-brightness=2", TO_DISPLAY),
-    # Rows 1 and 3, D-EFGH of FLARM and N172SP of ADS-B: each swiped left, then a tap on Mute.
     "28-home-muted": Screen("normal", ["--do", "drag:-100,128,-260,128", "--do", "tap:-72,128",
                                        "--do", "drag:-100,256,-260,256", "--do", "tap:-72,256"]),
-    # The Bands of the Conflict Indicator, docs/ui-design/guidance-bands.md. The design shows the Bands the sketch
-    # states for each picture, the display those of the conflict engine. With the switch off Home shows none of them.
+    "29-home-altitude-std": Screen(AIRBORNE, []),
+    "30-home-altitude-qnh": Screen(AIRBORNE, [*ALTIMETER, *QNH, *typed("1018"), *SAVE]),
+    "31-home-altitude-inhg": Screen(f"{AIRBORNE} inhg", [*ALTIMETER, *QNH, *typed("3006"), *SAVE]),
+    "32-altimeter": Screen(AIRBORNE, [*ALTIMETER, *QNH]),
+    "33-altimeter-typed": Screen(AIRBORNE, [*ALTIMETER, *QNH, *typed("1018")]),
+    "34-altimeter-qfe": Screen(GROUND, [*ALTIMETER, *QFE]),
+    "35-altimeter-std": Screen(AIRBORNE, ALTIMETER),
+    "36-altimeter-inhg": Screen(f"{AIRBORNE} inhg", [*ALTIMETER, *QNH, *typed("3006")]),
+    "37-altimeter-no-fix": Screen(AIRBORNE.replace("normal", "no-fix"), [*ALTIMETER, *QNH, "--do", "wait:1200"]),
     "bands-0-off": Screen(CONFLICT, []),
     "bands-1-preventive": Screen("preventive tracks conflict-indicator", []),
     "bands-2-corrective": Screen("corrective tracks conflict-indicator", []),
     "bands-3-warning": Screen(f"{CONFLICT} conflict-indicator", []),
     "bands-4-recovery": Screen("recovery tracks conflict-indicator", []),
-    # The switch in DISPLAY, on a display without a backlight to dim, and the same rows in German.
     "bands-5-settings": Screen("normal conflict-indicator", TO_DISPLAY),
     "bands-6-settings-de": Screen("normal conflict-indicator language=de", TO_DISPLAY),
 }
-# The themes differ in the values of their tokens and in nothing else. Home with an alert and System show every
-# token in dark. The fill of a wedge is stronger in dark, so the Bands are compared in both themes.
 DARK = ("2-home-alert", "4-system", "bands-0-off", "bands-1-preventive", "bands-2-corrective", "bands-3-warning",
         "bands-4-recovery", "bands-5-settings", "bands-6-settings-de", "28-home-muted")
-# Charger mode is dark whatever the theme setting says, so it has no light design. Dimmed for the night is designed in
-# dark alone.
 DARK_ONLY = ("15-charger", "27-system-brightness-dim")
 
 

@@ -1,11 +1,7 @@
-# Requirements cannot depend on sdkconfig, the sources can: the benchmarks of the conflict engine
-# exist where the engine does, in a build with a display.
 set(srcs "hwtest.cpp")
 if (CONFIG_AIRGREP_DISPLAY)
     list(APPEND srcs "scenario.cpp" "benchmark.cpp")
 endif ()
-# The render benchmark draws the user interface of components/display/ui, on any display whose library says it has
-# one.
 if (CONFIG_AIRGREP_DISPLAY AND NOT CMAKE_BUILD_EARLY_EXPANSION)
     idf_component_get_property(display_lib display COMPONENT_LIB)
     if (NOT TARGET ${display_lib})

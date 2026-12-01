@@ -144,7 +144,6 @@ dialog.addEventListener('click',e=>{if(e.target===dialog){const r=dialog.getBoun
 dialog.addEventListener('keydown',e=>{if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();const next=(variant+(e.key==='ArrowLeft'?2:1))%3;showVariant(next);switches[next].focus();}});
 """
 
-# Notes describe visible regions in the two measured images.
 DIFFERENCES = {
     "03-home-traffic": "Differences follow the edges of two aircraft symbols. The traffic table is identical.",
     "04-home-conflicts": "Differences follow two aircraft symbols. The sector fills and warning rows match.",

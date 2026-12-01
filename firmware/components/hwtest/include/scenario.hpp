@@ -18,15 +18,11 @@ struct Aircraft {
 
 class Traffic {
    public:
-	// The seed fixes the sequence. Early encounters meet ownship 25 to 40
-	// seconds after start.
 	Traffic(size_t count, uint32_t seed, double latitude_deg,
 			double longitude_deg, size_t early_encounters = 0);
 
 	void step(float seconds);
 
-	// It flies straight and level through the middle and turns back with the
-	// others at the edge.
 	const Aircraft& own() const { return aircraft_[0]; }
 	std::span<const Aircraft> traffic() const {
 		return std::span(aircraft_).subspan(1);
@@ -34,8 +30,6 @@ class Traffic {
 
    private:
 	struct Plan {
-		// Degrees per second, to the right when positive. A hold turns half a
-		// circle after every straight leg.
 		float turn_dps = 0;
 		bool holds = false;
 		float hold_phase_elapsed_s = 0;

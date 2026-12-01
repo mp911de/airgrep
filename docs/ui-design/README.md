@@ -16,8 +16,7 @@ What was decided and what it looks like, for the 800x480 display and the Raspber
 | `screens/rpi-1280x720-touch/` | The same screens for the Touch Display 2. No display is compared with them yet. |
 | `touch-zones/<display>/` | To see what the finger may hit. Not in the repository: render them, or put `&zones` at the end of the address of the sketch. |
 | `../../firmware/components/display/ui/fonts/tabular.py` | To change a font. It makes the font files of every display. The sketch and the display load the same files. |
-| `../../firmware/tools/symbols/symbols.py` | To change a symbol. It draws every symbol for every display at its exact pixels, into `firmware/components/display/ui/images/<display>/`. The display builds its images from there. |
-| `sketch/build_sym.py` | To pack those bitmaps into `sketch/sym.js` afterwards, so the sketch draws the same pixels. |
+| `../../firmware/tools/symbols/symbols.py` | To change a symbol. It draws every symbol for every display at its exact pixels, into `firmware/components/display/ui/images/<display>/`, and the same bitmaps into `sketch/sym.js`. The display builds its images from there, the sketch draws the same pixels. |
 | `sketch/sf-templates/` | For symbols exported from the SF Symbols app. |
 | `logos/` | For the logo drafts. |
 
@@ -29,7 +28,6 @@ Run these from the root of the repository, in this order. All of it needs macOS.
 |---|---|---|
 | Fonts | `python firmware/components/display/ui/fonts/tabular.py --data` | fontTools, which the Python of macOS does not have: `python3 -m venv venv && venv/bin/pip install fonttools`, then run the script with `venv/bin/python`. The variable Inter at `/Library/Fonts/Inter-VariableFont_opsz,wght.ttf`, or `--source`. For `--data`, `lv_font_conv` 1.5.3: `npm install -g lv_font_conv@1.5.3`. |
 | Symbols | `python3 firmware/tools/symbols/symbols.py` | Pillow, the Swift compiler of Xcode, and the SF symbols of macOS. |
-| Symbols of the sketch | `python3 docs/ui-design/sketch/build_sym.py` | Nothing more. Run it after every run of `symbols.py`. |
 | Pictures | `swift docs/ui-design/sketch/render_screens.swift` | Xcode. It writes the screens and the zone pictures of both displays and the three sheets beside the sketch. |
 | Comparison | `cmake --build utility/build && python3 tools/check-screens.py`, from `firmware/` | A configured Utility build and Pillow. |
 

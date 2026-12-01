@@ -325,7 +325,6 @@ static const float trail_threshold_4[] = {
 static const float* const trail_thresholds[] = {
 	trail_threshold_0, trail_threshold_1, trail_threshold_2, trail_threshold_3,
 	trail_threshold_4};
-/* Temporary experiment; dst contains a cleared A8 layer for this one trail. */
 static void trail_lookup_mask(uint8_t* data, int stride, int left, int top,
 							  int right, int bottom,
 							  const radar_tail_part_t* parts, unsigned count) {
@@ -362,10 +361,6 @@ static void trail_lookup_mask(uint8_t* data, int stride, int left, int top,
 		if (end > xmax) {
 			end = xmax;
 		}
-		/* A point within reach lies within reach in x and y from a point on the
-		   centre line. Narrow the scan only for long, diagonal/vertical pieces;
-		   horizontal ones already have very few rows. The extra pixel on each
-		   side absorbs endpoint roundoff. */
 		bool narrow = last - first > 7 && end - start > 7 && fabsf(dy) >= 1.0f;
 		float slope = narrow ? dx / dy : 0.0f;
 		float extent = reach * (1.0f + fabsf(slope)) + 1.0f;

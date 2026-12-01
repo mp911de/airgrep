@@ -1,4 +1,3 @@
-// Compiled only into the two headless benchmark images.
 static void final_bounds(lv_event_t* event) {
 	auto& full = *static_cast<unsigned*>(lv_event_get_user_data(event));
 	auto& area = *static_cast<const lv_area_t*>(lv_event_get_param(event));

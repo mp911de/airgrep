@@ -134,7 +134,6 @@ constexpr uint32_t kBenchmarkSteps = 20;
 
 template <size_t Aircraft>
 void engine(Output& output) {
-	// The idle tasks must run within the 5 s of the task watchdog.
 	const benchmark::Result result =
 		benchmark::engine(Aircraft, kBenchmarkSteps, [] { vTaskDelay(1); });
 	output.print(
@@ -150,8 +149,6 @@ constexpr size_t kSkyAircraft = 200;
 constexpr int kCycles = 5;
 
 #if CONFIG_IDF_TARGET_ESP32S3
-// The counters of the caches that both cores reach flash and external RAM
-// through. What another task fetches meanwhile counts too.
 benchmark::Cache caches() {
 	return {REG_READ(EXTMEM_IBUS_ACS_CNT_REG),
 			REG_READ(EXTMEM_IBUS_ACS_MISS_CNT_REG),
@@ -414,8 +411,6 @@ RunResult run(const Entry& entry, std::FILE* stream,
 	StaticSemaphore_t storage;
 	Run request{entry, Output(stream), xSemaphoreCreateBinaryStatic(&storage),
 				mask};
-	// Below everything that keeps the device working, and on one core, so a
-	// run knows which idle task it keeps waiting.
 	auto created =
 		xTaskCreatePinnedToCore(run_task, "hwtest", kStackBytes, &request,
 								tskIDLE_PRIORITY + 1, nullptr, 1);

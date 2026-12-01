@@ -7,7 +7,7 @@ Items marked *proposed* were chosen while writing this file and are not confirme
 
 | Gesture | Where | Effect |
 |---|---|---|
-| Tap | Header halves, buttons, rows with a chevron, rows of a selection list, an uncovered action | Activates it. |
+| Tap | Header zones, buttons, rows with a chevron, rows of a selection list, an uncovered action | Activates it. |
 | Vertical drag | Traffic table, pages, lists, license text | Scrolls. |
 | Horizontal drag | A traffic row | The row follows the finger and uncovers one action. |
 
@@ -19,7 +19,7 @@ Everything that takes a tap answers the finger at once, as on iOS: it turns a ta
 
 - The element and its content get `pressed` mixed in. An element without a fill gets a veil of the same grey over its area.
 - It shows when the finger lands and ends when it lifts, without a fade. It also ends when the touch turns into a scroll or a swipe, because then it is no tap.
-- It applies to the header halves, round buttons, the back chevron, rows with a chevron, rows of a selection list, an uncovered swipe action and the bell of a muted row.
+- It applies to the header zones, round buttons, the back chevron, rows with a chevron, rows of a selection list, an uncovered swipe action and the bell of a muted row.
 - A switch and a segmented control change their state instead, that is their feedback.
 - Nothing that cannot be tapped ever shows it. Grey under the finger means a tap will do something.
 
@@ -55,7 +55,7 @@ Read from the source in `firmware/utility/build/_deps/lvgl-src` and run on a com
 
 A touch zone is what the finger may hit. It belongs to its element and is at least 64 points in each direction. The sketch holds the zones as a hidden layer and draws them with `&zones` at the end of the address: blue takes a tap, amber is swiped or scrolled. The pictures are in `touch-zones/`, one folder per display.
 
-- The two header halves take the full width and the full height of the header on every display.
+- The three header zones take the full width and the full height of the header on every display: the left third opens System, the right end of 216 points with sound, Wi-Fi and battery opens Wi-Fi and Battery, and the middle between them opens the Altimeter.
 - The whole navigation bar goes back, not only the chevron.
 - A row that goes deeper, holds a switch or is a choice of a list is a zone as a whole, from the leading edge of its group. A display-only row has none.
 - A choice of a segmented control is a zone as wide as it is drawn and as tall as its row.
@@ -67,7 +67,9 @@ A touch zone is what the finger may hit. It belongs to its element and is at lea
 
 | Zone | 800x480-touch | rpi-1280x720-touch |
 |---|---|---|
-| Header half | 400 by 64 pt, 46.8 by 7.5 mm | 426⅔ by 64 pt, 55.3 by 8.3 mm |
+| Header, left third | 266⅔ by 64 pt, 31.2 by 7.5 mm | 284⁴⁄₉ by 64 pt, 36.9 by 8.3 mm |
+| Header, middle | 317⅓ by 64 pt, 37.1 by 7.5 mm | 352⁸⁄₉ by 64 pt, 45.7 by 8.3 mm |
+| Header, right end | 216 by 64 pt, 25.3 by 7.5 mm | 216 by 64 pt, 28.0 by 8.3 mm |
 | Radar button | 88 to 89 by 72 pt, 10.3 by 8.4 mm | 101 to 101⅔ by 85 pt, 13.1 by 11.0 mm |
 | Stepper minus, plus | 68 by 64 pt, 8.0 by 7.5 mm | 68 by 64 pt, 8.8 by 8.3 mm |
 | Key of the keypad | 120 by 72 pt | 128⅔ by 72 pt |
@@ -152,6 +154,21 @@ All of it is *proposed*. Screen 21. Altitude of System, Filter.
 - The page returns to Home after 30 s without input, see "Return to Home". The draft is dropped.
 - Open: leading zeros.
 
+## Altimeter
+
+All of it is *proposed*. Screens 32 to 37.
+
+- The page opens on the mode in use. A tap on another mode shows it at once, Save applies it.
+- A mode keeps the setting and the draft: from QNH or QFE to STD and back, and between QNH and QFE, the field shows what it showed before.
+- The field edits a draft as on the number page. In hPa it takes 3 or 4 digits, 990 or 1018, without a leading zero. In inHg it takes 4 digits, the point is fixed.
+- For QNH and QFE Save is active while a draft is typed only when it is complete and in range: 850 to 1099 hPa, 25.00 to 32.50 inHg. Without a draft it is active when a setting exists, from before or kept over a change of mode, and off without one. Save sets mode and setting and returns to Home.
+- In STD the keys and delete take no tap. Save is always active, it applies STD and keeps the setting for later.
+- What is in use already may be saved again: Save then returns to Home as well. Save is off only in the middle of an invalid draft, or for QNH and QFE without a setting.
+- While the draft is complete and in range the header shows the altitude it gives.
+- Under each mode a zone as wide as its segment and 64 points tall lies directly below the control. A tap types its setting into the field and keeps the mode, a setting below 1000 hPa as three digits. Without a suggestion, QNH without a 3D fix, it takes no tap.
+- A tap on the unit switches between hPa and inHg and stores it. The setting and the draft are dropped, a setting is never converted to the other unit.
+- The page returns to Home after 30 s without input. The draft is dropped.
+
 ## Callsign entry
 
 All of it is *proposed*. Screen 13.
@@ -197,6 +214,6 @@ No page stays for good. Without input the display returns to Home by itself.
 | Page | After |
 |---|---|
 | System, Wi-Fi and Battery | 10 s |
-| Licenses, license text, ICAO address, Callsign, Altitude, Time zone lists | 30 s, they are read or typed on |
+| Licenses, license text, ICAO address, Callsign, Altitude, Altimeter, Time zone lists | 30 s, they are read or typed on |
 
 Every touch starts the time again.
