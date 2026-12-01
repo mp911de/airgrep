@@ -8,7 +8,6 @@ struct UtilityApp: App {
         Window("airgrep Utility", id: "devices") {
             DevicesView()
                 .environmentObject(utility)
-                // A file dropped on the icon in the Dock arrives here.
                 .onOpenURL { utility.offer($0) }
                 .onAppear { DockRipple.playOnce() }
         }
@@ -27,7 +26,6 @@ struct UtilityApp: App {
                 .environmentObject(utility)
         }
         .windowResizability(.contentSize)
-        // It shows a conversation, and there is none at launch or for the Window menu to open.
         .restorationBehavior(.disabled)
         .defaultLaunchBehavior(.suppressed)
         .commandsRemoved()
@@ -52,7 +50,6 @@ struct UtilityApp: App {
     }
 }
 
-/// View menu: the text of the console and the Device Data window, whichever is in front.
 struct TerminalCommands: Commands {
     @ObservedObject var utility: Utility
     @FocusedObject private var console: Console?
@@ -95,7 +92,6 @@ struct TerminalCommands: Commands {
 
 @MainActor
 final class FontChooser: NSObject {
-    /// A font of the panel may have any size. These are the ones that are legible in a console.
     static let sizes = 8.0...36.0
 
     private var current = NSFont.monospacedSystemFont(ofSize: 12, weight: .regular)
@@ -119,16 +115,12 @@ final class FontChooser: NSObject {
     }
 }
 
-/// The devices on this computer and the one the user talks to.
 @MainActor
 final class Utility: ObservableObject {
     @Published private(set) var devicesOnBus: [Device] = []
-    /// Why the USB bus could not be asked, or empty.
     @Published private(set) var listingProblem = ""
     @Published var selected: Device.ID?
-    /// The one conversation. A device is talked to after Connect only.
     @Published private(set) var session: Session?
-    /// The bridge whose device is being talked to. It has no session: its port is opened for each request.
     @Published private(set) var bridge: Device.ID?
     @Published var variant: String {
         didSet { UserDefaults.standard.set(variant, forKey: "variant") }
@@ -169,8 +161,6 @@ final class Utility: ObservableObject {
         }
     }
 
-    /// The device the detail shows. The one of the conversation stays while a listing misses it,
-    /// until `presence` says the conversation is over.
     var selectedDevice: Device? {
         listed.first { $0.id == selected }
             ?? session.flatMap { $0.device.id == selected ? $0.device : nil }
@@ -195,7 +185,6 @@ final class Utility: ObservableObject {
         presence = Presence()
     }
 
-    /// A file can be installed on a device that answers. The page of that device checks it and asks.
     func offer(_ file: URL) {
         let name = file.lastPathComponent
         guard Maintenance.Image.kind(of: file) != nil else {
@@ -230,8 +219,6 @@ final class Utility: ObservableObject {
         displayLibrary = DisplayLibrary.load(variant)
     }
 
-    /// The console stays when its window closes, with its port closed and its text kept. A window
-    /// that lost its content would dismiss itself the next time it is shown.
     func openConsole(of device: Device) {
         if console?.device != device {
             console?.close()
@@ -241,12 +228,10 @@ final class Utility: ObservableObject {
         }
     }
 
-    /// A device with one port for its console and its ROM gives the port up before it is reset or written.
     func closeConsole(of device: Device) {
         if console?.device == device { console?.close() }
     }
 
-    /// Listing asks the USB bus, which may take a moment, so it runs beside the user interface.
     private func list() {
         guard !listing else { return }
         listing = true
@@ -260,7 +245,6 @@ final class Utility: ObservableObject {
                 if problem != self.listingProblem {
                     self.listingProblem = problem
                 }
-                // The demo device is on no bus. A bus that could not be asked says nothing of a device.
                 if let session = self.session, !session.device.isEmulated, problem.isEmpty,
                    self.presence.isOver(
                        ended: session.details.phase == .ended, asked: session.requestedEnding != nil,

@@ -121,6 +121,7 @@ bool airgrep_ui_check_target(uint32_t target);
 #define P126 (126)
 #define P148 (148)
 #define P210 (210)
+#define P216 (216)
 #define P232 (232)
 #define P240 (240)
 #define P248 (248)
@@ -176,6 +177,8 @@ bool airgrep_ui_check_target(uint32_t target);
 #define TRAFFIC_TITLE_Y (4)
 #define TRAFFIC_PILL_Y (35)
 #define TRAFFIC_PILL_PAD_VER (1)
+#define BARO_PILL_PAD_VER (1)
+#define SUGGESTION_Y (-2)
 /**
  * From the top of a line of font_text 1.4 times its size down to its label
  */
@@ -218,6 +221,7 @@ bool airgrep_ui_check_target(uint32_t target);
 #define P126 (189)
 #define P148 (222)
 #define P210 (315)
+#define P216 (324)
 #define P232 (348)
 #define P240 (360)
 #define P248 (372)
@@ -273,6 +277,8 @@ bool airgrep_ui_check_target(uint32_t target);
 #define TRAFFIC_TITLE_Y (5)
 #define TRAFFIC_PILL_Y (52)
 #define TRAFFIC_PILL_PAD_VER (2)
+#define BARO_PILL_PAD_VER (1)
+#define SUGGESTION_Y (-3)
 /**
  * From the top of a line of font_text 1.4 times its size down to its label
  */
@@ -362,6 +368,7 @@ extern const void * icon_signal_0;
 extern const void * icon_signal_1;
 extern const void * icon_signal_2;
 extern const void * icon_signal_3;
+extern const void * icon_barometer;
 
 extern lv_subject_t * color_bg;
 extern lv_subject_t * color_bg_grouped;
@@ -419,8 +426,14 @@ extern lv_subject_t * subject_device_id;
 extern lv_subject_t * subject_version;
 extern lv_subject_t * subject_alert_phase;
 extern lv_subject_t * subject_alert;
+extern lv_subject_t * subject_baro;
+extern lv_subject_t * subject_baro_value;
+extern lv_subject_t * subject_baro_setting;
+extern lv_subject_t * subject_altimeter_mode;
+extern lv_subject_t * subject_pressure_unit;
 
 void header_left_clicked(lv_event_t * e);
+void header_middle_clicked(lv_event_t * e);
 void header_right_clicked(lv_event_t * e);
 void zoom_out_clicked(lv_event_t * e);
 void zoom_in_clicked(lv_event_t * e);
@@ -434,6 +447,7 @@ void airgrep_ui_init_gen(const char * asset_path);
 #include "components/list_group_gen.h"
 #include "components/list_row_gen.h"
 #include "components/nav_bar_gen.h"
+#include "components/page_altimeter_gen.h"
 #include "components/page_altitude_gen.h"
 #include "components/page_callsign_gen.h"
 #include "components/page_gen.h"

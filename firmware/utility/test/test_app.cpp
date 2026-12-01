@@ -145,7 +145,6 @@ void shows_no_bands_without_the_switch() {
 	airgrep_disconnect(connection);
 }
 
-// Berlin is a whole number of hours from UTC, so its minute is that of UTC.
 void shows_the_time_before_the_gnss_knows_utc() {
 	const auto* display =
 		get_display(AIRGREP_DISPLAY_ABI, sizeof(airgrep_display_api));

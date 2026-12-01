@@ -1,6 +1,5 @@
 import SwiftUI
 
-/// The data of the device as text, read again with every picture.
 struct DataWindow: View {
     static let id = "device-data"
 
@@ -22,7 +21,6 @@ struct DataWindow: View {
 
 final class Reading: ObservableObject {
     @Published var text = ""
-    /// A text that changes under the pointer cannot be selected, so the user holds it.
     @Published var paused = false
     var deviceName = ""
 
@@ -72,7 +70,6 @@ private struct Shown: View {
     }
 }
 
-/// Hold output updates that would disturb a mouse selection while AppKit tracks it.
 class ConsoleTextView: NSTextView {
     private(set) var trackingSelection = false
 
@@ -83,7 +80,6 @@ class ConsoleTextView: NSTextView {
     }
 }
 
-/// Read-only text in a fixed-width font that can be selected, and stays where it was scrolled to when it changes.
 private struct SelectableText: NSViewRepresentable {
     let text: String
     let font: NSFont
@@ -92,7 +88,6 @@ private struct SelectableText: NSViewRepresentable {
         let scroll = NSScrollView()
         scroll.hasVerticalScroller = true
         scroll.backgroundColor = TerminalLook.background
-        // TextKit 1 scrolls and extends the selection while the mouse button is held.
         let view = ConsoleTextView(usingTextLayoutManager: false)
         view.autoresizingMask = [.width]
         view.isHorizontallyResizable = false

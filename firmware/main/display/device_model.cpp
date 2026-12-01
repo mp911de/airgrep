@@ -32,8 +32,6 @@
 
 namespace display {
 namespace {
-// The parts of the Model an Event made stale. A subscriber sets the bit of
-// its part on the event loop, the display task takes them all.
 enum ModelPart : uint32_t {
 	own_position = 1,
 	pressure_altitude = 2,
@@ -75,8 +73,6 @@ void on_event(const events::Event& event, void*) {
 	}
 }
 
-// All of these belong to the display task. The Targets and the Traffic they
-// are made of are too large for internal memory.
 std::unique_ptr<Model> model;
 traffic::Tracked* nearest_traffic;
 conflicts::StateData conflict_state;
@@ -102,8 +98,6 @@ T* allocate(size_t count) {
 	return storage;
 }
 
-// An action runs on the display task, which reads the settings again on its
-// next pass. After a change that was refused the screen shows the value in use.
 void device_settings_changed(esp_err_t) { stale_parts |= device; }
 
 }
@@ -158,7 +152,6 @@ Actions with_device_settings(Actions actions) {
 				 return loop::Result::done;
 			 }});
 	};
-	// A click never cuts another sound short.
 	actions.click = [] {
 		(void)loop::submit({"click", [](loop::Handle, loop::Value&) {
 								if (!buzzer_state().playing) {

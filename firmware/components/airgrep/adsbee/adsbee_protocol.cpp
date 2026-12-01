@@ -107,8 +107,6 @@ bool decode_gnss(const char* text, size_t length, Gnss& out) {
 		if (!fields[7].empty()) {
 			out.position.geoid_separation_ft = geoid_separation_ft;
 		}
-		// GSA navigation mode 3 is a 3D fix. A position that GSA does not
-		// confirm as 3D, or whose GSA is stale, proves two dimensions only.
 		out.position.fix = nav_mode == 3 ? Fix::fix_3d : Fix::fix_2d;
 	}
 	const Field* f = fields + 10;

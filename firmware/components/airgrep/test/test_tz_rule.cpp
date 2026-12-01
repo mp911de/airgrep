@@ -8,7 +8,6 @@
 namespace {
 constexpr char kBerlin[] = "CET-1CEST,M3.5.0,M10.5.0/3";
 constexpr int64_t kJanuary15Noon = 1768478400, kJuly1Noon = 1782907200;
-// 2026-03-29 01:00 UTC, the last Sunday of March.
 constexpr int64_t kBerlinSummerBegins = 1774746000;
 
 void assert_local(const char* rule, int64_t utc_s, int32_t east_s,

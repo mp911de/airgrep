@@ -15,7 +15,6 @@
 #include "system/charge_control.hpp"
 
 namespace {
-// REG06 and REG03 ranges, BQ25798 datasheet 7.5.1.
 constexpr unsigned kInputLimitMinMa = 100, kInputLimitMaxMa = 3300;
 constexpr unsigned kChargeLimitMinMa = 50, kChargeLimitMaxMa = 5000;
 
@@ -45,8 +44,6 @@ int charge_command(bool test, Queue queue) {
 		vSemaphoreDelete(reply.done);
 		return command_status::ack(queued);
 	}
-	// The driver completes every exit path. Keep the reply alive through
-	// restoration.
 	xSemaphoreTake(reply.done, portMAX_DELAY);
 	vSemaphoreDelete(reply.done);
 	const auto& result = reply.result;

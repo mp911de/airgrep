@@ -36,8 +36,6 @@ static int panic_command(int argc, char** argv) {
 	if (esp_core_dump_get_panic_reason(reason, sizeof reason) == ESP_OK) {
 		printf("Panic: %s\n", reason);
 	}
-	// Xtensa unwinds the backtrace on the device. RISC-V saves a stack dump
-	// that GDB unwinds with the ELF.
 #if CONFIG_IDF_TARGET_ARCH_XTENSA
 	printf("Task: %.16s  PC: 0x%08" PRIx32 "  EXCCAUSE: 0x%" PRIx32
 		   "  EXCVADDR: 0x%08" PRIx32 "\nELF SHA256: %.*s\nBacktrace:",

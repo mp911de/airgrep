@@ -26,8 +26,6 @@ struct States {
 	std::span<const uint8_t> bytes(Component component) const;
 };
 
-// What one read of a device returned. The State of a Component that was not
-// read holds its initial value.
 struct DeviceState {
 	Hello hello{};
 	std::vector<Component> components;

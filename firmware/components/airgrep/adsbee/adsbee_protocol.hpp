@@ -47,7 +47,6 @@ enum class GnssAntenna : uint8_t {
 	disconnected
 };
 
-// Where the own ship is and how it moves, as the GNSS receiver reports it.
 struct GnssPosition {
 	Fix fix = Fix::none;
 	float latitude = 0, longitude = 0;  // degrees, north and east positive
@@ -116,7 +115,6 @@ struct Gnss {
 	}
 };
 
-// Parses a CRC-checked #GNSS frame. Use the report only on success.
 bool decode_gnss(const char* text, size_t length, Gnss& out);
 
 enum class Ingestion : uint8_t { read = 0, ignore = 1 };
@@ -154,8 +152,6 @@ struct StateData {
 };
 }
 
-// The TX gate. The ADSBee is powered in mode ON only, and TX may drive it only
-// while it sends: a frame received since power-up, at most 3 s ago.
 class Link {
    public:
 	static constexpr int64_t kRxTimeoutUs = 3000000;

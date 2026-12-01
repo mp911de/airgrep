@@ -7,7 +7,6 @@ struct Failure: LocalizedError {
     init(_ description: String) { errorDescription = description }
 }
 
-/// Espressif's chip ids, as an image header and the ROM give them.
 enum Chip: UInt8 {
     case esp32s3 = 9, esp32p4 = 18
 
@@ -16,8 +15,6 @@ enum Chip: UInt8 {
     init(board: String) { self = board == Self.p4Board ? .esp32p4 : .esp32s3 }
 }
 
-/// The ROM bootloader of an ESP32-S3 as a flash writer: Espressif's serial protocol, spoken to the
-/// ROM itself. No stub is loaded into the chip, so the application carries no code of Espressif.
 final class FlashUtil {
     enum Step: Equatable {
         case erasing
@@ -51,7 +48,6 @@ final class FlashUtil {
     static let checksumSeed: UInt8 = 0xEF
 
     private let link: SerialLink
-    /// What is left of a time that starts now, on the clock that measures every wait for the device.
     private let timeLeft: (Duration) -> () -> Duration
     private let pause: (Duration) async throws -> Void
     private var incompleteFrame: [UInt8] = []
@@ -65,7 +61,6 @@ final class FlashUtil {
         pause = { try await clock.sleep(for: $0) }
     }
 
-    /// Finds the ROM on the port and keeps it from resetting the chip while it is written.
     func connect(p4: Bool = false) throws {
         var answered = false
         for _ in 0..<Self.syncAttempts where !answered {
@@ -78,7 +73,6 @@ final class FlashUtil {
         guard answered else {
             throw Failure("The bootloader does not answer.")
         }
-        // The ROM answers a sync several times over.
         while (try? frame(within: timeLeft(Self.syncReply))) != nil {}
         try Task.checkCancellation()
 
@@ -105,7 +99,6 @@ final class FlashUtil {
     func changeSpeed(to baud: Int) throws {
         try check(.changeSpeed, Self.words(UInt32(baud), 0), "Changing the speed")
         try link.setSpeed(baud)
-        // What the ROM sent while it changed is noise.
         while try !link.read(atMost: 256, within: Self.speedSettles).isEmpty {}
         incompleteFrame = []
     }
@@ -136,7 +129,6 @@ final class FlashUtil {
         Thread.sleep(forTimeInterval: 0.002)
     }
 
-    /// Cancellation is safe until the erase starts. After that, finish writing and verify the digest.
     func write(_ image: [UInt8], in partition: Range<Int>, flashSize: Int, progress: (Step) -> Void) throws {
         let offset = partition.lowerBound
         // The ROM erases whole 4 KB sectors and accepts 32 bit sizes.
@@ -161,7 +153,6 @@ final class FlashUtil {
             .beginCompressed, Self.words(UInt32(erased), UInt32(blocks.count), UInt32(Self.romBlockSize), UInt32(offset), 0),
             "Erasing", within: Self.time(Self.erasePerMegabyte, for: erased))
 
-        // A block of zeros unpacks to far more than its size, so every block gets the time of the whole image.
         let blockTime = Self.time(Self.writePerMegabyte, for: image.count)
         for (sequence, block) in blocks.enumerated() {
             progress(.writing(share: Double(sequence) / Double(blocks.count)))
@@ -170,7 +161,6 @@ final class FlashUtil {
                 "Writing block \(sequence + 1) of \(blocks.count)",
                 checksum: UInt32(block.reduce(Self.checksumSeed, ^)), within: blockTime)
         }
-        // The ROM is not told that the data ended: it would leave the bootloader before the digest is read.
 
         progress(.verifying)
         let digest = try check(
@@ -208,7 +198,6 @@ final class FlashUtil {
         try exchange(command, data, checksum: checksum, replyBytes: replyBytes, within: timeout, status: doing).data
     }
 
-    /// Sends a request and waits for the reply to it. With a status the reply has to report success.
     private func exchange(
         _ command: Command, _ data: [UInt8], checksum: UInt32 = 0, replyBytes: Int = 0, within timeout: Duration = reply,
         status doing: String? = nil
@@ -220,7 +209,6 @@ final class FlashUtil {
             guard let reply = try frame(within: left) else {
                 throw Failure("\(doing ?? "The bootloader"): no answer within \(timeout.milliseconds) ms.")
             }
-            // What answers another request is left over from before.
             guard reply.count >= 8, reply[0] == 0x01, reply[1] == command.rawValue else { continue }
             let value = reply[4..<8].enumerated().reduce(UInt32(0)) { $0 | UInt32($1.element) << (8 * UInt32($1.offset)) }
             let body = Array(reply[8...])
@@ -282,7 +270,6 @@ final class FlashUtil {
     }
 }
 
-/// SLIP, the framing of the serial protocol: a frame between two END bytes, with END and ESC escaped.
 enum Slip {
     private static let end: UInt8 = 0xC0, escape: UInt8 = 0xDB, escapedEnd: UInt8 = 0xDC, escapedEscape: UInt8 = 0xDD
 
@@ -290,13 +277,11 @@ enum Slip {
         [end] + frame.flatMap { $0 == end ? [escape, escapedEnd] : $0 == escape ? [escape, escapedEscape] : [$0] } + [end]
     }
 
-    /// Takes the first complete frame out of the bytes, with whatever precedes it. Nil while none is complete.
     static func take(from bytes: inout [UInt8]) -> [UInt8]? {
         guard let start = bytes.firstIndex(of: end) else {
             bytes = []
             return nil
         }
-        // Two END bytes in a row are the end of one frame and the start of the next.
         var first = start + 1
         while first < bytes.count, bytes[first] == end { first += 1 }
         guard let last = bytes[first...].firstIndex(of: end) else {
@@ -315,7 +300,6 @@ enum Slip {
                 frame.append(byte)
             }
         }
-        // The END stays: it starts the next frame when the sender puts one END between two.
         bytes.removeFirst(last)
         return frame
     }

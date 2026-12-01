@@ -1,9 +1,3 @@
-// Renders the Retina background TIFF for the macOS installer disk image:
-// Cockpit Dark slate with radar rings, the dark logo, a flight-path arrow, and
-// neutral backing pills so Finder labels stay legible in Light and Dark Mode.
-//
-//   swift dmg_background.swift logo-dark-1280.png dmg-background.tiff width height left-x right-x icon-y icon-size
-
 import AppKit
 
 let arguments = CommandLine.arguments
@@ -17,7 +11,6 @@ else {
 
 let width = geometry[0], height = geometry[1]
 let leftX = geometry[2], rightX = geometry[3], iconCenterY = geometry[4], iconSize = geometry[5]
-// Finder places the visible icon slightly above its Iloc Y coordinate.
 let visualCenterY: CGFloat = iconCenterY - 4
 
 func rgb(_ r: CGFloat, _ g: CGFloat, _ b: CGFloat, _ a: CGFloat = 1) -> CGColor {
@@ -43,7 +36,6 @@ func render(_ scale: Int) -> Data {
         bitmapDataPlanes: nil, pixelsWide: Int(width) * scale, pixelsHigh: Int(height) * scale,
         bitsPerSample: 8, samplesPerPixel: 4, hasAlpha: true, isPlanar: false,
         colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 0)!
-    // Point size tells PNG/tiffutil the DPI (72 at 1x, 144 at 2x).
     bitmap.size = NSSize(width: width, height: height)
     let ctx = NSGraphicsContext(bitmapImageRep: bitmap)!.cgContext
     ctx.translateBy(x: 0, y: height)
@@ -90,8 +82,6 @@ func render(_ scale: Int) -> Data {
     ctx.strokePath()
     ctx.restoreGState()
 
-    // Neutral mid-slate backing pills centered behind Finder's icon labels so
-    // both Light (black text) and Dark (white text) appearances stay legible.
     let pillY = iconCenterY + iconSize / 2 + 8
     ctx.setFillColor(rgb(138, 148, 162, 0.72))
     for (cx, w) in [(leftX, CGFloat(132)), (rightX, CGFloat(100))] {
@@ -100,7 +90,6 @@ func render(_ scale: Int) -> Data {
         ctx.fillPath()
     }
 
-    // Placed above y=354 so it stays clear if Finder shows global path/status bars.
     drawText(ctx, "Drag airgrep Utility into Applications", at: CGPoint(x: width / 2, y: 318),
              font: NSFont.systemFont(ofSize: 12.5, weight: .regular),
              color: NSColor(calibratedRed: 0.62, green: 0.68, blue: 0.75, alpha: 1))

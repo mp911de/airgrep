@@ -1,10 +1,7 @@
 import AppKit
 
-/// The ripple of the startup logo of the device, once, on the icon in the Dock when the application
-/// starts: the dots swell and turn green as a ring from the plane passes them.
 @MainActor
 enum DockRipple {
-    /// The wait for the icon to stand still after its launch, and the time between two pictures. The tuning knobs.
     static let delay = Duration.milliseconds(300), frame = Duration.milliseconds(33)
 
     private static var played = false
@@ -16,7 +13,6 @@ enum DockRipple {
         Task {
             try? await Task.sleep(for: delay)
             let tile = NSApp.dockTile
-            // An install has the icon already.
             guard tile.contentView == nil else { return }
             let view = DockRippleView(frame: NSRect(origin: .zero, size: tile.size))
             tile.contentView = view
@@ -34,20 +30,16 @@ enum DockRipple {
     }
 }
 
-/// The icon of the application with its dots at one moment of the ripple.
 final class DockRippleView: NSView {
-    /// The time since the ring left the plane.
     var ms = 0
     var icon = NSImage.dockIcon
 
     private static let peakScale = Double(LOGO_PEAK_SCALE_256) / 256
     private static let plane = (column: Int(LOGO_PLANE_COLUMN), row: Int(LOGO_PLANE_ROW))
-    /// One round reaches the last dot and lets it rest. The grid rests from then on.
     static let length = 1700
 
     /// The system shows the canvas of an icon in 13/16 of its tile, in the middle.
     private static let canvasInTile = 13.0 / 16
-    /// A dot of the icon in parts of the tile, from its top left.
     private static func tilePart(_ fromMark: Double) -> Double {
         let canvas = (IconGrid.canvas - IconGrid.markSize) / 2 + fromMark * IconGrid.markSize / IconGrid.mark.width
         return (1 - canvasInTile) / 2 + canvasInTile * canvas / IconGrid.canvas
@@ -74,7 +66,6 @@ final class DockRippleView: NSView {
         }
     }
 
-    /// How far a dot is swollen, 0 at rest and 1 at its peak.
     private static func swell(_ column: Int, _ row: Int, at ms: Int) -> Double {
         let since = ms - Int(logo_ripple_delay_ms(Int32(column), Int32(row)))
         return since < 0 ? 0 : Double(logo_ripple_swell_1024(Int32(since))) / 1024

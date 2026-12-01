@@ -1,8 +1,5 @@
 #pragma once
 
-// A limit with a release point across a gap. A limit above its release point
-// trips at or above the limit, one below trips at or below it. Between the
-// two points the last state holds.
 class Threshold {
    public:
 	constexpr Threshold(float limit, float release) noexcept

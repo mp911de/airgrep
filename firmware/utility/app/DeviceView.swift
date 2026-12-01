@@ -20,7 +20,6 @@ struct DeviceView: View {
                         .font(.system(size: 48))
                         .foregroundStyle(.secondary)
                 } else {
-                    // The mark stands where the dot grid of the logo does.
                     HStack(spacing: 6) {
                         Image(nsImage: Artwork.device).resizable().frame(width: Self.logoHeight, height: Self.logoHeight)
                         Image(nsImage: Artwork.logo).resizable().scaledToFit().frame(height: Self.logoHeight)
@@ -59,7 +58,6 @@ extension Usage {
     }
 }
 
-/// Three steps on top of each other, lit from the bottom up to the usage.
 private struct UsageSteps: View {
     let usage: Usage
 
@@ -75,7 +73,6 @@ private struct UsageSteps: View {
     }
 }
 
-/// How much is used, as a bar in the colour of the usage and as a number.
 private struct UsageBar: View {
     let percent: Int
 
@@ -136,7 +133,6 @@ final class Prompt: ObservableObject {
     }
 }
 
-/// The questions of maintenance and the choice of a file to install, the same for every device.
 struct MaintenancePrompts: ViewModifier {
     @ObservedObject var prompt: Prompt
     let device: String
@@ -300,7 +296,6 @@ private struct ConnectedView: View {
         case .connected:
             Label("Connected", systemImage: "checkmark.circle.fill").foregroundStyle(.green)
         case .ended:
-            // What was asked for and failed, as a reset the device refused, ended with its reason.
             let ending = details.error.isEmpty ? session.requestedEnding : nil
             VStack(alignment: .trailing, spacing: 4) {
                 switch ending {
@@ -367,10 +362,8 @@ private struct ConnectedView: View {
         return "The display of the device, in a window."
     }
 
-    /// Installing sends the device into its bootloader, so it has to answer first.
     private var installable: Bool { connected && !session.device.isEmulated }
 
-    /// A file dropped on the application says itself whether it is firmware or a time zone table.
     private func takeOffered() {
         guard let file = utility.offeredFile else { return }
         utility.offeredFile = nil

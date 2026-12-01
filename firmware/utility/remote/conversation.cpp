@@ -10,8 +10,6 @@ using namespace std::chrono_literals;
 using usb::protocol::Service;
 
 constexpr auto kHelloEvery = 1000ms;
-// Empty for a device that stores no settings under the key: its firmware is
-// built for another display.
 std::vector<uint8_t> stored_settings(device::Session& session,
 									 const std::string& key) {
 	try {

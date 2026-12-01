@@ -63,8 +63,6 @@ void submit_step(const char* name,
 	}
 }
 
-// NVM status only means something in standby, so the live poll reads data
-// alone.
 loop::Result read_measurement(loop::Handle, loop::Value&) {
 	const esp_err_t result =
 		read(kRegTempDataXlsb, state.data, sizeof state.data);
@@ -90,11 +88,8 @@ loop::Result read_measurement(loop::Handle, loop::Value&) {
 
 loop::Result configure(loop::Handle, loop::Value&) {
 	esp_err_t result = ESP_OK;
-	// A mode change needs tstandby before the next configuration write.
 	uint32_t wait_ms = 0;
 	switch (step++) {
-		// Deep standby powers the NVM down, so leave it before checking
-		// nvm_rdy.
 		case 0:
 			result = write(kRegOdrConfig, kOdrConfigStandby | kOdrDeepDisable);
 			wait_ms = kStartupMs;
@@ -197,8 +192,6 @@ loop::Result standby(loop::Handle, loop::Value&) {
 	if (result != ESP_OK) {
 		stop(result);
 	} else {
-		// Stop conversions before changing standby-only fields such as
-		// deep_dis.
 		submit_step("baro standby", configure, kStandbyMs);
 	}
 	return loop::Result::done;

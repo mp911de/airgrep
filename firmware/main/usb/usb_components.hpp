@@ -15,7 +15,5 @@ enum class Component : uint8_t {
 	adsbee_clock = 0x09,
 };
 
-// Execute on the event loop. The listing scratch buffer is shared between
-// requests.
 const protocol::Services& component_services();
 }

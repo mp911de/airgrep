@@ -1,7 +1,6 @@
 import CryptoKit
 import Foundation
 
-/// What can be installed on a device, and where the partition table puts it.
 enum Maintenance {
     enum Kind: CaseIterable, Sendable {
         case firmware, timeZones
@@ -28,24 +27,20 @@ enum Maintenance {
         }
     }
 
-    /// A file that was looked at and belongs where it is about to be written.
     struct Image: Sendable {
         let file: URL
         let kind: Kind
         let version: String
         let bytes: [UInt8]
         let partition: Range<Int>
-        /// What the file says about itself, for the user to read before a yes.
         var summary: String { "Version: \(version)\nSize: \(bytes.count / 1024) KB" }
 
-        /// ESP application image: magic byte, then the application description with its own magic.
         private static let imageMagic: UInt8 = 0xE9
         private static let descriptionAt = 32, descriptionMagic: [UInt8] = [0x32, 0x54, 0xCD, 0xAB]
         private static let versionAt = 48, projectAt = 80, textSize = 32
         private static let project = "airgrep"
         private static let tableMagic = Array("TZL2".utf8), tableSourceAt = 64, tableHeader = 128
 
-        /// What a file is by its first bytes, or nil for one this application does not install.
         static func kind(of file: URL) -> Kind? {
             guard let handle = try? FileHandle(forReadingFrom: file) else { return nil }
             defer { try? handle.close() }
@@ -55,7 +50,6 @@ enum Maintenance {
             return nil
         }
 
-        /// A file that says itself what it is, as one dropped on the application.
         init(_ file: URL, board: String, partitionsFile: URL? = Bundle.main.url(forResource: "partitions", withExtension: "csv")) throws {
             guard let kind = Self.kind(of: file) else {
                 throw Failure("\(file.lastPathComponent) is neither airgrep firmware nor a time zone table.")
@@ -151,7 +145,6 @@ enum Maintenance {
         }
     }
 
-    /// The table the application was built with, partitions.csv in its resources, by partition name.
     private static func partitions(_ file: URL?) throws -> [String: (offset: Int, size: Int)] {
         func number(_ text: String) -> Int? {
             let lowered = text.lowercased()

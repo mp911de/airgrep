@@ -59,8 +59,6 @@ static_assert(kTransferCapacity >= 64);
 
 SemaphoreHandle_t mutex;
 TaskHandle_t control_task;
-// Held while USB is mounted, also while the host suspends: the full-speed
-// PHY of the S3 cannot wake from light sleep.
 esp_pm_lock_handle_t sleep_lock;
 bool mounted, reset_required, transmitting, shutting_down, work_pending,
 	executing;
@@ -98,8 +96,6 @@ void reset_session() {
 #endif
 	clear_input();
 	tud_vendor_n_write_clear(kData);
-	// An endpoint already handed to the controller must drain before reuse.
-	// RESET_SESSION clears software FIFOs, not an in-flight USB transfer.
 }
 
 bool response_timed_out(int64_t now) {
@@ -160,8 +156,6 @@ void send_chunk() {
 	}
 	size_t length =
 		std::min(response_size - response_offset, kTransferCapacity);
-	// Short final packets avoid TinyUSB's automatic ZLP and its extra
-	// completion. Bulk transfer boundaries carry no protocol meaning.
 	if (length % 64 == 0) {
 		--length;
 	}
@@ -214,8 +208,6 @@ void execute_request(uint32_t ticket, Command command, size_t payload_size) {
 		work_pending = false;
 		executing = true;
 	}
-	// Subscribers may print to the console. Keep USB servicing available while
-	// they run, but retain both frame buffers until the operation finishes.
 	const protocol::Reply reply =
 		protocol::execute_data(command, input + 6, payload_size, received_at,
 							   component_services(), response, kFrameCapacity);
@@ -321,8 +313,6 @@ void device_event(tinyusb_event_t* event, void*) {
 		return;
 	}
 	if (event->id == TINYUSB_EVENT_ATTACHED) {
-		// A bus reset may abort transfers without an intervening DETACHED
-		// event.
 		reset_session();
 		transmitting = reset_required = false;
 		if (!mounted) {
@@ -397,7 +387,6 @@ void stop([[maybe_unused]] bool into_rom) {
 	usb_console_stop();
 	tud_disconnect();
 	ESP_ERROR_CHECK(tinyusb_driver_uninstall());
-	// Give the host an observable detach before the ROM/application enumerates.
 	constexpr uint32_t kDetachedMs = 100;
 	vTaskDelay(pdMS_TO_TICKS(kDetachedMs));
 #if !CONFIG_IDF_TARGET_ESP32P4
@@ -460,11 +449,6 @@ esp_err_t start() {
 	config.descriptor.string = strings;
 	config.descriptor.string_count = sizeof strings / sizeof strings[0];
 #if CONFIG_IDF_TARGET_ESP32S3
-	// The ROM's USB download keeps the USB controller out of reset across a
-	// restart. The driver's reset of it then does nothing and the host keeps
-	// the ROM's device until the cable is pulled. Espressif's Arduino core
-	// clears the same two bits before it starts TinyUSB. Both are 0 after
-	// any other start.
 	REG_CLR_BIT(RTC_CNTL_USB_CONF_REG, RTC_CNTL_IO_MUX_RESET_DISABLE);
 	REG_CLR_BIT(RTC_CNTL_USB_CONF_REG, RTC_CNTL_USB_RESET_DISABLE);
 #endif

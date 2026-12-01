@@ -1,12 +1,9 @@
 import AppKit
 
-/// The icon in the Dock shows how far an install is, for a user who looks elsewhere.
 @MainActor
 enum DockStatus {
-    /// Nil for the plain icon.
     static func show(progress: Double?) {
         let tile = NSApp.dockTile
-        // Every block of an install reports. The bar moves by whole percents.
         let share = progress.map { (min(max($0, 0), 1) * 100).rounded() / 100 }
         let shown = (tile.contentView as? DockTileView)?.share
         guard share != shown else { return }
@@ -22,16 +19,13 @@ enum DockStatus {
 }
 
 extension NSImage {
-    /// The icon as the Dock shows it, in the shape the system gives it.
     static var dockIcon: NSImage { NSWorkspace.shared.icon(forFile: Bundle.main.bundlePath) }
 }
 
-/// The icon of the application with a thin bar across its foot, as the Finder shows a copy.
 final class DockTileView: NSView {
     var share = 0.0
     var icon = NSImage.dockIcon
 
-    /// The bar in parts of the tile. The tuning knobs.
     private static let inset = 0.19, height = 0.055, bottom = 0.17, outline = 0.008
 
     override func draw(_ dirtyRect: NSRect) {
@@ -42,7 +36,6 @@ final class DockTileView: NSView {
         let radius = track.height / 2
         NSColor(white: 0, alpha: 0.55).setFill()
         NSBezierPath(roundedRect: track, xRadius: radius, yRadius: radius).fill()
-        // The track stays around the fill as an outline, so white reads on the white icon.
         let inner = track.insetBy(dx: side * Self.outline, dy: side * Self.outline)
         var filled = inner
         filled.size.width = max(inner.height, inner.width * share)

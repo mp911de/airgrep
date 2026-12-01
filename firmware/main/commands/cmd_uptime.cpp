@@ -36,7 +36,6 @@ void heap(const char* label, uint32_t caps, bool raw) {
 }
 
 #if CONFIG_FREERTOS_GENERATE_RUN_TIME_STATS
-// Load since the previous uptime call, or since boot on the first one.
 void load() {
 	static cpu::Sampler window;
 	const auto reading = cpu::sample(window, esp_timer_get_time());

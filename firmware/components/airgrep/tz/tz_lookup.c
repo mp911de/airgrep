@@ -58,7 +58,6 @@ int tz_init(tz_table* t, const void* blob, uint32_t bytes) {
 		if (payload - index != h * 3 || u32(d + 44) || u32(d + 48)) {
 			return 0;
 		}
-		/* Every row's record block must lie inside the payload. */
 		for (i = 0; i < h; ++i) {
 			uint32_t offset = u24(d + index + (size_t)i * 3), n = 0;
 			if (zi - payload < 2 || offset > zi - payload - 2) {
@@ -77,7 +76,6 @@ int tz_init(tz_table* t, const void* blob, uint32_t bytes) {
 			u32(d + 44) >= zones + nodes || u32(d + 56) || u32(d + 60)) {
 			return 0;
 		}
-		/* Backward references make cycles impossible. */
 		for (i = 0; i < nodes; ++i) {
 			for (j = 0; j < 4; ++j) {
 				if (u24(d + payload + (size_t)i * 12 + (size_t)j * 3) >=

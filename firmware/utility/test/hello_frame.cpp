@@ -5,8 +5,6 @@
 #include "system/health.hpp"
 #include "usb/usb_protocol.hpp"
 
-// Writes to stdout the HELLO frame of the firmware's encoder for the values
-// that tests/host/test_usb_layout.py expects.
 int main(int argc, char** argv) {
 	using namespace usb::protocol;
 	if (argc == 2 && std::string_view(argv[1]) == "--health") {

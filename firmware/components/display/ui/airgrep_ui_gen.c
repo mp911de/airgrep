@@ -14,7 +14,7 @@ static uint32_t airgrep_ui_target = AIRGREP_UI_COMPILE_TARGET;
 
 #ifndef LV_EDITOR_PREVIEW
     static const char * translation_languages[] = {"en", "de", NULL};
-    static const char * translation_tags[] = {"no_gps_fix", "system", "section_time_zone", "automatic", "time_zone", "section_gps", "fix", "satellites", "antenna", "antenna_unknown", "antenna_active_ok", "antenna_short", "antenna_disconnected", "section_health", "all_systems", "ok", "section_display", "theme", "light", "dark", "brightness_automatic", "brightness", "track_history", "symbols", "planes", "simple", "conflict_indicator", "section_filter", "altitude", "altitude_zero", "section_ownship", "callsign", "icao_address", "not_set", "section_info", "device_id", "version", "licenses", "section_quick_access", "section_regions", "detected", "section_components", "wifi_battery", "section_wifi", "network", "password", "section_battery", "charge", "remaining", "no_battery", "charging", "fully_charged", "scan_to_join", "wifi_off", "mute", "unmute", "own_ship", "beyond", "i2c", "adsbee", "barometer", "usb_c", "cpu", "oom", "gps_receiver", "gps_antenna", "charger", "battery", "memory", "traffic_engine", "waiting_for_data", "unresponsive", "overvoltage", "overheated", "backup_battery", "battery_low", "too_cold", "installing_firmware", NULL};
+    static const char * translation_tags[] = {"no_gps_fix", "system", "section_time_zone", "automatic", "time_zone", "section_gps", "fix", "satellites", "antenna", "antenna_unknown", "antenna_active_ok", "antenna_short", "antenna_disconnected", "section_health", "all_systems", "ok", "section_display", "theme", "light", "dark", "brightness_automatic", "brightness", "track_history", "symbols", "planes", "simple", "conflict_indicator", "section_filter", "altitude", "altitude_zero", "altimeter", "section_ownship", "callsign", "icao_address", "not_set", "section_info", "device_id", "version", "licenses", "section_quick_access", "section_regions", "detected", "section_components", "wifi_battery", "section_wifi", "network", "password", "section_battery", "charge", "remaining", "no_battery", "charging", "fully_charged", "scan_to_join", "wifi_off", "mute", "unmute", "own_ship", "beyond", "i2c", "adsbee", "barometer", "usb_c", "cpu", "oom", "gps_receiver", "gps_antenna", "charger", "battery", "memory", "traffic_engine", "waiting_for_data", "unresponsive", "overvoltage", "overheated", "backup_battery", "battery_low", "too_cold", "installing_firmware", NULL};
     static const char * translation_texts[] = {
         "NO GPS FIX", "KEIN GPS-FIX", /* no_gps_fix */
         "System", "System", /* system */
@@ -46,6 +46,7 @@ static uint32_t airgrep_ui_target = AIRGREP_UI_COMPILE_TARGET;
         "FILTER", "FILTER", /* section_filter */
         "Altitude", "Vertikal", /* altitude */
         "0 ft shows traffic at every altitude.", "0 ft zeigt Verkehr in jeder Höhe.", /* altitude_zero */
+        "Altimeter", "Höhenmesser", /* altimeter */
         "OWNSHIP", "EIGENES FLUGZEUG", /* section_ownship */
         "Callsign", "Rufzeichen", /* callsign */
         "ICAO address", "ICAO-Adresse", /* icao_address */
@@ -200,6 +201,8 @@ const void * icon_signal_2 = NULL;
 extern const void * icon_signal_2_data;
 const void * icon_signal_3 = NULL;
 extern const void * icon_signal_3_data;
+const void * icon_barometer = NULL;
+extern const void * icon_barometer_data;
 
 lv_style_t style_pressed;
 lv_style_t style_pressed_clear;
@@ -260,6 +263,11 @@ lv_subject_t * subject_device_id;
 lv_subject_t * subject_version;
 lv_subject_t * subject_alert_phase;
 lv_subject_t * subject_alert;
+lv_subject_t * subject_baro;
+lv_subject_t * subject_baro_value;
+lv_subject_t * subject_baro_setting;
+lv_subject_t * subject_altimeter_mode;
+lv_subject_t * subject_pressure_unit;
 
 void airgrep_ui_init_gen(const char * asset_path)
 {
@@ -472,6 +480,9 @@ void airgrep_ui_init_gen(const char * asset_path)
         if (!icon_signal_3) {
             icon_signal_3 = &icon_signal_3_data;
         }
+        if (!icon_barometer) {
+            icon_barometer = &icon_barometer_data;
+        }
     }
     #endif
 
@@ -606,6 +617,9 @@ void airgrep_ui_init_gen(const char * asset_path)
         if (!icon_signal_3) {
             icon_signal_3 = &icon_signal_3_data;
         }
+        if (!icon_barometer) {
+            icon_barometer = &icon_barometer_data;
+        }
     }
     #endif
 
@@ -705,15 +719,15 @@ void airgrep_ui_init_gen(const char * asset_path)
     lv_subject_set_int(subject_muted, 0);
     subject_page = lv_subject_create(LV_SUBJECT_TYPE_INT);
     lv_subject_set_min_value_int(subject_page, 0);
-    lv_subject_set_max_value_int(subject_page, 9);
+    lv_subject_set_max_value_int(subject_page, 10);
     lv_subject_set_int(subject_page, 0);
     subject_page_opening = lv_subject_create(LV_SUBJECT_TYPE_INT);
     lv_subject_set_min_value_int(subject_page_opening, 0);
-    lv_subject_set_max_value_int(subject_page_opening, 9);
+    lv_subject_set_max_value_int(subject_page_opening, 10);
     lv_subject_set_int(subject_page_opening, 0);
     subject_page_closing = lv_subject_create(LV_SUBJECT_TYPE_INT);
     lv_subject_set_min_value_int(subject_page_closing, 0);
-    lv_subject_set_max_value_int(subject_page_closing, 9);
+    lv_subject_set_max_value_int(subject_page_closing, 10);
     lv_subject_set_int(subject_page_closing, 0);
     static char subject_time_zone_buf[UI_SUBJECT_STRING_LENGTH];
     static char subject_time_zone_prev_buf[UI_SUBJECT_STRING_LENGTH];
@@ -822,6 +836,29 @@ void airgrep_ui_init_gen(const char * asset_path)
     lv_subject_set_min_value_int(subject_alert, 0);
     lv_subject_set_max_value_int(subject_alert, 1);
     lv_subject_set_int(subject_alert, 0);
+    subject_baro = lv_subject_create(LV_SUBJECT_TYPE_INT);
+    lv_subject_set_min_value_int(subject_baro, 0);
+    lv_subject_set_max_value_int(subject_baro, 2);
+    lv_subject_set_int(subject_baro, 0);
+    static char subject_baro_value_buf[UI_SUBJECT_STRING_LENGTH];
+    static char subject_baro_value_prev_buf[UI_SUBJECT_STRING_LENGTH];
+    subject_baro_value = lv_subject_create(LV_SUBJECT_TYPE_STRING);
+    lv_subject_set_string_buffer_static(subject_baro_value, subject_baro_value_buf, subject_baro_value_prev_buf, UI_SUBJECT_STRING_LENGTH);
+    lv_subject_set_string(subject_baro_value, "");
+    static char subject_baro_setting_buf[UI_SUBJECT_STRING_LENGTH];
+    static char subject_baro_setting_prev_buf[UI_SUBJECT_STRING_LENGTH];
+    subject_baro_setting = lv_subject_create(LV_SUBJECT_TYPE_STRING);
+    lv_subject_set_string_buffer_static(subject_baro_setting, subject_baro_setting_buf, subject_baro_setting_prev_buf, UI_SUBJECT_STRING_LENGTH);
+    lv_subject_set_string(subject_baro_setting, "");
+    subject_altimeter_mode = lv_subject_create(LV_SUBJECT_TYPE_INT);
+    lv_subject_set_min_value_int(subject_altimeter_mode, 0);
+    lv_subject_set_max_value_int(subject_altimeter_mode, 2);
+    lv_subject_set_int(subject_altimeter_mode, 2);
+    static char subject_pressure_unit_buf[UI_SUBJECT_STRING_LENGTH];
+    static char subject_pressure_unit_prev_buf[UI_SUBJECT_STRING_LENGTH];
+    subject_pressure_unit = lv_subject_create(LV_SUBJECT_TYPE_STRING);
+    lv_subject_set_string_buffer_static(subject_pressure_unit, subject_pressure_unit_buf, subject_pressure_unit_prev_buf, UI_SUBJECT_STRING_LENGTH);
+    lv_subject_set_string(subject_pressure_unit, "");
 
     #ifndef LV_EDITOR_PREVIEW
         lv_translation_add_static(translation_languages, translation_tags, translation_texts);
@@ -909,8 +946,14 @@ void airgrep_ui_init_gen(const char * asset_path)
     lv_xml_register_subject(NULL, "subject_version", subject_version);
     lv_xml_register_subject(NULL, "subject_alert_phase", subject_alert_phase);
     lv_xml_register_subject(NULL, "subject_alert", subject_alert);
+    lv_xml_register_subject(NULL, "subject_baro", subject_baro);
+    lv_xml_register_subject(NULL, "subject_baro_value", subject_baro_value);
+    lv_xml_register_subject(NULL, "subject_baro_setting", subject_baro_setting);
+    lv_xml_register_subject(NULL, "subject_altimeter_mode", subject_altimeter_mode);
+    lv_xml_register_subject(NULL, "subject_pressure_unit", subject_pressure_unit);
 
     lv_xml_register_event_cb(NULL, "header_left_clicked", header_left_clicked);
+    lv_xml_register_event_cb(NULL, "header_middle_clicked", header_middle_clicked);
     lv_xml_register_event_cb(NULL, "header_right_clicked", header_right_clicked);
     lv_xml_register_event_cb(NULL, "zoom_out_clicked", zoom_out_clicked);
     lv_xml_register_event_cb(NULL, "zoom_in_clicked", zoom_in_clicked);
@@ -963,6 +1006,7 @@ void airgrep_ui_init_gen(const char * asset_path)
     lv_xml_register_image(NULL, "icon_signal_1", icon_signal_1);
     lv_xml_register_image(NULL, "icon_signal_2", icon_signal_2);
     lv_xml_register_image(NULL, "icon_signal_3", icon_signal_3);
+    lv_xml_register_image(NULL, "icon_barometer", icon_barometer);
 #endif
 
 #if !defined(LV_USE_XML) || LV_USE_XML == 0
@@ -995,6 +1039,11 @@ void __attribute__((weak)) header_left_clicked(lv_event_t * e)
 {
     LV_UNUSED(e);
     LV_LOG("header_left_clicked was called\n");
+}
+void __attribute__((weak)) header_middle_clicked(lv_event_t * e)
+{
+    LV_UNUSED(e);
+    LV_LOG("header_middle_clicked was called\n");
 }
 void __attribute__((weak)) header_right_clicked(lv_event_t * e)
 {

@@ -12,8 +12,6 @@ inline constexpr int kTimePingWindowMs = 150;
 inline constexpr int kTimeSyncPeriodMs = 300000;
 inline constexpr int kTimeSyncDelayMs = 3000;
 inline constexpr int kTimeSyncJitterMs = 5000;
-// Corrections above this step the clock, smaller ones slew so time never runs
-// backwards.
 inline constexpr int kTimeStepThresholdUs = 1000000;
 
 // Reply to AT+TIME_PING=<echo>: TIME_PING=<echo>,<epoch_ms>,<pps_count>.
@@ -44,8 +42,5 @@ struct TimeEstimate {
 	uint32_t pps = 0;
 };
 
-// Picks the answered sample with the smallest round trip among those whose
-// receiver had PPS, the NTP clock filter. Only PPS-disciplined epochs are
-// precise enough to apply.
 TimeEstimate estimate_time(const TimeSample* samples, size_t count);
 }

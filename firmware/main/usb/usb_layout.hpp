@@ -14,10 +14,6 @@
 #include "usb/fusb303_i2c.hpp"
 #include "wifi/wifi_protocol.hpp"
 
-// The wire format copies the S3 ABI, including padding.
-// A host that reads a State compiles this header too. A size, an alignment or
-// one of the offsets below that differs between the two fails the build of
-// the one that differs. The offsets are samples, not every field.
 namespace usb::layout {
 static_assert(std::endian::native == std::endian::little);
 static_assert(sizeof(bool) == 1 && sizeof(int) == 4 && sizeof(unsigned) == 4);

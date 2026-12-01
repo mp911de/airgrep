@@ -30,7 +30,6 @@ struct ConflictInput {
 	float own_altitude_ft(const adsbee::Gnss& own) const;
 	std::optional<int32_t> relative_altitude_ft(
 		const traffic::Target& target, const adsbee::GnssPosition& own) const;
-	// The Targets Detector::detect evaluates, in the order of traffic.
 	size_t evaluated_targets(std::span<traffic::TargetId> out) const;
 };
 
@@ -41,14 +40,10 @@ constexpr bool near_own_ship(float distance_nm, int32_t relative_altitude_ft) {
 
 inline constexpr int16_t minimum_track_speed_kt = 5;
 
-// Keep the detector across updates for alert hysteresis and climb rate.
 class Detector {
    public:
 	std::optional<size_t> detect(const ConflictInput& sources,
 								 std::span<AlertingResult> results);
-	// The Bands of one Guide against the own ship of the last detect(), as a
-	// display shows them: degrees to the right of the own track, feet above
-	// the own altitude, knots above the own ground speed.
 	size_t bands(conflicts::Guide guide, std::span<conflicts::Band> found);
 	uint32_t engine_failures() const { return engine_.failures(); }
 	const conflicts::ConflictEngine::Error& engine_error() const {

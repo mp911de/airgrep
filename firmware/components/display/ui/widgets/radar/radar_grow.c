@@ -18,7 +18,6 @@ void radar_grow(const uint8_t * from, uint32_t width, uint32_t height, uint32_t 
             }
             for(int32_t dy = -reach; dy <= reach; dy++) {
                 for(int32_t dx = -reach; dx <= reach; dx++) {
-                    /* One more than the radius squared rounds the corners of a small circle. */
                     if(dx * dx + dy * dy > reach * reach + 1) {
                         continue;
                     }

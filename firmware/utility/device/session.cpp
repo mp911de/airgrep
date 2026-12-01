@@ -16,8 +16,6 @@ using usb::protocol::kVersion;
 using usb::protocol::Status;
 
 constexpr auto kTimeout = 3000ms;
-// A reset cannot recall what the device already sent. Silence for this long
-// means nothing is on its way any more.
 constexpr auto kQuiet = 100ms;
 constexpr size_t kDrain = 4096;
 

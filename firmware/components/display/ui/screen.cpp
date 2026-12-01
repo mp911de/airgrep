@@ -1,9 +1,11 @@
 #include <algorithm>
 #include <array>
+#include <cmath>
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
 #include <initializer_list>
+#include <optional>
 #include <ranges>
 #include <span>
 #include <string>
@@ -13,7 +15,10 @@
 
 #include "airgrep_ui.h"
 #include "conflicts/conflicts.hpp"
+#include "display/pressure_setting.hpp"
 #include "display/display.hpp"
+#include "earth/atmosphere.hpp"
+#include "earth/units.hpp"
 #include "greetings.hpp"
 #include "system/health.hpp"
 #include "variant.hpp"
@@ -25,16 +30,12 @@
 
 namespace display {
 namespace {
-// The stage of the user interface compiled in is the panel of this display.
 static_assert(STAGE_WIDTH == WIDTH && STAGE_HEIGHT == HEIGHT);
 constexpr uint32_t BLINK_HALF_MS = 1000;
 constexpr uint32_t PULSE_MS = 2000;
-// Each step of the pulse redraws the search symbol. A slow fade needs few.
 constexpr int32_t PULSE_STEPS = 12;
 constexpr uint32_t IDLE_RETURN_MS = 10000;
 constexpr uint32_t IDLE_RETURN_READING_MS = 30000;
-// Travel before a touch stops being a tap, about 2 mm on every display.
-// LVGL's 10 pixels are passed without intent in turbulence.
 constexpr uint8_t SCROLL_LOCK = P16;
 
 enum Page : int32_t {
@@ -47,7 +48,8 @@ enum Page : int32_t {
 	CALLSIGN,
 	TIME_ZONE,
 	ZONES,
-	ALTITUDE
+	ALTITUDE,
+	ALTIMETER
 };
 struct PageSettings {
 	Page parent;
@@ -60,6 +62,8 @@ constexpr PageSettings page_settings(Page page) {
 		case SYSTEM:
 		case WIFI_BATTERY:
 			return {HOME, IDLE_RETURN_MS};
+		case ALTIMETER:
+			return {HOME, IDLE_RETURN_READING_MS};
 		case LICENSE:
 			return {LICENSES, IDLE_RETURN_READING_MS};
 		case ZONES:
@@ -81,8 +85,6 @@ lv_obj_t* radar_area;
 lv_obj_t* traffic_header;
 bool home_body_covered;
 
-// Pages slide above Home in sibling order. Keep every exposed layer visible
-// until an opaque page covers the whole body, including the traffic header.
 void page_moved(lv_event_t* event) {
 	auto* child = static_cast<lv_obj_t*>(lv_event_get_param(event));
 	if (!child || lv_obj_get_parent(child) != home) {
@@ -114,8 +116,6 @@ void page_moved(lv_event_t* event) {
 }
 
 void home_draw_main(lv_event_t* event) {
-	// The opaque status header and page paint every Home pixel. Keep Home's
-	// cover check so LVGL can also skip the display's bottom layer.
 	if (home_body_covered && lv_event_get_target_obj(event) == home) {
 		lv_event_stop_processing(event);
 	}
@@ -125,7 +125,6 @@ lv_obj_t* license_rows;
 lv_obj_t* transient_mode_screen;
 Mode shown_mode = Mode::on;
 std::optional<int32_t> charger_fill_percent;
-// The least the fill of the charger screen shows, so that 0 % is not nothing.
 constexpr int32_t CHARGER_FILL_MIN = P8;
 std::span<const License> licenses;
 
@@ -145,7 +144,6 @@ void navigate(Page page) {
 			 open = page_settings(open).parent) {
 			pulse(subject_page_closing, open);
 		}
-		// A page that is open below the front one stays as it is.
 		if (open == page) {
 			lv_subject_set_int(subject_page, page);
 			return;
@@ -153,7 +151,6 @@ void navigate(Page page) {
 	}
 	if (page != HOME) {
 		lv_subject_set_int(subject_page_closing, HOME);
-		// A page opens at its top. The entry pages have no sheet.
 		if (lv_obj_t* sheet = lv_obj_find_by_name(
 				lv_obj_get_child(home, lv_obj_get_index(table) + page),
 				"sheet")) {
@@ -164,7 +161,6 @@ void navigate(Page page) {
 	lv_subject_set_int(subject_page, page);
 }
 
-// A touch zone of the application. A tap on it clicks.
 void on_tap(lv_obj_t* zone, lv_event_cb_t tapped, void* user_data) {
 	lv_obj_set_user_flag(zone, TOUCH_ZONE_FLAG, true);
 	lv_obj_add_event_cb(zone, tapped, LV_EVENT_CLICKED, user_data);
@@ -182,8 +178,6 @@ void show_separator(lv_obj_t* row, bool shown) {
 	lv_obj_set_hidden(lv_obj_find_by_name(row, "divider"), !shown);
 }
 
-// LVGL 9.6.0 lets one fast move of the finger carry a sheet past its end,
-// see elastic_diff() in lv_indev_scroll.c. This takes it back.
 void keep_inside(lv_event_t* event) {
 	lv_obj_t* sheet = lv_event_get_current_target_obj(event);
 	const int32_t y = std::min<int32_t>(lv_obj_get_scroll_top(sheet), 0) -
@@ -223,7 +217,6 @@ constexpr int32_t REVEAL_CONTEXT_ROWS = 2;
 struct {
 	std::span<const Zone> zones;
 	std::string in_use, detected, language;
-	// Without Etc, whose one zone is the UTC row.
 	std::vector<std::string> regions;
 	std::string shown_region;
 	bool rows_current{};
@@ -278,10 +271,6 @@ lv_obj_t* rows_of(const char* page, const char* list) {
 	return rows;
 }
 
-// The zones of the region that is shown, each with its offset from UTC. A
-// region holds more rows than LVGL has memory for, America 144. So the list
-// is as high as all of them and only the rows in view exist: they move and
-// are filled again as the sheet scrolls.
 struct {
 	std::vector<const Zone*> zones;
 	std::vector<lv_obj_t*> rows;
@@ -379,8 +368,6 @@ void region_chosen(lv_event_t* event) {
 	show_zones(true);
 }
 
-// UTC and the detected zone, then the regions. A region that holds the
-// chosen zone names it, unless a row above already carries the checkmark.
 void show_regions() {
 	lv_obj_t* quick = rows_of("page_time_zone", "quick_list");
 	lv_obj_t* row = choice_row_create(quick, "UTC", "", true);
@@ -458,8 +445,6 @@ void show_time_zone(const ViewState& model) {
 	}
 }
 
-// A page with a field and keys. It edits a draft: until the first key the
-// field shows what is stored, and only Save hands the draft to the logic.
 struct Entry {
 	Page page;
 	const char* page_name;
@@ -469,6 +454,7 @@ struct Entry {
 	bool empty_clears_setting = false;
 	bool decimal_without_leading_zero = false;
 	void (*save)(const char* draft);
+	bool (*can_save)() = nullptr;
 	lv_obj_t* field = nullptr;
 	lv_obj_t* keys = nullptr;
 	char stored[9]{};
@@ -511,17 +497,41 @@ Entry altitude_filter{.page = ALTITUDE,
 					  .min_length = 1,
 					  .decimal_without_leading_zero = true,
 					  .save = save_altitude_filter};
-Entry* const ENTRIES[] = {&icao_address, &callsign, &altitude_filter};
+enum AltimeterMode : int32_t { QNH, QFE, STD };
+constexpr auto SETTING_PLACES = static_cast<uint32_t>(
+	pressure_setting::range(PressureUnit::hpa).most_digits);
+constexpr const char* ALTIMETER_MODES[] = {"QNH", "QFE", "STD"};
+struct {
+	AltimeterMode mode = STD;
+	std::optional<int32_t> setting;
+	AltimeterMode shown_mode = STD;
+	std::optional<float> pressure_hpa;
+	std::optional<int32_t> gnss_msl_ft;
+	PressureUnit unit = PressureUnit::hpa;
+} altimeter;
+void save_altimeter_setting(const char* draft);
+bool altimeter_can_save();
+Entry altimeter_setting{.page = ALTIMETER,
+						.page_name = "page_altimeter",
+						.row_name = nullptr,
+						.places = SETTING_PLACES,
+						.min_length = 0,
+						.save = save_altimeter_setting,
+						.can_save = altimeter_can_save};
+Entry* const ENTRIES[] = {&icao_address, &callsign, &altitude_filter,
+						  &altimeter_setting};
 
 void show_entry(const Entry& entry) {
 	const size_t length = std::strlen(entry.draft);
 	entry_field_set(entry.field, entry.places,
 					entry.typed ? entry.draft : entry.stored, !entry.typed);
-	keyboard_set_save_active(entry.keys,
-							 entry.typed &&
-								 std::strcmp(entry.draft, entry.stored) != 0 &&
-								 (length >= entry.min_length ||
-								  (length == 0 && entry.empty_clears_setting)));
+	keyboard_set_save_active(
+		entry.keys,
+		entry.can_save ? entry.can_save()
+					   : entry.typed &&
+							 std::strcmp(entry.draft, entry.stored) != 0 &&
+							 (length >= entry.min_length ||
+							  (length == 0 && entry.empty_clears_setting)));
 }
 
 bool update_stored_entry(Entry& entry, const char* value) {
@@ -542,6 +552,201 @@ bool publish_text(lv_subject_t* subject, const char* value) {
 	return true;
 }
 
+void set_text_if_changed(lv_obj_t* label,
+						 std::initializer_list<std::string_view> parts);
+
+bool in_inhg() { return altimeter.unit == PressureUnit::inhg; }
+
+int32_t suggested_setting(float setting_hpa) {
+	return static_cast<int32_t>(std::floor(
+		in_inhg() ? earth::to_inhg(setting_hpa) * 100 : setting_hpa));
+}
+
+float setting_hpa(int32_t setting) {
+	return in_inhg() ? earth::to_hpa(static_cast<float>(setting) / 100)
+					 : static_cast<float>(setting);
+}
+
+std::string setting_text(int32_t setting) {
+	char text[16];
+	if (in_inhg()) {
+		(void)std::snprintf(text, sizeof text, "%d.%02d", setting / 100,
+							setting % 100);
+	} else {
+		(void)std::snprintf(text, sizeof text, "%d", setting);
+	}
+	return text;
+}
+
+std::string altitude_text(float pressure_hpa, float setting) {
+	const long feet =
+		std::lround(earth::indicated_altitude_m(pressure_hpa, setting) *
+					earth::feet_per_metre / 10) *
+		10;
+	char text[16];
+	(void)std::snprintf(text, sizeof text, "%s%ld",
+						feet < 0 ? TRAFFIC_MINUS : "", std::labs(feet));
+	return text;
+}
+
+std::string flight_level(float pressure_hpa) {
+	const long level = std::max(
+		std::lround(earth::pressure_altitude_m(pressure_hpa) *
+					earth::feet_per_metre / 100),
+		0L);
+	char text[8];
+	(void)std::snprintf(text, sizeof text, "%03ld", level);
+	return text;
+}
+
+std::optional<float> suggested_hpa(AltimeterMode mode) {
+	if (!altimeter.pressure_hpa) {
+		return std::nullopt;
+	}
+	switch (mode) {
+		case QNH:
+			if (!altimeter.gnss_msl_ft) {
+				return std::nullopt;
+			}
+			return earth::altimeter_setting_hpa(
+				*altimeter.pressure_hpa,
+				static_cast<float>(*altimeter.gnss_msl_ft) /
+					earth::feet_per_metre);
+		case QFE:
+			return altimeter.pressure_hpa;
+		case STD:
+			break;
+	}
+	return earth::standard_setting_hpa;
+}
+
+std::optional<int32_t> field_setting() {
+	const Entry& entry = altimeter_setting;
+	return entry.typed ? pressure_setting::parse(entry.draft, altimeter.unit)
+					   : altimeter.setting;
+}
+
+bool altimeter_can_save() {
+	return altimeter.shown_mode == STD || field_setting().has_value();
+}
+
+void show_baro() {
+	if (!altimeter.pressure_hpa) {
+		lv_subject_set_int(subject_baro, 0);
+		return;
+	}
+	const float pressure = *altimeter.pressure_hpa;
+	AltimeterMode mode = altimeter.mode;
+	std::optional<int32_t> setting = altimeter.setting;
+	if (lv_subject_get_int(subject_page) == ALTIMETER &&
+		altimeter.shown_mode != STD && altimeter_setting.typed) {
+		if (const std::optional<int32_t> typed =
+				pressure_setting::parse(altimeter_setting.draft, altimeter.unit)) {
+			mode = altimeter.shown_mode;
+			setting = typed;
+		}
+	}
+	if (mode != STD && setting) {
+		publish_text(subject_baro_value,
+					 altitude_text(pressure, setting_hpa(*setting)).c_str());
+		publish_text(
+			subject_baro_setting,
+			(std::string(ALTIMETER_MODES[mode]) + setting_text(*setting))
+				.c_str());
+		lv_subject_set_int(subject_baro, 1);
+	} else {
+		publish_text(subject_baro_value, flight_level(pressure).c_str());
+		publish_text(subject_baro_setting, "FL");
+		lv_subject_set_int(subject_baro, 2);
+	}
+}
+
+constexpr const char* SUGGESTIONS[] = {"suggest_qnh", "suggest_qfe",
+									   "suggest_std"};
+
+void show_suggestions() {
+	for (const AltimeterMode mode : {QNH, QFE, STD}) {
+		lv_obj_t* column = find("page_altimeter", SUGGESTIONS[mode]);
+		const std::optional<float> suggested = suggested_hpa(mode);
+		const std::optional<float> pressure = altimeter.pressure_hpa;
+		const bool shown = suggested && pressure;
+		lv_obj_set_hidden(lv_obj_get_child(column, 0), !shown);
+		lv_obj_set_clickable(column, shown);
+		if (!shown) {
+			continue;
+		}
+		const int32_t setting = suggested_setting(*suggested);
+		const std::string reading =
+			mode == STD
+				? "FL" + flight_level(*pressure)
+				: altitude_text(*pressure, setting_hpa(setting)) + " ft";
+		set_text_if_changed(lv_obj_find_by_name(column, "reading"), {reading});
+		set_text_if_changed(lv_obj_find_by_name(column, "setting"),
+							{setting_text(setting)});
+	}
+}
+
+void show_altimeter() {
+	Entry& entry = altimeter_setting;
+	const bool standard = altimeter.shown_mode == STD;
+	publish_text(subject_pressure_unit, in_inhg() ? "inHg" : "hPa");
+	lv_subject_set_int(subject_altimeter_mode, altimeter.shown_mode);
+	entry_field_set_point(entry.field, in_inhg() ? 2 : 0);
+	entry.stored[0] = '\0';
+	if (standard || altimeter.setting) {
+		(void)std::snprintf(
+			entry.stored, sizeof entry.stored, "%d",
+			standard ? suggested_setting(earth::standard_setting_hpa)
+					 : *altimeter.setting);
+	}
+	const bool typed = entry.typed;
+	entry.typed = typed && !standard;
+	keyboard_set_keys_active(entry.keys, !standard);
+	entry_field_set_locked(entry.field, standard);
+	show_entry(entry);
+	entry.typed = typed;
+	show_suggestions();
+	show_baro();
+}
+
+void save_altimeter_setting(const char*) {
+	altimeter.mode = altimeter.shown_mode;
+	if (altimeter.mode != STD) {
+		altimeter.setting = field_setting();
+	}
+}
+
+void altimeter_mode_chosen(lv_event_t*) {
+	altimeter.shown_mode =
+		static_cast<AltimeterMode>(lv_subject_get_int(subject_altimeter_mode));
+	show_altimeter();
+}
+
+void suggestion_chosen(lv_event_t* event) {
+	const auto mode = static_cast<AltimeterMode>(
+		reinterpret_cast<uintptr_t>(lv_event_get_user_data(event)));
+	const std::optional<float> suggested = suggested_hpa(mode);
+	if (altimeter.shown_mode == STD || !suggested) {
+		return;
+	}
+	Entry& entry = altimeter_setting;
+	entry.typed = true;
+	(void)std::snprintf(entry.draft, sizeof entry.draft, "%d",
+						suggested_setting(*suggested));
+	show_altimeter();
+}
+
+void show_altimeter_inputs(const ViewState& model) {
+	if (altimeter.unit != model.settings.pressure_unit) {
+		altimeter.unit = model.settings.pressure_unit;
+		altimeter.setting.reset();
+		altimeter_setting.typed = false;
+	}
+	altimeter.pressure_hpa = model.pressure_hpa;
+	altimeter.gnss_msl_ft = model.gnss_msl_ft;
+	show_altimeter();
+}
+
 void open_entry(lv_event_t* event) {
 	Entry& entry = *static_cast<Entry*>(lv_event_get_user_data(event));
 	entry.typed = false;
@@ -557,7 +762,7 @@ void key_tapped(lv_obj_t* keys, int key) {
 	Entry& entry = **found;
 	if (key == KEYBOARD_KEY_SAVE) {
 		entry.save(entry.draft);
-		navigate(SYSTEM);
+		navigate(page_settings(entry.page).parent);
 		return;
 	}
 	if (!entry.typed) {
@@ -576,6 +781,9 @@ void key_tapped(lv_obj_t* keys, int key) {
 		entry.draft[length - 1] = '\0';
 	}
 	show_entry(entry);
+	if (&entry == &altimeter_setting) {
+		show_baro();
+	}
 }
 
 void show_own_ship(const ViewState& model) {
@@ -708,8 +916,6 @@ void show_health(const ViewState& model) {
 	}
 }
 
-// The symbol of the header, as subject_gps_symbol counts. A cause that
-// explains a missing fix takes the place of the fix.
 int32_t gps_symbol(const ViewState& model) {
 	if (model.health_bits & (health::kAdsbeeTimeout | health::kGnss)) {
 		return 5;
@@ -735,8 +941,6 @@ void show_language(const ViewState& model) {
 	}
 }
 
-// One greeting of the language. One that names the callsign needs a callsign.
-// The build has made sure that each fits the screen with any callsign.
 std::string_view greeting(const ViewState& model) {
 	const greetings::Language* language = &greetings::LANGUAGES[0];
 	for (const greetings::Language& candidate : greetings::LANGUAGES) {
@@ -806,8 +1010,6 @@ void welcome_event(lv_event_t* event) {
 	}
 	switch (lv_event_get_code(event)) {
 		case LV_EVENT_DRAW_POST:
-			// The timer first runs after LVGL returns from drawing the welcome
-			// frame.
 			if (!welcome.timer) {
 				welcome.started = lv_tick_get();
 				welcome.timer =
@@ -860,8 +1062,6 @@ void show_install(const ViewState& model) {
 						{lv_tr("installing_firmware")});
 }
 
-// The fill is as wide as the charge. The percentage in it lies exactly on the
-// one below, so the fill's edge is where the colour of the digits changes.
 void show_charger(const ViewState& model) {
 	const int32_t charge = lv_subject_get_int(subject_battery);
 	if (charger_fill_percent != charge) {
@@ -893,8 +1093,6 @@ void show_charger(const ViewState& model) {
 	}
 }
 
-// The install screen is the startup screen with its own line in place of the
-// greeting.
 lv_obj_t* create_mode_screen(Mode mode) {
 	switch (mode) {
 		case Mode::starting:
@@ -944,8 +1142,6 @@ void ask(void (*action)(Value), int32_t chosen) {
 	action(static_cast<Value>(chosen));
 }
 
-// The control has written the subject. A tap on what is chosen already
-// changes nothing and asks for nothing.
 template <auto action>
 void bind_choice(lv_obj_t* control, lv_subject_t* subject) {
 	lv_obj_add_event_cb(
@@ -984,8 +1180,6 @@ void zoom(int steps) {
 	}
 }
 
-// The charger screen has the dark theme whatever theme is chosen: it lights a
-// room at night.
 Theme screen_theme(const ViewState& model) {
 	return model.mode == Mode::charger ? Theme::dark : model.settings.theme;
 }
@@ -1065,8 +1259,6 @@ void pulse_while_searching(lv_observer_t* observer, lv_subject_t* symbol) {
 	lv_anim_start(&pulse);
 }
 
-// LVGL hands a tap to the object pressed and on to those around it while the
-// event bubbles. A scroll or a swipe is no tap.
 void click_on_tap(lv_event_t* event) {
 	for (auto* object = static_cast<lv_obj_t*>(lv_event_get_param(event));
 		 object; object = lv_obj_get_parent(object)) {
@@ -1080,9 +1272,9 @@ void click_on_tap(lv_event_t* event) {
 	}
 }
 
-// The touch zones the XML declares.
 constexpr std::string_view XML_TOUCH_ZONES[] = {
-	"touch_left",      "touch_right",          "track",
+	"touch_left",      "touch_middle",         "touch_right",
+	"track",
 	"zoom_out",        "zoom_in",              "back_button",
 	"light",           "dark",                 "planes",
 	"simple",          "brightness_down",      "brightness_up",
@@ -1162,7 +1354,6 @@ void show_battery(const ViewState& model) {
 	lv_subject_set_int(subject_battery_state,
 					   static_cast<int32_t>(model.battery));
 	lv_subject_set_int(subject_battery, present ? model.battery_percent : 0);
-	// The bar is as long as its room, P32, so its value is the fill in pixels.
 	lv_subject_set_int(subject_battery_fill,
 					   present ? (P32 * model.battery_percent + 50) / 100 : 0);
 	if (present && model.battery_remaining_min) {
@@ -1267,8 +1458,6 @@ void show_tape(radar_tape_t tape, std::span<const conflicts::Band> source,
 	radar_set_tape(radar, tape, bands.data(), static_cast<uint32_t>(count));
 }
 
-// A tape spans what the engine tries to either side of the own value: beyond
-// it nothing is known, and the tape must not show that as free.
 void show_bands(const ViewState& model) {
 	std::array<radar_track_band_t, RADAR_MAX_BANDS> bands{};
 	size_t count = 0;
@@ -1350,8 +1539,6 @@ void show_traffic(const ViewState& model) {
 }
 }
 
-// The user interface is the LVGL Pro project in ui/. It brings its own
-// screens, the one LVGL created for the panel stays unused.
 void create(lv_display_t*, const Actions& handlers) {
 	actions = handlers;
 	applied_theme.reset();
@@ -1369,6 +1556,7 @@ void create(lv_display_t*, const Actions& handlers) {
 		entry->draft[0] = '\0';
 		entry->typed = false;
 	}
+	altimeter = {};
 	airgrep_ui_init(nullptr);
 	bind_choice<&Actions::set_theme>(find("page_system", "light"),
 									 subject_theme_dark);
@@ -1421,10 +1609,34 @@ void create(lv_display_t*, const Actions& handlers) {
 		entry->field = find(entry->page_name, "field");
 		entry->keys = find(entry->page_name, "keys");
 		keyboard_set_cb(entry->keys, key_tapped);
+		if (!entry->row_name) {
+			continue;
+		}
 		lv_obj_t* to_entry = find("page_system", entry->row_name);
 		lv_obj_set_clickable(to_entry, true);
 		on_tap(to_entry, open_entry, entry);
 	}
+	keyboard_set_save_off_color(altimeter_setting.keys, color_grid);
+	keyboard_place_beside(altimeter_setting.keys,
+						  find("page_altimeter", "beside"));
+	lv_subject_set_int(subject_altimeter_mode, STD);
+	for (const char* mode : {"qnh", "qfe", "std"}) {
+		on_tap(find("page_altimeter", mode), altimeter_mode_chosen, nullptr);
+	}
+	for (const AltimeterMode mode : {QNH, QFE, STD}) {
+		on_tap(find("page_altimeter", SUGGESTIONS[mode]), suggestion_chosen,
+			   reinterpret_cast<void*>(static_cast<uintptr_t>(mode)));
+	}
+	on_tap(
+		find("page_altimeter", "unit"),
+		[](lv_event_t*) {
+			actions.set_pressure_unit(in_inhg() ? PressureUnit::hpa
+												: PressureUnit::inhg);
+		},
+		nullptr);
+	lv_subject_add_observer(
+		subject_page, [](lv_observer_t*, lv_subject_t*) { show_baro(); },
+		nullptr);
 	for (const char* page : {"page_system", "page_licenses", "page_license",
 							 "page_time_zone", "page_zones"}) {
 		lv_obj_add_event_cb(find(page, "sheet"), keep_inside, LV_EVENT_SCROLL,
@@ -1485,6 +1697,7 @@ void update(const ViewState& model) {
 	show_wifi(model);
 	show_own_ship(model);
 	show_filter(model);
+	show_altimeter_inputs(model);
 	show_licenses(model);
 	show_time_zone(model);
 	show_traffic(model);
@@ -1494,6 +1707,14 @@ void update(const ViewState& model) {
 extern "C" {
 void header_left_clicked(lv_event_t*) {
 	display::header_tapped(display::SYSTEM);
+}
+void header_middle_clicked(lv_event_t*) {
+	if (lv_subject_get_int(subject_page) == display::HOME) {
+		display::altimeter_setting.typed = false;
+		display::altimeter.shown_mode = display::altimeter.mode;
+		display::show_altimeter();
+	}
+	display::header_tapped(display::ALTIMETER);
 }
 void header_right_clicked(lv_event_t*) {
 	display::header_tapped(display::WIFI_BATTERY);

@@ -95,25 +95,17 @@ struct Status1 {
 	bool detection_done;
 };
 
-// Without a pack the BAT pin falls to about 2.5 V once charging stops (data
-// sheet 7.3.8). A drop above 1500 mV between a charging and a disabled VBAT
-// reading means no battery.
 BatteryDetected detect_battery(unsigned vbat_charging_mv,
 							   unsigned vbat_disabled_mv);
 
-// ICHG and IINDPM share the 10 mA, 9 bit field of a big-endian register pair.
 uint16_t encode_current(uint16_t raw, unsigned ma);
 uint8_t encode_temperature_control(uint8_t raw, unsigned celsius);
 
 Status0 decode_status0(uint8_t raw);
 float decode_tdie(uint8_t high, uint8_t low);
 float decode_ts(uint8_t high, uint8_t low);
-// Nominal divider and beta-model estimate, NaN for invalid or out-of-range
-// input.
 float estimate_ntc_c(float ts_percent);
-// VBUS, VBAT and VSYS ADC registers share the 1 mV per LSB format.
 unsigned decode_adc_mv(uint8_t high, uint8_t low);
-// IBUS and IBAT ADC registers share the signed 1 mA per LSB format.
 int decode_adc_ma(uint8_t high, uint8_t low);
 unsigned decode_input_current(uint8_t high, uint8_t low);
 unsigned decode_charge_current(uint8_t high, uint8_t low);
@@ -163,10 +155,6 @@ struct StateData {
 	bool identity_known = false, configured = false, adc_valid = false;
 	TargetState target{};
 
-	// The battery test result when one ran. Otherwise, without VBUS the system
-	// runs from the pack, so a valid VBAT reading proves it. With VBUS the BAT
-	// pin carries the charger's own voltage and says nothing (data
-	// sheet 7.3.8).
 	BatteryDetected battery() const {
 		if (battery_detected != BatteryDetected::unknown) {
 			return battery_detected;
@@ -177,8 +165,6 @@ struct StateData {
 		return BatteryDetected::unknown;
 	}
 
-	// The gauge detects a battery on its own. The battery is absent when the
-	// charger or the gauge finds none.
 	BatteryStatus battery_status(BatteryDetected gauge) const {
 		if (battery() == BatteryDetected::absent ||
 			gauge == BatteryDetected::absent) {
@@ -196,12 +182,7 @@ struct StateData {
 	bool detecting() const {
 		return readings.status0.vbus && !readings.status1.detection_done;
 	}
-	// Input current of the D+/D- detection result, BQ25798 table 7-4 with DCP
-	// at the BC1.2 1.5 A and a non-standard adapter at its lowest divider,
-	// 1 A, because VBUS_STAT does not name the divider. Unknown sources count
-	// as 500 mA, no VBUS as 0.
 	unsigned detected_ma() const;
-	// The NTC estimate, NaN while the ADC is pending or out of range.
 	float pack_celsius() const {
 		return adc_valid ? estimate_ntc_c(ts_percent) : NAN;
 	}

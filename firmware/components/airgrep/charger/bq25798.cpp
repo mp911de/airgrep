@@ -580,7 +580,6 @@ void decode_status() {
 		state.configured && state.updated_us >= state.adc_ready_us;
 }
 
-// A failed status read may hide an expiry that the kick would then clear.
 void recover_poll(esp_err_t result) {
 	State::record_error(result);
 	invalidate();
@@ -668,9 +667,6 @@ loop::Result configure(loop::Handle, loop::Value&) {
 		case 2:
 			result = kick_watchdog();
 			break;
-		// EN_IBAT keeps IBAT readable in battery-only mode. The ADC it feeds
-		// already runs continuously, the data sheet lists no separate cost for
-		// the sense path.
 		case 3:
 			result = write(kRegChargerControl5,
 						   state.readings.raw[kRegChargerControl5] |

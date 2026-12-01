@@ -12,8 +12,5 @@ inline constexpr float kVerticalStepFpm = 100, kMaxVerticalSpeedFpm = 2000;
 inline constexpr float kAltitudeStepFt = 250;
 // DAIDALUS takes no altitude below zero.
 inline constexpr float kMinAltitudeFt = 0;
-// Once well clear is lost a Band is a way out, and one counts only when it
-// holds this long. DAIDALUS asks for 3 s, and then the ways out come in
-// slices that change from second to second.
 inline constexpr float kRecoveryStableS = 10;
 }

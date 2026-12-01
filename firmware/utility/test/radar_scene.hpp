@@ -4,9 +4,6 @@
 
 #include "widgets/radar/radar_sizes.h"
 
-// The radar of Home on the display a test is built for: the stage left of the
-// traffic table and below the header. The outer ring keeps its margin to the
-// top and the bottom, the inner ring is half of it.
 namespace scene {
 template <typename Value>
 constexpr Value on(Value at_800x480, Value at_1280x720) {

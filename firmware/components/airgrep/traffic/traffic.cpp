@@ -17,8 +17,6 @@ constexpr const char* tag = "traffic";
 Target* slots;
 Table* table;
 Counters count;
-// traffic_changed is published on the loop, without the mutex: the
-// subscribers read the table.
 std::mutex mutex;
 
 loop::Result evict(loop::Handle handle, loop::Value&) {
@@ -37,8 +35,6 @@ loop::Result evict(loop::Handle handle, loop::Value&) {
 	return loop::Result::done;
 }
 
-// The past of a Target is the tail a display draws, so a sample changes
-// Traffic while the table holds a Target.
 loop::Result sample(loop::Handle, loop::Value&) {
 	const int64_t now = esp_timer_get_time();
 	bool sampled = false;

@@ -18,9 +18,6 @@ constexpr uint16_t SLOTS = 256;
 constexpr UBaseType_t PRIORITY = 5;
 constexpr int64_t TICK_US = int64_t{CONFIG_AIRGREP_LOOP_TICK_MS} * 1000;
 
-// One word per slot: the low bits hold the state, the rest the generation.
-// Every transition is one compare-and-swap that expects the handle's
-// generation, so a stale handle fails the compare and does nothing.
 enum State : uint32_t { FREE, RESERVED, LIVE, RUNNING, DONE };
 
 constexpr int64_t no_deadline = 0;
@@ -103,8 +100,6 @@ void abandon(Handle handle) {
 		pack(handle.generation + 1, FREE));
 }
 
-// Takes a live or running promise to done. The winner owns the slot until
-// release, so listeners run exactly once.
 bool finish(Slot& slot, uint32_t generation) {
 	return cas(slot, pack(generation, LIVE), pack(generation, DONE)) ||
 		   cas(slot, pack(generation, RUNNING), pack(generation, DONE));
@@ -205,7 +200,6 @@ bool pop_due(int64_t now, ScheduledTask& out) {
 	if (due) {
 		out = s_scheduled[0];
 		erase_locked(0);
-		// A periodic task keeps its timer slot while its action runs.
 		if (out.period_ms && is_live(out.task.handle)) {
 			ScheduledTask next = out;
 			next.due_us = now + int64_t{out.period_ms} * 1000;
@@ -291,9 +285,6 @@ int64_t expire_and_find_next_deadline(int64_t now) {
 	return next;
 }
 
-// Fails expired promises and runs the scheduled tasks that were due when
-// the sweep began, no more, so a re-arming task cannot starve the queue.
-// Returns the next wake time, 0 when nothing is pending.
 int64_t sweep() {
 	int64_t now = esp_timer_get_time();
 	int64_t next = expire_and_find_next_deadline(now);

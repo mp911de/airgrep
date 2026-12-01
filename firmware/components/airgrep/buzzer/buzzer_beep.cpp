@@ -17,8 +17,6 @@ loop::Handle next;
 
 esp_pm_lock_handle_t clock_lock;
 
-// A playing scheme holds the clock: scaling can detune the tone and light sleep
-// stops it.
 void playing(bool value) {
 	portENTER_CRITICAL(&mutex);
 	const bool changed = state.playing != value;
@@ -30,8 +28,6 @@ void playing(bool value) {
 	}
 }
 
-// Mute gates each tone, the scheme keeps stepping silently so unmuting resumes
-// it.
 esp_err_t step() {
 	const auto& tone = *buzzer_scheme_step(current, index);
 	esp_err_t result = ESP_OK;

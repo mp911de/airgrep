@@ -6,15 +6,11 @@
 #define GAP P8
 #define ROWS 4
 
-/* A keypad is two blocks of three keys in the middle of the keyboard. This much lies between the blocks, and
- * at least as much at each side. */
 #define PAD_ROOM P16
 #define PAD_COLUMNS 3
 #define HINT_INSET P8
-/* The hint is set as the license text is, in lines 1.4 times their size, below 4 points of padding. */
 #define HINT_TOP (P4 + TEXT_LINE_TOP)
 
-/* Ten keys and their gaps fill a row of letters between two sides of this much. */
 #define ROW_SIDE P14
 #define ROW_KEYS 10
 
@@ -66,7 +62,6 @@ void keyboard_set_layout(lv_obj_t * keyboard, const char * layout)
     show_hint(keyboard);
 }
 
-/* The tag must live as long as the keyboard. */
 void keyboard_set_hint(lv_obj_t * keyboard, const char * hint)
 {
     ((keyboard_t *)keyboard)->hint = hint;
@@ -85,11 +80,41 @@ void keyboard_set_save_active(lv_obj_t * keyboard, bool active)
         return;
     }
     lv_obj_set_state(save, LV_STATE_DISABLED, !active);
-    /* A recolour is not inherited, so the check follows by its own state. */
     lv_obj_t * icon = lv_obj_get_child(save, 0);
     if(icon) {
         lv_obj_set_state(icon, LV_STATE_DISABLED, !active);
     }
+}
+
+void keyboard_set_keys_active(lv_obj_t * keyboard, bool active)
+{
+    for(uint32_t i = 0; i < lv_obj_get_child_count(keyboard); i++) {
+        lv_obj_t * key = lv_obj_get_child(keyboard, (int32_t)i);
+        intptr_t typed = (intptr_t)lv_obj_get_user_data(key);
+        if(typed == 0 || typed == KEYBOARD_KEY_SAVE) {
+            continue;
+        }
+        lv_obj_set_state(key, LV_STATE_DISABLED, !active);
+        lv_obj_set_state(lv_obj_get_child(key, 0), LV_STATE_DISABLED, !active);
+    }
+}
+
+void keyboard_set_save_off_color(lv_obj_t * keyboard, lv_subject_t * color)
+{
+    lv_obj_t * save = ((keyboard_t *)keyboard)->save;
+    lv_obj_t * icon = save ? lv_obj_get_child(save, 0) : NULL;
+    if(!icon) {
+        return;
+    }
+    lv_obj_remove_from_subject(icon, color_label_2);
+    lv_obj_bind_style_prop(icon, LV_STYLE_IMAGE_RECOLOR, LV_STATE_DISABLED, color);
+}
+
+void keyboard_place_beside(lv_obj_t * keyboard, lv_obj_t * content)
+{
+    pad_t pad = pad_of(keyboard);
+    lv_obj_set_pos(content, lv_obj_get_x(keyboard) + pad.letters_x, lv_obj_get_y(keyboard) + TOP);
+    lv_obj_set_size(content, pad.block_width, (ROWS - 1) * KEY_HEIGHT + (ROWS - 2) * GAP);
 }
 
 static pad_t pad_of(lv_obj_t * keyboard)
@@ -156,7 +181,6 @@ static void build_rows(lv_obj_t * keyboard, const char * const * rows)
         if(row == ROWS - 1) {
             width += GAP + key_width + GAP + save_width;
         }
-        /* As align="center" places a child: a row between two pixels lies on the right one. */
         int32_t x = keyboard_width / 2 - width / 2;
         for(int32_t i = 0; i < count; i++) {
             create_character(keyboard, x, row, key_width, rows[row][i]);
@@ -195,6 +219,7 @@ static void create_character(lv_obj_t * keyboard, int32_t x, int32_t row, int32_
     lv_obj_center(label);
     lv_obj_set_style_text_font(label, font_data, 0);
     lv_obj_bind_style_prop(label, LV_STYLE_TEXT_COLOR, 0, color_label);
+    lv_obj_bind_style_prop(label, LV_STYLE_TEXT_COLOR, LV_STATE_DISABLED, color_grid);
 }
 
 static void create_delete(lv_obj_t * keyboard, int32_t x, int32_t row, int32_t width)
@@ -206,6 +231,7 @@ static void create_delete(lv_obj_t * keyboard, int32_t x, int32_t row, int32_t w
     lv_obj_center(icon);
     lv_obj_set_style_image_recolor_opa(icon, LV_OPA_COVER, 0);
     lv_obj_bind_style_prop(icon, LV_STYLE_IMAGE_RECOLOR, 0, color_label);
+    lv_obj_bind_style_prop(icon, LV_STYLE_IMAGE_RECOLOR, LV_STATE_DISABLED, color_grid);
 }
 
 static void create_save(lv_obj_t * keyboard, int32_t x, int32_t row, int32_t width)

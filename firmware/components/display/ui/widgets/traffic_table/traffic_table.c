@@ -19,7 +19,6 @@
 #define PILL_OPACITY_ON_RED (255 * 24 / 100)
 #define PILL_OPACITY_ON_YELLOW (255 * 14 / 100)
 #define INITIAL_ACTION_OPACITY LV_OPA_10
-/* The traffic symbol has air around its shape, the bell has none: drawn this large the plane matches the bell. */
 #define OWN_ICON_SIZE P36
 #define ROW_CLOSE_DELAY_MS 10000
 #define BELL_TOUCH_EXTENSION_PX P20
@@ -113,7 +112,6 @@ void traffic_table_begin_rows(lv_obj_t * table, uint32_t count, uint32_t inside)
         }
     }
 
-    /* The last row ends the table and has no line below it. */
     if(count != previous_count) {
         if(previous_count && previous_count < count) {
             lv_obj_set_style_border_width(lv_obj_get_child(table, (int32_t)previous_count - 1), HAIRLINE, 0);
@@ -223,8 +221,6 @@ static void draw_band(lv_event_t * e)
     lv_draw_label(lv_event_get_layer(e), &text, &area);
 }
 
-/* A row is a strip of three parts, the content in the middle. It rests on the content and scrolls
- * sideways to uncover an action. LVGL gives a touch to the row or to the table by the axis that moves first. */
 static void delete_row_subjects(lv_event_t * e)
 {
     traffic_row_state_t * state = lv_event_get_user_data(e);
@@ -288,7 +284,6 @@ static lv_obj_t * create_row(lv_obj_t * table)
 
     lv_obj_t * content = lv_obj_create(row);
     lv_obj_remove_style_all(content);
-    /* The line below a row lies on the last pixels of its content and takes no room. */
     lv_obj_set_size(content, TRAFFIC_WIDTH, TOUCH);
     lv_obj_set_scrollable(content, false);
     lv_obj_add_event_cb(content, draw_trend_and_bearing, LV_EVENT_DRAW_MAIN_END, state);
@@ -354,8 +349,6 @@ static lv_obj_t * create_action(lv_obj_t * row)
     lv_obj_add_style(action, &style_pressed, LV_STATE_PRESSED);
     lv_obj_set_flex_flow(action, LV_FLEX_FLOW_ROW);
     lv_obj_set_flex_align(action, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER);
-    /* Flex puts what it centres between two pixels on the left one, LV_ALIGN_CENTER and the design on the right one.
-     * 1 px of padding at the start makes flex do the same. */
     lv_obj_set_style_pad_left(action, 1, 0);
     lv_obj_set_style_pad_column(action, P8, 0);
     lv_obj_set_style_bg_opa(action, LV_OPA_COVER, 0);
@@ -521,15 +514,11 @@ static float distance_to_edge(float x, float y, float ax, float ay, float bx, fl
     return hypotf(x - ax - along * (bx - ax), y - ay - along * (by - ay));
 }
 
-/* How much of a pixel the dart of the sketch covers, M0,-12 L8,10 L0,5 L-8,10 Z in points. The pixel lies right and
- * down of the middle of the dart, in the frame of the dart. One shape on the edges of the sketch: two triangles leave
- * a seam between them and have their corners on whole pixels. */
 static float dart_coverage(float right, float down)
 {
     const float pixels_per_point = DART_SIZE / 30.0f;
     right = fabsf(right) / pixels_per_point;
     down /= pixels_per_point;
-    /* Positive inside: below the edge from the tip to the wing, and above the edge from the wing to the notch. */
     float wing = (8 * (down + 12) - 22 * right) / hypotf(8, 22);
     float notch = (5 * (right - 8) - 8 * (down - 10)) / hypotf(5, 8);
     float edge = fminf(distance_to_edge(right, down, 0, -12, 8, 10), distance_to_edge(right, down, 8, 10, 0, 5));
@@ -589,8 +578,6 @@ static int32_t closed_row_scroll_x(lv_obj_t * row)
     return lv_obj_is_hidden(lv_obj_get_child(row, ROW_OWN)) ? 0 : SWIPE_ACTION_WIDTH;
 }
 
-/* LVGL 9.6.0 lets one fast move of the finger carry the content past its end, see elastic_diff() in
- * lv_indev_scroll.c. This takes it back before it is drawn. */
 static void keep_inside(lv_obj_t * obj)
 {
     int32_t x = LV_MIN(lv_obj_get_scroll_left(obj), 0) - LV_MIN(lv_obj_get_scroll_right(obj), 0);
@@ -691,7 +678,6 @@ static void bell_clicked(lv_event_t * e)
     report(lv_obj_get_parent(lv_obj_get_parent(lv_event_get_current_target_obj(e))), TRAFFIC_ACTION_UNMUTE);
 }
 
-/* The row closes first: the answer to the action is a new set of rows, and an open row would hold it off. */
 static void report(lv_obj_t * row, traffic_action_t action)
 {
     traffic_table_t * table = (traffic_table_t *)lv_obj_get_parent(row);

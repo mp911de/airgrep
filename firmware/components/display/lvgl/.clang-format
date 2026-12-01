@@ -1,3 +1,2 @@
-# Copies of LVGL sources keep LVGL's formatting.
 DisableFormat: true
 SortIncludes: Never

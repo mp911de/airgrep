@@ -3,15 +3,12 @@ import IOKit
 import IOKit.serial
 import Synchronization
 
-/// Bytes to and from a device, and its modem control lines.
 protocol SerialLink: AnyObject {
     func write(_ bytes: [UInt8]) throws
-    /// What arrived within the time, at most count bytes. Empty when nothing did.
     func read(atMost count: Int, within timeout: Duration) throws -> [UInt8]
     func discardInput()
     func setModemLines(dtr: Bool, rts: Bool) throws
     func setSpeed(_ baud: Int) throws
-    /// Wakes any in-flight read or write so the link can be closed promptly.
     func cancel()
 }
 
@@ -20,7 +17,6 @@ extension SerialLink {
     func setSpeed(_ baud: Int) throws {}
 }
 
-/// A serial port of this computer, open for as long as the object lives.
 final class SerialPort: SerialLink, @unchecked Sendable {
     let path: String
     private let descriptor: Int32
@@ -32,7 +28,6 @@ final class SerialPort: SerialLink, @unchecked Sendable {
 
     init(path: String) throws {
         self.path = path
-        // Without O_NONBLOCK opening waits for a carrier that a USB port never raises.
         descriptor = open(path, O_RDWR | O_NOCTTY | O_NONBLOCK)
         guard descriptor >= 0 else {
             throw Failure("\(path) cannot be opened: \(Self.reason(errno)).")
@@ -176,9 +171,6 @@ final class SerialPort: SerialLink, @unchecked Sendable {
 
     private static func reason(_ code: Int32) -> String { String(cString: strerror(code)) }
 
-    /// The serial port of the USB device with this identity, or nil while this computer shows none.
-    /// macOS names the port of a bootloader after the place of the device on the bus, so the port is
-    /// found by what the device says about itself.
     static func path(vendor: Int, product: Int, serial: String) -> String? {
         ports(vendor: vendor, product: product).first { $0.serial.lowercased().filter(\.isHexDigit) == serial.lowercased() }?.path
     }

@@ -10,7 +10,6 @@ char radar_wedge_tag;
 
 void radar_wedge_mix_blocks(uint16_t *dest, int blocks, const uint16_t *constants, uint32_t background_pair);
 
-/* LVGL RGB565 mixes three packed channels at five bits of opacity precision. */
 static uint16_t mix565(uint32_t foreground, uint16_t background, unsigned weight)
 {
     uint32_t bg = LV_COLOR_MIX_16_PREPARE(background);
@@ -68,7 +67,6 @@ void radar_wedge_blend_rows(uint16_t *dest, int dest_stride, const uint8_t *mask
                             int width, int height, uint16_t color, uint8_t opacity)
 {
     uint32_t foreground = LV_COLOR_MIX_16_PREPARE(color);
-    /* A covered byte inside a partial mask uses LV_OPA_MIX2. An unmasked row uses opacity directly. */
     unsigned full_weight = ((mask ? LV_OPA_MIX2(255u, opacity) : opacity) + 4u) >> 3;
     for(int y = 0; y < height; ++y) {
         if(mask == NULL) {
@@ -96,7 +94,6 @@ void radar_wedge_blend_rows(uint16_t *dest, int dest_stride, const uint8_t *mask
     }
 }
 
-/* LVGL routes a complete circle through its border rasterizer with the original arc task. */
 void radar_wedge_blend(lv_draw_task_t *task, const lv_draw_sw_blend_dsc_t *dsc)
 {
     lv_layer_t *layer = task->target_layer;

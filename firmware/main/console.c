@@ -59,12 +59,6 @@ static esp_err_t register_help(void) {
 }
 
 #if CONFIG_TINYUSB_CDC_ENABLED
-// Replaces linenoiseProbe() of the IDF console through the linker. The probe
-// asks the terminal for a status report and waits up to 500 ms. idf.py monitor
-// answers too late, which leaves the console in dumb mode without history or
-// completion. Every terminal on this port handles escape sequences, and the
-// Utility answers the queries of the editor, so the probe reports success at
-// once.
 int __wrap_linenoiseProbe(void) { return 0; }
 #endif
 

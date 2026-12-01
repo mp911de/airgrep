@@ -7,10 +7,11 @@ by area. A bitmap is as large as its box, so sketch and firmware draw the same p
 A piece of the logo is drawn on the canvas of the logo and cut to its ink, so the pieces keep their places to each other.
 A traffic symbol of the radar is a mask around its middle, and the slash of the absent battery is a bar through the
 middle of its box: neither is fitted, because the display places them by their middle.
-Writes ui/images/<display>/<name>.png, alpha only, ui/images/manifest.json, and ui/widgets/logo/logo_places.h, where the
-logo widget reads the places of its pieces. The firmware builds its images from these files and
-docs/ui-design/sketch/build_sym.py packs them for the sketch: run that after this.
+Writes ui/images/<display>/<name>.png, alpha only, ui/widgets/logo/logo_places.h, where the logo widget reads the
+places of its pieces, and docs/ui-design/sketch/sym.js, the same bitmaps for the sketch. The firmware builds its
+images from these files.
 """
+import base64
 import json
 import math
 import os
@@ -18,12 +19,12 @@ import re
 import subprocess
 import tempfile
 
-from PIL import Image, ImageChops, ImageDraw, ImageFilter
+from PIL import Image, ImageChops, ImageDraw
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 OUT = os.path.normpath(f'{HERE}/../../components/display/ui/images')
+SKETCH_SYMBOLS = os.path.normpath(f'{HERE}/../../../docs/ui-design/sketch/sym.js')
 VARIANTS = os.path.normpath(f'{HERE}/../../components/display/variants')
-# The stage of a display is 480 points high.
 STAGE_POINTS = 480
 SUBPIXELS_PER_PIXEL = 8
 MARGIN_PX = 6
@@ -35,7 +36,6 @@ for display in sorted(os.listdir(VARIANTS)):
 		DISPLAYS[display] = int(re.search(r'HEIGHT = (\d+);', open(f'{VARIANTS}/{display}/variant.hpp').read()).group(1)) / STAGE_POINTS
 
 SF, SVG = 'sf', 'svg'
-# name: kind, source, box in points, where it is drawn. A twin is drawn at the scale and place of its plain symbol.
 VECTOR = {
 	'gps_3d': (SF, 'view.3d', (34, 26), 'header'),
 	'gps_2d': (SF, 'view.2d', (34, 26), 'header'),
@@ -44,6 +44,7 @@ VECTOR = {
 	'gps_fault': (SF, 'location.slash:hierarchical', (34, 26), 'header'),
 	'speaker': (SF, 'speaker.fill', (24, 26), 'header'),
 	'wifi': (SF, 'wifi', (30, 24), 'header'),
+	'barometer': (SF, 'barometer', (26, 26), 'header'),
 	'bolt': (SF, 'bolt.fill', (19, 26), 'header battery'),
 	'bolt_line': (SF, 'bolt.fill', (23, 32), 'charger line'),
 	'track': (SVG, f'{HERE}/track.svg', (36, 34), 'radar button'),
@@ -57,32 +58,19 @@ VECTOR = {
 	'qrcode': (SF, 'qrcode', (150, 140), 'Wi-Fi off'),
 }
 TWINS = {'speaker_off': ('speaker', 'speaker.slash.fill'), 'wifi_off': ('wifi', 'wifi.slash'), 'bell_slash': ('bell', 'bell.slash.fill')}
-# The bolt on the battery lies on background: the cut is the bolt grown by this many points of its 96 point drawing.
 CUT = {'bolt_cut': ('bolt', 10.0, (23, 30))}
-# A box that is not whole at 1.5 is chosen, not rounded.
 BOXES = {'rpi-1280x720-touch': {'bolt': (29, 39), 'bolt_cut': (35, 45), 'bolt_line': (35, 48), 'battery_slash': (52, 46)}}
 
-# Signal bars: width of a bar, gap, heights, corner radius, outline. The vector has bars of 8.51 and gaps of 2.02 px at 1,
-# 12.77 and 3.03 at 1.5.
 BARS = {'800x480-touch': ((30, 24), 8, 3, (15, 18, 22), 2, 2), 'rpi-1280x720-touch': ((45, 36), 13, 3, (23, 28, 33), 3, 3)}
-# The logo is 480 points wide. Its pieces are drawings on the canvas of assets/logo.svg, 305 by 80 units.
 LOGO = {'logo_air': 'logo_air.svg', 'logo_grep': 'logo_grep.svg', 'logo_plane': 'logo_plane.svg'}
 LOGO_WIDTH, LOGO_CANVAS = 480, (305, 80)
-# What the logo widget draws itself, in units of the canvas: the rectangle of the pill, the middle of the first dot,
-# from dot to dot, across a dot.
 LOGO_PILL, LOGO_DOT, LOGO_DOT_PITCH, LOGO_DOT_SIZE = (137.35, 2, 302.98, 78), (4.77, 13.05), 13.4, 5.5
-# Plus and minus: box, length, thickness. Length and thickness share their parity, so the cross is symmetric.
 CROSS = {
 	'800x480-touch': ((20, 20), 14, 2),
 	'rpi-1280x720-touch': ((30, 30), 21, 3),
 }
-# The radar turns a traffic symbol and draws it at a share of its mask, RADAR_SYMBOL_SCALE and RADAR_OWN_SYMBOL_SCALE of
-# 256 in widgets/radar/radar_outline.h. A mask is 64 points wide on every display, so that share is one size in points.
-# Its vector is 100 units wide.
 MASK_POINTS, MASK_UNITS = 64, 100
 KINDS = ('light', 'airliner', 'glider', 'helicopter', 'balloon', 'unknown', 'simple', 'paper_plane')
-# The absent battery is struck through. The slash is a bar turned from upright, its cut is the bar grown at every side:
-# box, thickness and length of the bar, growth, in points. The box is even in pixels, so its middle is a corner of four pixels.
 SLASH_DEG = -50
 SLASH_POINTS = ((34, 30), 2, 34, 2)
 
@@ -110,14 +98,6 @@ def sizes(work, sources):
 
 def partial_coverage(alpha):
 	return sum(count * a * (255 - a) for a, count in enumerate(alpha.histogram()))
-
-
-def half_covered_share(alpha):
-	framed = Image.new('L', (alpha.width + 2, alpha.height + 2))
-	framed.paste(alpha, (1, 1))
-	touching = framed.filter(ImageFilter.MinFilter(3))
-	outline = sum(1 for a, least in zip(framed.tobytes(), touching.tobytes()) if a and least < 255)
-	return round(sum(alpha.histogram()[64:192]) / outline, 3) if outline else 0.0
 
 
 def ink(alpha):
@@ -227,7 +207,7 @@ def nearest(value):
 
 
 def logo_places(display, entries):
-	"""The block of logo_places.h for a display: the pieces where the manifest has them, pill and dots from the vector."""
+	"""The block of logo_places.h for a display: the pieces where they were drawn, pill and dots from the vector."""
 	per_unit = LOGO_WIDTH * DISPLAYS[display] / LOGO_CANVAS[0]
 	left, top, right, bottom = (nearest(edge * per_unit) for edge in LOGO_PILL)
 	places = {'PILL_X': left, 'PILL_Y': top, 'PILL_WIDTH': right - left, 'PILL_HEIGHT': bottom - top}
@@ -268,10 +248,10 @@ def main():
 	with tempfile.TemporaryDirectory(prefix='airgrep-symbols-') as work:
 		subprocess.run(['swiftc', '-O', f'{HERE}/raster.swift', '-o', f'{work}/raster'], check=True)
 		natural_sizes = sizes(work, sorted({(kind, source) for kind, source, _, _ in VECTOR.values()} | {(SF, slashed) for _, slashed in TWINS.values()}))
-		manifest = {}
+		drawn = {}
 		for display in DISPLAYS:
 			os.makedirs(f'{OUT}/{display}', exist_ok=True)
-			entries = manifest[display] = {}
+			entries = drawn[display] = {}
 			jobs = []
 			for name, (kind, source, points, _) in VECTOR.items():
 				box = box_of(name, display, points)
@@ -280,21 +260,18 @@ def main():
 					jobs.append(f'draw {kind} {source} {(box[0] + 2 * MARGIN_PX) * SUBPIXELS_PER_PIXEL} {(box[1] + 2 * MARGIN_PX) * SUBPIXELS_PER_PIXEL} {per_point * SUBPIXELS_PER_PIXEL} {x * SUBPIXELS_PER_PIXEL} {y * SUBPIXELS_PER_PIXEL} {big_path(work, name, display, factor)}')
 			raster(work, jobs)
 			fitted = {}
-			for name, (kind, source, points, where) in VECTOR.items():
+			for name, (kind, source, points, _) in VECTOR.items():
 				box = box_of(name, display, points)
 				factor, dx, dy, alpha = fitted[name] = (*fit(work, name, display, box),)
-				centred = reduce(Image.open(big_path(work, name, display, 1.0)).getchannel('A'), box, 0, 0)
 				save(alpha, display, name)
-				entries[name] = {'box': box, 'where': where, 'source': os.path.basename(source), 'made': 'vector, fitted', 'scale': factor,
-					'offset': [dx / SUBPIXELS_PER_PIXEL, dy / SUBPIXELS_PER_PIXEL], 'half_covered': half_covered_share(alpha), 'half_covered_unfitted': half_covered_share(centred), 'ink': alpha.getbbox()}
+				entries[name] = {'box': box}
 			for name, (plain, slashed) in TWINS.items():
-				_, plain_source, points, where = VECTOR[plain]
+				_, plain_source, points, _ = VECTOR[plain]
 				box = box_of(plain, display, points)
 				factor, dx, dy, _ = fitted[plain]
 				per_point, x, y = placement(natural_sizes[SF, plain_source], box, factor)
 				inside = twin_offset(work, natural_sizes, plain_source, slashed)
 				natural = natural_sizes[SF, slashed]
-				# The slash sticks out of the box of the plain symbol. The box grows by whole pixels at every side, so its centre stays.
 				left, top = x - MARGIN_PX - inside[0] * per_point, y - MARGIN_PX - inside[1] * per_point
 				right, bottom = left + natural[0] * per_point - box[0], top + natural[1] * per_point - box[1]
 				pad = (max(0, math.ceil(max(-left, right) + 0.5)), max(0, math.ceil(max(-top, bottom) + 0.5)))
@@ -307,10 +284,9 @@ def main():
 				alpha = big.crop((*start, start[0] + (box[0] + 2 * pad[0]) * SUBPIXELS_PER_PIXEL, start[1] + (box[1] + 2 * pad[1]) * SUBPIXELS_PER_PIXEL)).reduce(SUBPIXELS_PER_PIXEL)
 				assert clipped(ink(big) / SUBPIXELS_PER_PIXEL / SUBPIXELS_PER_PIXEL, alpha) is False, name
 				save(alpha, display, name)
-				entries[name] = {'box': list(alpha.size), 'where': where, 'source': slashed, 'made': f'vector, at the scale and place of {plain}',
-					'grown': pad, 'scale': factor, 'offset': [dx / SUBPIXELS_PER_PIXEL, dy / SUBPIXELS_PER_PIXEL], 'half_covered': half_covered_share(alpha), 'ink': alpha.getbbox()}
+				entries[name] = {'box': list(alpha.size), 'grown': pad}
 			for name, (plain, points_grown, points) in CUT.items():
-				_, source, plain_points, where = VECTOR[plain]
+				_, source, plain_points, _ = VECTOR[plain]
 				plain_box, box = box_of(plain, display, plain_points), box_of(name, display, points)
 				assert (box[0] - plain_box[0]) % 2 == 0 and (box[1] - plain_box[1]) % 2 == 0, f'{name} must share the centre of {plain}'
 				factor, dx, dy, _ = fitted[plain]
@@ -320,24 +296,20 @@ def main():
 				big = grown(Image.open(big_path(work, plain, display, factor)).getchannel('A'), points_grown * per_point * SUBPIXELS_PER_PIXEL)
 				alpha = reduce(big, plain_box, dx, dy, pad)
 				save(alpha, display, name)
-				entries[name] = {'box': box, 'where': where, 'source': source, 'made': f'{plain} grown by {round(points_grown * per_point, 2)} px',
-					'half_covered': half_covered_share(alpha), 'ink': alpha.getbbox()}
+				entries[name] = {'box': box}
 			for level in range(4):
 				alpha = bars(display, level)
 				save(alpha, display, f'signal_{level}')
-				entries[f'signal_{level}'] = {'box': list(alpha.size), 'where': 'Satellites row', 'source': 'constructed', 'made': 'constructed',
-					'half_covered': half_covered_share(alpha), 'ink': alpha.getbbox()}
+				entries[f'signal_{level}'] = {'box': list(alpha.size)}
 			for name in ('plus', 'minus'):
 				stepper = f'stepper_{name}'
 				alpha = cross(display, name == 'plus')
 				save(alpha, display, stepper)
-				entries[stepper] = {'box': list(alpha.size), 'where': 'brightness stepper', 'source': 'constructed', 'made': 'constructed',
-					'half_covered': half_covered_share(alpha), 'ink': alpha.getbbox()}
+				entries[stepper] = {'box': list(alpha.size)}
 			for name, source in (('zoomin', 'plus.magnifyingglass'), ('zoomout', 'minus.magnifyingglass')):
 				alpha = magnifyingglass(work, display, source)
 				save(alpha, display, name)
-				entries[name] = {'box': list(alpha.size), 'where': 'radar button', 'source': source, 'made': 'native SF symbol, fitted to ink height',
-					'half_covered': half_covered_share(alpha), 'ink': alpha.getbbox()}
+				entries[name] = {'box': list(alpha.size)}
 			size = MASK_POINTS * DISPLAYS[display]
 			assert size % 2 == 0, f'the middle of a mask of {size} pixels on {display} is no corner of four pixels'
 			size = int(size)
@@ -348,8 +320,7 @@ def main():
 				alpha = big.reduce(SUBPIXELS_PER_PIXEL)
 				assert not clipped(ink(big) / SUBPIXELS_PER_PIXEL / SUBPIXELS_PER_PIXEL, alpha), kind
 				save(alpha, display, f'symbol_{kind}')
-				entries[f'symbol_{kind}'] = {'box': list(alpha.size), 'where': 'radar', 'source': f'traffic/{kind}.svg',
-					'made': 'vector, around the middle of the mask', 'half_covered': half_covered_share(alpha), 'ink': alpha.getbbox()}
+				entries[f'symbol_{kind}'] = {'box': list(alpha.size)}
 			points, thick, length, cut = SLASH_POINTS
 			box = box_of('battery_slash', display, points)
 			assert box[0] % 2 == 0 and box[1] % 2 == 0, f'the middle of the slash on {display} is no corner of four pixels'
@@ -357,9 +328,7 @@ def main():
 			for name, more in (('battery_slash', 0), ('battery_slash_cut', cut)):
 				alpha = bar(work, display, name, box, thick + 2 * more, length + 2 * more)
 				save(alpha, display, name)
-				entries[name] = {'box': list(alpha.size), 'where': 'header battery', 'source': 'constructed',
-					'made': f'bar of {thick + 2 * more} by {length + 2 * more} px, turned by {SLASH_DEG} degrees',
-					'half_covered': half_covered_share(alpha), 'ink': alpha.getbbox()}
+				entries[name] = {'box': list(alpha.size)}
 			width = LOGO_WIDTH * DISPLAYS[display]
 			assert width == int(width), f'the logo on {display} is {width} pixels wide, not whole'
 			canvas = (int(width), math.ceil(LOGO_CANVAS[1] * width / LOGO_CANVAS[0]))
@@ -370,19 +339,22 @@ def main():
 				box = whole.getbbox()
 				alpha = whole.crop(box)
 				save(alpha, display, name)
-				entries[name] = {'box': list(alpha.size), 'at': box[:2], 'where': 'startup logo', 'source': source,
-					'made': 'vector, on the canvas of the logo', 'half_covered': half_covered_share(alpha), 'ink': alpha.getbbox()}
+				entries[name] = {'box': list(alpha.size), 'at': box[:2]}
 		logo = {'pill': LOGO_PILL, 'dot': LOGO_DOT, 'dot_pitch': LOGO_DOT_PITCH, 'dot_size': LOGO_DOT_SIZE}
-		json.dump({**manifest, 'logo': logo}, open(f'{OUT}/manifest.json', 'w'), indent='\t')
+		sketch = {display: {name: {'src': 'data:image/png;base64,' + base64.b64encode(open(f'{OUT}/{display}/{name}.png', 'rb').read()).decode(),
+			'box': entry['box'], 'grown': entry.get('grown', [0, 0]), 'at': entry.get('at')} for name, entry in entries.items()}
+			for display, entries in drawn.items()}
+		open(SKETCH_SYMBOLS, 'w').write('// Written by firmware/tools/symbols/symbols.py.\nconst SYM = ' + json.dumps(sketch)
+			+ ';\nconst LOGO = ' + json.dumps(logo) + ';\n')
 		blocks = ''.join(f'#{"elif" if place else "if"} AIRGREP_UI_COMPILE_TARGET == AIRGREP_UI_TARGET_{TARGETS[display].upper()}\n'
-			+ logo_places(display, manifest[display]) for place, display in enumerate(DISPLAYS))
+			+ logo_places(display, drawn[display]) for place, display in enumerate(DISPLAYS))
 		open(f'{OUT}/../widgets/logo/logo_places.h', 'w').write(
 			'/* Written by tools/symbols/symbols.py with the bitmaps of the logo. Where its pieces lie on each display, in pixels:\n'
-			' * the bitmaps as images/manifest.json has them, the pill as its rectangle in assets/logo.svg on whole pixels. The\n'
+			' * the bitmaps where they were drawn, the pill as its rectangle in assets/logo.svg on whole pixels. The\n'
 			' * middle of the first dot and the way from dot to dot are tenths of a pixel. */\n'
 			'#ifndef AIRGREP_LOGO_PLACES_H\n#define AIRGREP_LOGO_PLACES_H\n\n' + blocks +
 			'#else\n#error "tools/symbols/symbols.py draws no logo for this display"\n#endif\n\n#endif\n')
-		print({display: len(entries) for display, entries in manifest.items()})
+		print({display: len(entries) for display, entries in drawn.items()})
 
 
 if __name__ == '__main__':

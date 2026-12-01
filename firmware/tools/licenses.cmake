@@ -1,5 +1,3 @@
-# The software the device ships and its notices: writes licenses.hpp into the directory from
-# components/display/licenses/licenses.hpp.in, the notice files beside it and the licence of LVGL in lvgl_dir.
 function(airgrep_licenses directory lvgl_dir)
     set(licenses "${CMAKE_CURRENT_FUNCTION_LIST_DIR}/../components/display/licenses")
     foreach(notice IN ITEMS "LVGL_NOTICE=${lvgl_dir}/LICENCE.txt" "APACHE_NOTICE=${licenses}/notices/Apache-2.0.txt"

@@ -6,7 +6,7 @@
 namespace charge_control {
 namespace {
 constexpr int64_t kNegotiationTimeoutUs = 5000000;
-constexpr unsigned kInputLimitMaxMa = 3300;  // IINDPM range maximum
+constexpr unsigned kInputLimitMaxMa = 3300;
 constexpr unsigned kMinimumChargeMa = 500, kMaximumChargeMa = 2000;
 constexpr unsigned kChargeStepMa = 10;
 
@@ -18,8 +18,6 @@ constexpr int64_t kOffUs = 5 * kMinuteUs, kFailureMemoryUs = 10 * kMinuteUs;
 
 constexpr unsigned kFailureLatchThreshold = 10;
 
-// Without a battery and with charging off, the charger holds BAT close to 2.5
-// V.
 constexpr unsigned kNoBatteryVBATThreshold = 2600;
 }
 
@@ -91,9 +89,6 @@ void Rules::decide_charge_current(const ChargeInputs& in,
 	target.charge_enabled = target.stop == charger::ChargeStop::none;
 }
 
-// Every VBAT_OVP that ends the ok state counts as one failure.
-// Only a restart clears the lockout, because an opened
-// pack protection reads like a removed pack.
 charger::ChargeStop Rules::decide_charge_stop(const ChargeInputs& in) {
 	const int64_t now = in.now_us;
 	if (!locked_ && failures_ &&

@@ -23,3 +23,39 @@ CASE(pressure,
 			earth::pressure_altitude_m(earth::pressure_hpa(altitude_m)));
 	}
 }
+
+CASE(indicated_altitude,
+	 "An altimeter at the standard setting shows the pressure altitude, at a "
+	 "higher setting it shows more") {
+	TEST_ASSERT_FLOAT_WITHIN(0.01f, earth::pressure_altitude_m(898.746f),
+							 earth::indicated_altitude_m(898.746f, 1013.25f));
+	TEST_ASSERT_FLOAT_WITHIN(0.01f, 0, earth::indicated_altitude_m(1018, 1018));
+	// Near sea level one hPa is about 27 ft.
+	TEST_ASSERT_FLOAT_WITHIN(1.0f, 270 * 0.3048f,
+							 earth::indicated_altitude_m(1013.25f, 1023.25f));
+	TEST_ASSERT_TRUE(std::isnan(earth::indicated_altitude_m(900, 0)));
+	TEST_ASSERT_TRUE(std::isnan(earth::indicated_altitude_m(0, 1013.25f)));
+}
+
+CASE(altimeter_setting,
+	 "The setting for an altitude makes the altimeter show that altitude") {
+	for (const float altitude_m : {-100.0f, 0.0f, 716.3f, 2500.0f}) {
+		for (const float pressure : {850.0f, 932.3f, 1013.25f}) {
+			TEST_ASSERT_FLOAT_WITHIN(0.05f, altitude_m,
+									 earth::indicated_altitude_m(
+										 pressure, earth::altimeter_setting_hpa(
+													   pressure, altitude_m)));
+		}
+	}
+	TEST_ASSERT_FLOAT_WITHIN(
+		0.01f, 1013.25f,
+		earth::altimeter_setting_hpa(898.746f,
+									 earth::pressure_altitude_m(898.746f)));
+}
+
+CASE(inches_of_mercury, "29.92 inHg is the standard setting of 1013.25 hPa") {
+	TEST_ASSERT_FLOAT_WITHIN(0.005f, 29.92f, earth::to_inhg(1013.25f));
+	TEST_ASSERT_FLOAT_WITHIN(0.05f, 1013.2f, earth::to_hpa(29.92f));
+	TEST_ASSERT_FLOAT_WITHIN(0.001f, 30.06f,
+							 earth::to_inhg(earth::to_hpa(30.06f)));
+}

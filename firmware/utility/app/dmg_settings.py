@@ -11,7 +11,6 @@ icon = defines["icon"]
 
 width, height, left_x, right_x, icon_y, icon_size = (int(number) for number in defines["geometry"].split(";"))
 
-# The title bar adds 28 pt to the window.
 window_rect = ((200, 120), (width, height + 28))
 default_view = "icon-view"
 text_size = 13

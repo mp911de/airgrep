@@ -61,7 +61,6 @@ class FaultInjectingTransport : public device::Transport {
 
    private:
 	Emulator& emulator_;
-	// Bytes already handed to the USB endpoint survive a session reset.
 	std::vector<uint8_t> pending_;
 };
 
@@ -280,8 +279,6 @@ void stored_settings() {
 	Emulator emulator(device);
 	Session session(emulator);
 
-	// The frames as docs/usb-data-protocol.adoc lays them out: the key in 16
-	// bytes, then the struct.
 	Bytes read = device::request(Command::read_settings,
 								 Bytes{'8', '0', '0', 'x', '4', '8', '0', '-',
 									   't', 'o', 'u', 'c', 'h', 0, 0, 0});
@@ -356,8 +353,6 @@ void stored_settings() {
 			  session.write_settings(settings::kNvsKey, {bytes, sizeof own});
 		  }) == Status::unknown_settings);
 
-	// What was written is in use at once. The flash holds it once the device
-	// ran on for the write delay, or restarted.
 	const auto in_flash = [&] {
 		const auto stored = device.flash->values.find(settings::kNvsKey);
 		return stored == device.flash->values.end() ? 0U

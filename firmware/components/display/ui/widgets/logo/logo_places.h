@@ -1,5 +1,5 @@
 /* Written by tools/symbols/symbols.py with the bitmaps of the logo. Where its pieces lie on each display, in pixels:
- * the bitmaps as images/manifest.json has them, the pill as its rectangle in assets/logo.svg on whole pixels. The
+ * the bitmaps where they were drawn, the pill as its rectangle in assets/logo.svg on whole pixels. The
  * middle of the first dot and the way from dot to dot are tenths of a pixel. */
 #ifndef AIRGREP_LOGO_PLACES_H
 #define AIRGREP_LOGO_PLACES_H

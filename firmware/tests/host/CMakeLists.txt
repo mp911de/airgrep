@@ -1,15 +1,9 @@
-# What is checked on a computer without the ESP-IDF build: the firmware's tests that run on a
-# computer, and the rules of the sources. utility/CMakeLists.txt takes this directory in, so its ctest
-# runs these too. On its own, where the utility does not build:
-#
-#   cmake -S tests/host -B build/host -G Ninja && cmake --build build/host && ctest --test-dir build/host
 cmake_minimum_required(VERSION 3.27)
 project(airgrep-host LANGUAGES C CXX)
 enable_testing()
 
 get_filename_component(FIRMWARE "${CMAKE_CURRENT_LIST_DIR}/../.." ABSOLUTE)
 
-# Unity comes with the ESP-IDF, which has to be on this computer, not activated, or via UNITY_DIR.
 if (DEFINED ENV{UNITY_DIR})
     set(unity_dir "$ENV{UNITY_DIR}")
 else ()
@@ -27,13 +21,10 @@ add_library(unity STATIC "${unity_dir}/unity.c")
 target_include_directories(unity PUBLIC "${unity_dir}")
 set_target_properties(unity PROPERTIES C_STANDARD 11)
 
-# Within the utility build the utility adds the earth component.
 if (PROJECT_IS_TOP_LEVEL)
     add_subdirectory("${FIRMWARE}/components/earth" earth)
 endif ()
 
-# A test of a firmware component as a program of this computer: the test file with the sources under
-# test, and the include directories they need beyond the component's. All are relative to the component.
 function(host_test component file)
     cmake_parse_arguments(PARSE_ARGV 2 arg "" "" "SOURCES;INCLUDES")
     cmake_path(GET file STEM name)
@@ -66,18 +57,16 @@ host_test(main test_usb_protocol.cpp SOURCES usb/usb_protocol.cpp)
 set(display_settings ../components/display/include ../components/daidalus ../components/airgrep)
 host_test(main test_usb_commands.cpp SOURCES usb/usb_commands.cpp usb/usb_protocol.cpp INCLUDES ${display_settings})
 host_test(main test_settings_store.cpp INCLUDES ${display_settings})
+host_test(main test_pressure_setting.cpp INCLUDES ${display_settings})
 host_test(main test_device_clock.cpp SOURCES display/device_clock.cpp INCLUDES ${display_settings})
 host_test(main test_render_stats.cpp SOURCES display/render_stats.cpp)
 
 
-# The test build runs at boot every tag of its TEST_CASEs, and no other.
 add_test(NAME firmware.tags COMMAND "${CMAKE_COMMAND}" "-DFIRMWARE=${FIRMWARE}" -P "${CMAKE_CURRENT_LIST_DIR}/tags.cmake")
-# No hand-written source includes "../".
 add_test(NAME firmware.includes
         COMMAND "${CMAKE_COMMAND}" "-DFIRMWARE=${FIRMWARE}" -P "${CMAKE_CURRENT_LIST_DIR}/includes.cmake")
 set_tests_properties(firmware.tags firmware.includes PROPERTIES LABELS firmware)
 
-# Ruff on the Python tools and ShellCheck on the shell scripts.
 set(not_ours "/(build|daidalus|managed_components|venv)/")
 file(GLOB_RECURSE scripts CONFIGURE_DEPENDS
         "${FIRMWARE}/main/*.sh" "${FIRMWARE}/components/*.sh" "${FIRMWARE}/tools/*.sh" "${FIRMWARE}/utility/*.sh"
@@ -88,8 +77,8 @@ add_test(NAME lint.ruff
                 main components tools utility tzdb
         WORKING_DIRECTORY "${FIRMWARE}")
 add_test(NAME lint.shellcheck COMMAND shellcheck ${scripts})
-set_tests_properties(lint.ruff lint.shellcheck PROPERTIES LABELS lint)
+add_test(NAME lint.comments COMMAND python3 "${FIRMWARE}/tools/check-comments.py")
+set_tests_properties(lint.ruff lint.shellcheck lint.comments PROPERTIES LABELS lint)
 
-# A README names files. One that names what is not there is no longer kept.
 add_test(NAME docs.paths COMMAND "${FIRMWARE}/../tools/check-docs.py")
 set_tests_properties(docs.paths PROPERTIES LABELS docs)

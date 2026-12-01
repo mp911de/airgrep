@@ -91,8 +91,6 @@ loop::Result poll_expander(loop::Handle handle, loop::Value& value) {
 		state.input = decode_input(raw);
 		state.updated_us = now;
 	});
-	// The switches go first, so the mode that system derives from this read
-	// is published last.
 	const Input input = decode_input(raw);
 	if (changed & kMutePin) {
 		events::publish(events::Event::mute_switch_changed({input.mute}));
@@ -159,8 +157,6 @@ loop::Result assert_pin(loop::Handle, loop::Value&) {
 	}
 	const esp_err_t result =
 		write(3, State::copy().raw_configuration & ~(1u << *pulse_pin));
-	// The width starts at the direction write, including one with a lost ACK.
-	// Only this loop can dispatch the release and this action still owns it.
 	if (!loop::postpone(release, kPulseMs)) {
 		retry_on_poll(release_pin, ESP_ERR_INVALID_STATE);
 	}

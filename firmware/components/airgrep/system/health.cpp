@@ -21,8 +21,6 @@ bool needs_gauge(power_mode_t mode, const HealthInputs& s) {
 		   (mode == POWER_MODE_ON || mode == POWER_MODE_CHARGER);
 }
 
-// What the GNSS frame says. A missing fix is no cause, the receiver may
-// still search.
 uint32_t gnss_causes(const HealthInputs& s) {
 	if (s.last_update.gnss_us < s.adsbee_link.powered_since()) {
 		return s.now_us - s.adsbee_link.first_received() >= kReceiverTimeoutUs
@@ -49,8 +47,6 @@ uint32_t evaluate_health(power_mode_t mode, const HealthInputs& s) {
 		return state_usable(updated_us, s.now_us);
 	};
 	uint32_t mask = 0;
-	// In OFF without a pack the charger has no supply, so it counts only
-	// when it answers.
 	const bool charger_usable = usable(s.last_update.charger_us);
 	if (!usable(s.last_update.expander_us) || (!off && !charger_usable)) {
 		mask |= kRequiredI2cDeviceMissing;

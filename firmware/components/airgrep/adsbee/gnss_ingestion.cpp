@@ -9,7 +9,7 @@
 namespace adsbee {
 namespace {
 Subscribers<GnssHandler, 4> gnss_subscribers;
-bool fix_held;  // loop task only
+bool fix_held;
 }
 
 void publish_fix(bool valid, AntennaStatus antenna) {

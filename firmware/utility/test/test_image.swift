@@ -1,7 +1,6 @@
 import CryptoKit
 import Foundation
 
-/// One ESP application segment, the IDF descriptor followed by the airgrep board descriptor.
 private func firmware(board: String, digest: Bool) -> [UInt8] {
     var segment = [UInt8](repeating: 0, count: 256)
     segment.replaceSubrange(0..<4, with: [0x32, 0x54, 0xCD, 0xAB])
@@ -54,7 +53,6 @@ func testImages() {
             check(failure { _ = try read(Array(bytes.dropLast())) } != nil, "an incomplete image is refused")
         }
         check(failure { _ = try read(firmware(board: "Seeed Display 1.47", digest: true)) } != nil, "another board profile is refused")
-        // The installer reads the TZL2 header. One payload byte lets truncation leave the header intact.
         var tz = [UInt8](repeating: 0, count: 129)
         tz.replaceSubrange(0..<4, with: "TZL2".utf8)
         tz[40] = UInt8(tz.count)

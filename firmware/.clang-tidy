@@ -1,4 +1,3 @@
-# Lint preset for the firmware and the utility.
 Checks:
   - bugprone-*
   - cert-*
@@ -86,12 +85,8 @@ Checks:
   - -readability-uppercase-literal-suffix
 WarningsAsErrors: '*'
 CheckOptions:
-  # The pointee analysis reports on what the TEST_CASE macro of the IDF declares.
   misc-const-correctness.AnalyzePointers: false
-  # ESP_ERROR_CHECK of the IDF declares a local of this type that the check wants const.
   misc-const-correctness.AllowedTypes: 'esp_err_t'
-  # A positive literal is no signed operand: 1 << 3.
   bugprone-signed-bitwise.IgnorePositiveIntegerLiterals: true
-# Hand-written code only: not what the Editor or a build generates, and not what is fetched.
 HeaderFilterRegex: '/(main|components/(airgrep|loop|hwtest|display)|utility)/'
 ExcludeHeaderFilterRegex: '_gen\.h$|/ui/fonts/|/zones\.hpp$|/build/|/_deps/|/managed_components/|/esp-idf/'

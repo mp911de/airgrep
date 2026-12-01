@@ -20,7 +20,6 @@ using brightness::Parameters;
 namespace {
 constexpr float kStep = 0.02f;
 constexpr Parameters kDefaults{};
-// One step of the ramp, with room for rounding.
 constexpr float kRatio = kDefaults.step_ratio * 1.0001f;
 
 Input automatic(float lux, float adjustment = 0) {
@@ -52,7 +51,6 @@ float settled(float lux, float adjustment) {
 	return controller.update(automatic(lux, adjustment), kStep);
 }
 
-// Seconds until the level is within 5 % of where this input ends.
 float settling_time(Controller& controller, const Input& input, float end) {
 	float t = 0;
 	while (t < 600 && std::fabs(controller.level() / end - 1) > 0.05f) {
@@ -128,7 +126,6 @@ CASE(more_light, "More light never dims the display") {
 CASE(immediate, "An adjustment moves the target in the same update") {
 	Controller controller;
 	run(controller, automatic(3000), 1);
-	// The adapted level is still far above this light.
 	controller.update(automatic(30), kStep);
 	const float target = controller.target();
 	const float level = controller.level();
@@ -208,7 +205,6 @@ CASE(step_ratio, "No update changes the level by more than the step ratio") {
 	const Input inputs[] = {automatic(1),       automatic(100000),
 							manual(0),          manual(1),
 							automatic(300, -1), automatic(300, 1)};
-	// The first update takes its target without a ramp.
 	controller.update(inputs[0], kStep);
 	for (const float elapsed : {0.001f, kStep, 1.0f, 60.0f}) {
 		for (const Input& input : inputs) {
@@ -225,7 +221,6 @@ CASE(step_ratio, "No update changes the level by more than the step ratio") {
 CASE(hold, "After dimming by hand the level does not rise for the hold time") {
 	Controller controller;
 	run(controller, automatic(100), 5);
-	// Out of the shadow: the display is on its way up.
 	float above = run(controller, automatic(30000), 0.5f);
 	for (long step = 0; step < steps(kDefaults.hold_s) - 1; ++step) {
 		const float level = controller.update(automatic(30000, -0.1f), kStep);
@@ -240,7 +235,6 @@ CASE(hold, "After dimming by hand the level does not rise for the hold time") {
 CASE(hold_brighter, "After brightening by hand the level does not fall") {
 	Controller controller;
 	run(controller, automatic(30000), 5);
-	// Into the shadow: the display is on its way down.
 	float below = run(controller, automatic(100), 25);
 	TEST_ASSERT_TRUE(below < 1);
 	for (long step = 0; step < steps(kDefaults.hold_s) - 1; ++step) {
@@ -258,7 +252,6 @@ CASE(manual_mode, "Manual maps the setting to a level, even steps look even") {
 	TEST_ASSERT_TRUE(std::fabs(low / kDefaults.floor - 1) < 0.001f);
 	const float half = run(controller, manual(0.5f), 30);
 	TEST_ASSERT_TRUE(std::fabs(half * half / kDefaults.floor - 1) < 0.01f);
-	// The light does not matter.
 	Input bright = manual(0.5f);
 	bright.lux = 100000;
 	TEST_ASSERT_TRUE(run(controller, bright, 5) == half);

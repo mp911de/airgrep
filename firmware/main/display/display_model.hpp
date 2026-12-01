@@ -30,18 +30,14 @@ struct TimeZones {
 	std::span<const Zone> zones;
 };
 
-// Every zone of the time zone table, with its offset at this moment.
 void list_zones(const tz_table& table, int64_t utc_s, std::vector<Zone>& zones);
 
-// What the conflict engine found. The Bands are relative to the own ship, as
-// its State holds them.
 struct ConflictResults {
 	std::span<const conflicts::AlertingResult> alerting_results;
 	std::span<const conflicts::Band> track_bands = {}, altitude_bands = {},
 									 speed_bands = {};
 };
 
-// What no Event tells the Model yet.
 struct ViewInputs {
 	const battery::StateData& battery;
 	const charger::StateData& charger;
@@ -67,8 +63,6 @@ enum class ExclusionReason : uint8_t {
 	altitude_filter
 };
 
-// A Target as it stands to the own ship. The position needs a fix of the own
-// ship. A Target the conflict engine did not evaluate has no conflict.
 struct RelativeTarget {
 	std::optional<ExclusionReason> exclusion_reason{};
 	std::optional<traffic::RelativePosition> position{};
@@ -86,15 +80,8 @@ inline std::optional<events::Barometer> usable_reading(
 							 barometer.altitude_m};
 }
 
-// What a display shows, held between the render cycles. Each source has one
-// update, which changes the part of the ViewState that source owns. The Model
-// borrows the spans and the strings of an update until the next update of
-// that source.
 class Model {
    public:
-	// The Model writes the Targets of the ViewState into this storage. When
-	// more Targets pass than the storage holds, the Model keeps those that
-	// come first in the order of the ViewState.
 	explicit Model(std::span<Target> targets) : targets_(targets) {}
 
 	void update(const adsbee::GnssPosition& position);
@@ -108,7 +95,6 @@ class Model {
 	void update(const TimeZones& time_zones);
 	void update(const ViewInputs& inputs);
 
-	// Valid until the next call or update.
 	const ViewState& view_state();
 
 	RelativeTarget relate_to_own_ship(size_t traffic_index);

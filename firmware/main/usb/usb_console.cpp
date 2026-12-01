@@ -237,7 +237,6 @@ esp_err_t usb_console_init() {
 void usb_console_stop() {
 	active = false;
 	if (initialized) {
-		// Drain readers and writers before TinyUSB deletes its FIFO mutexes.
 		xSemaphoreTake(read_mutex, portMAX_DELAY);
 		xSemaphoreTake(write_mutex, portMAX_DELAY);
 		xSemaphoreGive(write_mutex);
@@ -246,7 +245,6 @@ void usb_console_stop() {
 }
 
 extern "C" esp_err_t __wrap_esp_stdio_install_io_driver() {
-	// IDF 6.1's generic REPL otherwise rejects CONFIG_ESP_CONSOLE_NONE.
 	return active ? ESP_OK : ESP_ERR_INVALID_STATE;
 }
 #else

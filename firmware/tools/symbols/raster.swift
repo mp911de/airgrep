@@ -1,7 +1,3 @@
-// Draws vector symbols into alpha bitmaps. One job per line on stdin:
-//   size <kind> <name>                              prints "size <name> <w> <h>", the natural size in points
-//   draw <kind> <name> <W> <H> <scale> <x> <y> <out.png>   the symbol at scale, its top left corner at x, y
-// kind is "sf" for a system symbol, semibold, a name ending in ":hierarchical" keeps its layers, or "svg" for a file.
 import AppKit
 
 func image(_ kind: String, _ name: String) -> NSImage? {

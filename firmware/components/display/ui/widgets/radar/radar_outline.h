@@ -20,7 +20,6 @@ enum {
 
 const lv_draw_buf_t * radar_symbol_outline_mask(const lv_image_dsc_t * plain, int32_t scale);
 bool radar_symbol_atlas_draw(lv_layer_t * layer, lv_draw_image_dsc_t * image, const lv_area_t * area);
-/* Start at bucket zero. True means that another heading remains for this style. */
 bool radar_symbol_atlas_warm_next(lv_display_t * display, bool simple, unsigned bucket);
 
 void radar_draw_symbol_image(lv_layer_t * layer, lv_draw_image_dsc_t * image, const lv_area_t * area);

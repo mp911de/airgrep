@@ -1,15 +1,9 @@
-# The LVGL Pro project in this directory and screen.cpp, which shows a ViewState with it, for one display. A variant sets ui_display to its directory name and
-# ui_target to its target in ui/project.xml, then includes this file. A build holds the fonts, the images and the
-# sizes of that target and of no other.
 set(ui "${CMAKE_CURRENT_LIST_DIR}")
 set(tools "${ui}/../../../tools")
 set(generated "${CMAKE_CURRENT_BINARY_DIR}/generated/${ui_display}")
 set(LV_EDITOR_PROJECT_SOURCES)
 include("${ui}/file_list_gen.cmake")
-# What the Editor does not list: sources without an XML of their own.
 include("${ui}/user_config.cmake")
-# Fonts and images come from the blocks of this target in globals.xml. The Editor's list knows no target, and the
-# images it writes on export are not in the repo.
 list(FILTER LV_EDITOR_PROJECT_SOURCES EXCLUDE REGEX "/(fonts|images)/[^/]+_data\\.c$")
 set(image_tool "${tools}/png2lvgl_c_data.py")
 set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${ui}/globals.xml")
@@ -28,7 +22,6 @@ foreach (line IN LISTS asset_lines)
     elseif (NOT ui_target IN_LIST block_targets)
         continue()
     elseif (line MATCHES "<bin ")
-        # The LVGL data of a font lies beside its TTF, as fonts/tabular.py writes it.
         if (NOT line MATCHES " name=\"([^\"]+)\".* src_path=\"([^\"]+)/[^/\"]+\"")
             message(FATAL_ERROR "ui/globals.xml has a font without name and src_path: ${line}")
         endif ()
@@ -52,8 +45,6 @@ endif ()
 set(greetings "${generated}/greetings.hpp")
 set(greetings_tool "${tools}/generate-greetings.py")
 set(greetings_catalog "${ui}/../greetings.json")
-# Room for a greeting in characters, on the narrowest stage: a line of 736 points, 800 less 32 at each side. A
-# character of font_data takes 16 points in running text. A callsign takes up to 8 characters of 30 points, the widest.
 set(greeting_longest 46)
 set(greeting_longest_named 31)
 add_custom_command(OUTPUT "${greetings}"
@@ -70,7 +61,6 @@ if(CONFIG_IDF_TARGET_ESP32S3)
             "${ui}/widgets/radar/radar_wedge_pie.S")
 endif()
 set(variant_includes "${ui}" "${generated}")
-# The pool of LVGL's own allocator lies in PSRAM: internal RAM does not hold it.
 set(variant_linker_fragments "${ui}/psram.lf")
 string(TOUPPER "${ui_target}" ui_target_macro)
 set(variant_definitions "AIRGREP_UI_COMPILE_TARGET=AIRGREP_UI_TARGET_${ui_target_macro}")

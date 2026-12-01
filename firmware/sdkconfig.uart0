@@ -1,5 +1,3 @@
-# Console, boot log and panic output on UART0 for work without USB. USB Serial/JTAG mirrors
-# the output and takes no input.
 CONFIG_ESP_CONSOLE_UART_CUSTOM=y
 CONFIG_ESP_CONSOLE_UART_CUSTOM_NUM_0=y
 CONFIG_ESP_CONSOLE_UART_TX_GPIO=2

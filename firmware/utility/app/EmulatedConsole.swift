@@ -1,7 +1,5 @@
 import Foundation
 
-/// The console of the demo device: a prompt, a line that echoes what is typed, and a few commands.
-/// It speaks as the line editor of the firmware does, so the console window needs no other path.
 final class EmulatedConsole: SerialLink, @unchecked Sendable {
     private static let prompt = "airgrep> "
     private static let commands = [
@@ -21,7 +19,6 @@ final class EmulatedConsole: SerialLink, @unchecked Sendable {
         var answer = ""
         for byte in bytes {
             switch byte {
-            // Control+L: the prompt and the line once more.
             case 0x0C:
                 answer += "\r\u{1B}[K" + Self.prompt + line
             case 0x0D, 0x0A:

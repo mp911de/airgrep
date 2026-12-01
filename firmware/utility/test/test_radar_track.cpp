@@ -11,11 +11,6 @@
 #include "radar_scene.hpp"
 #include "widgets/radar/radar_track.h"
 
-// Lengths are in points, as the design counts. The dots begin at the nose of
-// the symbol, 16 points from its middle, and keep 20 points clear of it. They
-// are 12, 6 or 3 points apart before one is left out. A tail is at most 72
-// points long.
-
 namespace {
 using scene::length_px;
 using scene::px;
@@ -91,8 +86,6 @@ void fixed_dot() {
 	CHECK_EQUAL(1u, tight_turn.size());
 	CHECK(near(px(20), tight_turn[0].x));
 	CHECK(near(0, tight_turn[0].y));
-	// In a wide turn the dots lie on the arc, to the side the target turns
-	// to. East and a turn to the right lead south, down.
 	radar_point_t wide[RADAR_DOT_COUNT];
 	const float half_a_point_per_s = length_px(0.5f);
 	CHECK_EQUAL(2u, radar_track_dots(half_a_point_per_s, 90, 1, wide));
@@ -184,10 +177,6 @@ Pixels pixels(const std::vector<radar_point_t>& path) {
 }
 
 void tail_pixels() {
-	// A straight tail of 30 points to the west, on the line between two rows.
-	// A row is covered by what of the half stroke reaches into it: of 3 pixels
-	// the two rows at the line in full and half of the next two, of 4 pixels
-	// two rows in full on either side. It fades in five steps of 6 points.
 	const Pixels straight = pixels(westward_history(16, 2));
 	const int step_px = px(6);
 	for (int step = 0; step < RADAR_TAIL_STEPS; step++) {
@@ -206,9 +195,6 @@ void tail_pixels() {
 			}
 		}
 	}
-	// A tail that turns is as heavy as a straight one of its length, within
-	// its round ends: no pixel is given twice and none is darker where two
-	// parts meet.
 	const float radius_px = px(12);
 	std::vector<radar_point_t> turning;
 	for (int i = 0; i <= 30; i++) {
@@ -231,8 +217,6 @@ void tail_reversal_pixels() {
 	CHECK(drawn.opacity[Pixels::kReach][Pixels::kReach + px(10) - 1] > 0);
 }
 
-// The ribbon is the faster way to the same pixels, cut to a window. Both draw
-// the stroke of the display, which tail_pixels holds to the design.
 void clipped_ribbon_matches_reference() {
 	const std::vector<radar_point_t> path{
 		{0, 0}, {-13, -8}, {-4, 9}, {-10, -5}, {6, 2}};

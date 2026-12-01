@@ -40,8 +40,6 @@ else ()
     target_compile_definitions(${COMPONENT_LIB} PRIVATE AIRGREP_HAS_DISPLAY=$<BOOL:${CONFIG_AIRGREP_DISPLAY}>)
 endif ()
 if(CONFIG_TINYUSB_CDC_ENABLED AND NOT test)
-    # Wraps the console's terminal probe. Verified on ESP-IDF v6.1, re-check on upgrades.
-    # IDF 6.1's stdio REPL otherwise installs a built-in console driver.
     target_link_options(${COMPONENT_LIB} INTERFACE "LINKER:--wrap=linenoiseProbe"
             "LINKER:--wrap=esp_stdio_install_io_driver")
 endif()

@@ -8,7 +8,6 @@ void Controller::adapt(float lux, float elapsed_s) {
 	if (std::isnan(lux)) {
 		return;
 	}
-	// A dark or negative sample has no logarithm, it is the floor.
 	const float sample = lux > 0 ? std::clamp(std::log10(lux), p_.floor_log_lux,
 											  p_.ceiling_log_lux)
 								 : p_.floor_log_lux;
@@ -38,8 +37,6 @@ float Controller::aim(const Input& input) const {
 			std::clamp((p_.pivot_log_lux - adapted_) / span, 0.0f, 1.0f);
 		const float weight =
 			p_.weight_bright + (p_.weight_dark - p_.weight_bright) * darkness;
-		// Above the pivot the curve is full output, so an adjustment still
-		// dims in full sun.
 		log_level =
 			std::min(p_.exponent * (adapted_ - p_.pivot_log_lux), 0.0f) +
 			std::clamp(input.adjustment, -1.0f, 1.0f) * weight;

@@ -1,10 +1,8 @@
 import SwiftUI
 
-/// A device this computer can talk to. Its serial number is what it is.
 struct Device: Identifiable, Hashable {
     let serial: String
     let hasDataInterface: Bool
-    /// The serial port of its console, or empty. The demo device has a console without a port.
     let console: String
 
     var bridge = false
@@ -33,7 +31,6 @@ struct Device: Identifiable, Hashable {
     }
 }
 
-/// The text in a C character array, up to its end or the end of the field.
 func text<Field>(_ field: Field) -> String {
     withUnsafeBytes(of: field) { String(decoding: $0.prefix { $0 != 0 }, as: UTF8.self) }
 }
@@ -62,7 +59,6 @@ struct DevicesView: View {
                     row(.demo)
                 }
             }
-            // A double click or Return connects, as it opens a file in a list of files.
             .contextMenu(forSelectionType: Device.ID.self) { _ in } primaryAction: { chosen in
                 if let device = utility.listed.first(where: { chosen.contains($0.id) }),
                    device.hasDataInterface, utility.session?.device.id != device.id {
@@ -107,12 +103,10 @@ struct DevicesView: View {
     }
 }
 
-/// The symbol of a device in the list, with a green dot while the device is connected.
 private struct DeviceIcon: View {
     let device: Device
     let session: Session?
 
-    /// The dot and the gap that sets it off from the symbol. The tuning knobs.
     private static let dot = 7.0, gap = 1.5, side = 20.0
 
     var body: some View {
@@ -140,7 +134,6 @@ private struct DeviceIcon: View {
                 let hole = DeviceIcon.dot + 2 * DeviceIcon.gap
                 icon
                     .mask {
-                        // A mask of a fixed colour: the foreground fades when the window does.
                         Rectangle().fill(.black).overlay(alignment: .bottomTrailing) {
                             Circle().fill(.black).frame(width: hole, height: hole).offset(x: hole / 3, y: hole / 3)
                                 .blendMode(.destinationOut)

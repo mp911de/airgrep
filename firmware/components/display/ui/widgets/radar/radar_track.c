@@ -44,9 +44,6 @@ static float distance_to_segment(radar_point_t point, radar_point_t from, radar_
     return distance(point, between(from, to, fminf(fmaxf(fraction, 0), 1)));
 }
 
-/* With a monotone major coordinate and all samples within e of the final line, every
- * intermediate sample is within 2e of its prefix chord: the prefix search of straighten()
- * keeps just the two ends. Leave room for float rounding at ordinary screen coordinates. */
 static bool straight_prefixes(const radar_point_t * path, uint32_t count)
 {
     radar_point_t end = path[count - 1];
@@ -144,7 +141,6 @@ void radar_track_ribbon(uint8_t * data, int stride, int left, int top, int right
         const radar_tail_part_t * part = &parts[i];
         float dx = part->to.x - part->from.x, dy = part->to.y - part->from.y;
         float length2 = dx * dx + dy * dy;
-        /* Scan across the short axis v. The two long quad edges then have slope at most one. */
         bool vertical = fabsf(dy) > fabsf(dx);
         float u0 = vertical ? part->from.y : part->from.x, v0 = vertical ? part->from.x : part->from.y;
         float u1 = vertical ? part->to.y : part->to.x, v1 = vertical ? part->to.x : part->to.y;
@@ -160,7 +156,6 @@ void radar_track_ribbon(uint8_t * data, int stride, int left, int top, int right
         int opacity = 255 * (RADAR_TAIL_STEPS - part->step) / RADAR_TAIL_STEPS;
         for(int u = first; u <= last; ++u) {
             float uc = (float)u + 0.5f, offset = uc - u0;
-            /* The quad edges are parallel. Pixel centers in this interval span the entire strip. */
             float center = v0 + offset * slope;
             int start = LV_MAX((int)floorf(center - half_span - 0.5f), vmin);
             int end = LV_MIN((int)ceilf(center + half_span - 0.5f), vmax);
@@ -184,7 +179,6 @@ void radar_track_ribbon(uint8_t * data, int stride, int left, int top, int right
                 if(distance > solid) {
                     float rounded = (reach - distance) * (float)opacity + 0.5f;
                     value = (unsigned)rounded;
-                    /* At a byte-rounding boundary, reproduce the original float operations. */
                     float remainder = rounded - (float)value;
                     if(remainder < 0.006f || remainder > 0.994f) {
                         float cx = vertical ? vc : uc, cy = vertical ? uc : vc;
@@ -197,7 +191,6 @@ void radar_track_ribbon(uint8_t * data, int stride, int left, int top, int right
                 }
                 int x = vertical ? v : u, y = vertical ? u : v;
                 uint8_t * pixel = data + (size_t)(y - top) * stride + (x - left);
-                /* Meeting caps and self-crossings share coverage, including at a change of fade level. */
                 if(value > *pixel) {
                     *pixel = (uint8_t)value;
                 }
@@ -296,15 +289,11 @@ uint32_t radar_track_dots(float speed, float track_deg, float turn_dps, radar_po
                      : step >= RADAR_DOT_STEP_ENDS ? RADAR_DOT_COUNT - 1 : RADAR_DOT_COUNT;
     radar_point_t symbol = {0, 0};
 
-    /* How far along the path the clearance lies. A turn bends the path, so there it is further along. A turn too tight
-     * to ever get that far has no such place. */
     float diameter = turn == 0 ? 0 : 2 * speed / fabsf(turn);
     bool leaves = turn == 0 || diameter >= RADAR_TRACK_CLEAR;
     float clear = turn == 0 || !leaves ? RADAR_TRACK_CLEAR : diameter * asinf(RADAR_TRACK_CLEAR / diameter);
 
     uint32_t dot_count = 0;
-    /* Counted from the last dot, so the end of the prediction always shows. Each dot lies as far along the path as the
-     * target flies to it, measured from the nose. */
     for(uint32_t i = 1; leaves && i <= RADAR_DOT_COUNT; i++) {
         if((RADAR_DOT_COUNT - i) % every) {
             continue;

@@ -1,4 +1,3 @@
-# Only the upright software draw callback can omit preparing a scratch buffer for a static A8 glyph.
 function(airgrep_glyph_source source output)
     set(tool "${CMAKE_CURRENT_FUNCTION_LIST_DIR}/lvgl-glyphs.py")
     set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${source}" "${tool}")

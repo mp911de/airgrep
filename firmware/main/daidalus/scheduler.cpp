@@ -19,8 +19,6 @@ namespace conflicts {
 namespace {
 constexpr uint32_t kPeriodMs = 1000;
 
-// All of these belong to the loop task. The engine works on them outside the
-// lock of the State, which then takes a copy.
 std::unique_ptr<Monitor> monitor;
 traffic::Tracked* listed;
 StateData work;
@@ -66,7 +64,6 @@ loop::Result alert(loop::Handle, loop::Value&) {
 	if (follow == BandSchedule::skip) {
 		return loop::Result::done;
 	}
-	// Yield between guides so traffic updates can run.
 	for (size_t guide = 0; guide < kGuided; guide++) {
 		auto task = [guide](loop::Handle, loop::Value&) { return band(guide); };
 		if (!loop::submit({kGuides[guide].task, task}).valid()) {

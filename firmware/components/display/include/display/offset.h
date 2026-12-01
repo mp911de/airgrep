@@ -8,7 +8,6 @@ typedef struct {
 	float ahead_nm;
 } display_offset_t;
 
-/* The places of a Target's tail, one per second. */
 #define DISPLAY_TAIL_SAMPLES 60
 
 #endif

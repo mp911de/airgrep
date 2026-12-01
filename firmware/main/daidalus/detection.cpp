@@ -9,9 +9,6 @@
 
 namespace conflicts {
 
-// Pressure altitude against pressure altitude where the target reports one,
-// GNSS against GNSS otherwise. Mixing the two would be off by the weather.
-// Nothing when neither pair is known.
 std::optional<int32_t> relative_altitude_ft(
 	const traffic::Target& target, std::optional<float> own_pressure_altitude_m,
 	const adsbee::GnssPosition& own) {
@@ -130,8 +127,6 @@ std::optional<size_t> Detector::detect(const ConflictInput& sources,
 		return std::nullopt;
 	}
 	const barometer::StateData& barometer = sources.barometer;
-	// The own vertical speed comes from two readings of the barometer this far
-	// apart, in seconds. Closer ones are noise.
 	constexpr float kClimbSpanS = 2.0f;
 	if (!sources.has_pressure_altitude()) {
 		reading_us_ = 0;
@@ -148,8 +143,6 @@ std::optional<size_t> Detector::detect(const ConflictInput& sources,
 		reading_us_ = barometer.updated_us;
 		reading_m_ = barometer.altitude_m;
 	}
-	// The traffic stands at its altitude against the own one, so the datum of
-	// the own altitude does not matter.
 	const conflicts::Flight self{
 		.latitude_deg = own.position.latitude,
 		.longitude_deg = own.position.longitude,

@@ -21,17 +21,12 @@ using namespace std::chrono_literals;
 using gestures::kGestureMs;
 
 constexpr uint32_t kStepMs = 10;
-// Display time for the screen to come to rest: transitions and the radar. It
-// ends in the bright half of the alert blink.
 constexpr uint32_t kSettleMs = 2500, kSettleAfterGesturesMs = 300;
-// How long a device that restarted shows its Startup screen.
 constexpr uint32_t kStartupMs = 2000;
 constexpr uint64_t kPicturesBeforeSettling = 3;
-// The picture being read at a change may hold what was before it.
 constexpr uint64_t kPicturesAfterChange = 2;
 constexpr uint32_t kConflictsWithinMs = 5000;
 
-// The day of the time of day the fixtures say, in winter as the design.
 constexpr std::chrono::sys_days kDay =
 	std::chrono::year{2026} / std::chrono::January / 15;
 
@@ -140,9 +135,6 @@ int main(int argc, char* const* argv) {
 	};
 	airgrep_status status;
 	bool shown = false;
-	// The conflict engine answers on a thread of its own. Waiting for it and
-	// for the device takes no display time, so every run shows the same
-	// moment.
 	const auto rest = [&] {
 		airgrep_status_of(connection, &status);
 		const uint64_t pictures =
@@ -174,10 +166,8 @@ int main(int argc, char* const* argv) {
 		}
 	}
 	uint32_t recorded_ms = 0;
-	// Display time that is recorded: a touch moves in it, or nothing does.
 	const auto show = [&](uint32_t lasts, const gestures::Touch* touch) {
 		for (uint32_t at = 0; shown && at < lasts; at += kStepMs) {
-			// Sample before publishing inputs at the same timestamp.
 			if (frames_path && recorded_ms % 40 == 0) {
 				frames.write(
 					reinterpret_cast<const char*>(display->pixels()),
@@ -222,8 +212,6 @@ int main(int argc, char* const* argv) {
 						 std::chrono::steady_clock::now() < deadline);
 			};
 			reaches(AIRGREP_ENDED);
-			// A recording shows the Startup screen, which is that of a device
-			// before its first picture.
 			const bool asked_for_startup = std::exchange(startup, true);
 			talk_to(airgrep_reconnect_fixture(connection));
 			reaches(AIRGREP_CONNECTED);
@@ -236,8 +224,6 @@ int main(int argc, char* const* argv) {
 		const auto* touch = std::get_if<gestures::Touch>(&step);
 		const auto* wait = std::get_if<gestures::Wait>(&step);
 		show(wait ? wait->display_ms : kGestureMs, touch);
-		// A touch can ask the device for a change, such as a mute. The next
-		// gesture comes after its answer, as a hand is slower than the device.
 		if (touch) {
 			rest();
 		}

@@ -62,7 +62,6 @@ esp_err_t save(const Settings& settings) {
 	return save(kNvsKey, &settings, sizeof settings);
 }
 
-// False when NVS holds no blob that decodes.
 bool load(Settings& settings) {
 	nvs_handle_t handle = 0;
 	if (nvs_open(kNvsNamespace, NVS_READONLY, &handle) != ESP_OK) {
@@ -167,7 +166,6 @@ esp_err_t init() {
 								  flush();
 							  }
 						  });
-	// esp_restart runs it, a panic does not.
 	const esp_err_t registered =
 		flushing ? esp_register_shutdown_handler(flush) : ESP_ERR_NO_MEM;
 	const std::scoped_lock lock(nvs_mutex);

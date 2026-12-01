@@ -24,8 +24,23 @@ void entry_field_event_hook(lv_event_t * e)
     LV_UNUSED(e);
 }
 
+void entry_field_set_point(lv_obj_t * field, uint32_t before)
+{
+    ((entry_field_t *)field)->point_before = before;
+}
+
+void entry_field_set_locked(lv_obj_t * field, bool locked)
+{
+    ((entry_field_t *)field)->locked = locked;
+}
+
 void entry_field_set(lv_obj_t * field, uint32_t places, const char * text, bool stored)
 {
+    entry_field_t * widget = (entry_field_t *)field;
+    if(widget->point) {
+        lv_obj_delete(widget->point);
+        widget->point = NULL;
+    }
     while(lv_obj_get_child_count(field) > places) {
         lv_obj_delete(lv_obj_get_child(field, -1));
     }
@@ -42,8 +57,26 @@ void entry_field_set(lv_obj_t * field, uint32_t places, const char * text, bool 
         if(lv_strcmp(lv_label_get_text(character), shown) != 0) {
             lv_label_set_text(character, shown);
         }
-        lv_obj_set_state(place, STATE_NEXT, i == next);
+        lv_obj_set_state(place, STATE_NEXT, i == next && !widget->locked);
         lv_obj_set_state(character, STATE_STORED, stored);
+    }
+
+    if(widget->point_before > 0 && widget->point_before < places) {
+        lv_obj_t * point = lv_obj_create(field);
+        lv_obj_remove_style_all(point);
+        lv_obj_set_size(point, LV_SIZE_CONTENT, lv_pct(100));
+        lv_obj_set_clickable(point, false);
+        lv_obj_set_scrollable(point, false);
+        lv_obj_set_style_border_side(point, LV_BORDER_SIDE_BOTTOM, 0);
+        lv_obj_set_style_border_width(point, UNDERLINE, 0);
+        lv_obj_set_style_border_opa(point, LV_OPA_TRANSP, 0);
+        lv_obj_t * character = lv_label_create(point);
+        lv_label_set_text(character, ".");
+        lv_obj_center(character);
+        lv_obj_set_style_text_font(character, font_data, 0);
+        lv_obj_bind_style_prop(character, LV_STYLE_TEXT_COLOR, 0, color_label_2);
+        lv_obj_move_to_index(point, (int32_t)widget->point_before);
+        widget->point = point;
     }
 }
 

@@ -28,17 +28,10 @@ esp_err_t set_charge_enabled(bool enabled, ChargeCompletion complete);
 esp_err_t battery_test(ChargeCompletion complete);
 esp_err_t verify_battery(ChargeCompletion complete);
 bool battery_test_running();
-// Writes ICHG or IINDPM in mA with a read-back.
 esp_err_t set_charge_limit(unsigned ma, ChargeCompletion complete);
 esp_err_t set_input_limit(unsigned ma, ChargeCompletion complete);
-// Called on the loop after every complete Poll. A change of charging is also
-// published as charging_started and charging_stopped.
 using Handler = void (*)(const State&, void*);
 bool subscribe(Handler handler, void* context = nullptr);
-// On the loop: writes the registers the last Poll read back differently from
-// target. The hardware input limit is set before IINDPM is lowered and
-// cleared only after IINDPM was raised. A failed write waits for the next
-// call.
 void set_charger_target(const TargetState& target);
 void init(Completion complete);
 }

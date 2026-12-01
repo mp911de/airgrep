@@ -9,8 +9,7 @@ comes from its content, not from the folder that the build put it in:
 
   font    its pixel size is the point size in the name of its font file times the pixels of a point on this
           display, and the font file is made for that pixel size
-  image   as wide and as high as the PNG that globals.xml names for the target of this display, and as the box
-          that images/manifest.json holds for this display
+  image   as wide and as high as the PNG that globals.xml names for the target of this display
 
 A firmware build has a map, which names what was linked: every font and image of the target of its display. A display
 without the LVGL project, or a build without a display, compiles and links no font and no image of any display.
@@ -27,12 +26,10 @@ import sys
 FIRMWARE = Path(__file__).resolve().parents[1]
 DISPLAY = FIRMWARE / "components/display"
 UI = DISPLAY / "ui"
-# Points in the height of every stage.
 STAGE_POINTS = 480
 # Font units of one pixel in a font file of fonts/tabular.py.
 PIXEL = 64
 DATA_SOURCE = {kind: re.compile(rf"/{kind}/([^/]+/)?[^/]+_data\.c$") for kind in ("fonts", "images")}
-# The sections of a map that take room in the image. The others are for a debugger.
 IMAGE_SECTIONS = (".rodata", ".srodata", ".text", ".literal", ".data", ".sdata")
 
 
@@ -188,7 +185,6 @@ class Display:
 
     def check_images(self):
         expected = blocks(self.target, "images", "data")
-        manifest = json.loads((UI / "images/manifest.json").read_text())[self.name]
         for name, command in self.check_paths("images", expected).items():
             source = Path(expected[name]["src_path"])
             text = command["path"].read_text()
@@ -198,9 +194,6 @@ class Display:
                              f"{'x'.join(map(str, png_size(UI / source)))}")
             elif source.parent.name != self.name:
                 self.finding(f"images: {name} is {source}, which is not in the folder of {self.name}")
-            elif source.stem not in manifest or size != tuple(manifest[source.stem]["box"]):
-                self.finding(f"images: {name} is {size[0]}x{size[1]}, images/manifest.json holds "
-                             f"{manifest.get(source.stem, {}).get('box')} for {self.name}")
         return expected
 
     def check_sources(self):

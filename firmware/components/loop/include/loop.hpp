@@ -7,11 +7,6 @@
 #include <cstring>
 #include <type_traits>
 
-// Single event loop on core 0. Tasks run in submission order, each
-// action completes its promise at once, leaves it pending or reports an error.
-// Listeners run on the task that completes the promise. Nothing here touches
-// the heap: callables hold their capture inline, promises live in fixed slots.
-
 namespace loop {
 enum class Result : uint8_t { done, pending, error };
 
@@ -66,14 +61,13 @@ using ErrorListener = Callable<void(Outcome)>;
 inline constexpr uint32_t no_timeout = 0;
 
 struct Task {
-	const char* name{};  // static string for diagnostics
+	const char* name{};
 	Action action;
 	uint32_t timeout_ms = no_timeout;
 };
 
 static_assert(std::is_trivially_copyable_v<Task>);
 
-// Starts the loop. Call before anything submits. Idempotent.
 void start();
 
 Handle submit(const Task& task, SuccessListener on_success = {},
@@ -87,15 +81,9 @@ struct PeriodicTask {
 Handle schedule_periodic(uint32_t period_ms, const PeriodicTask& task,
 						 ErrorListener on_error = {});
 
-// Moves an existing timer no earlier than delay_ms from now, keeping its slot.
-// Returns false if the handle no longer has a scheduled action.
 bool postpone(Handle handle, uint32_t delay_ms);
 
-// A running one-shot cannot be cancelled until its action returns pending.
-// On cancellation the error listener
-// runs with Outcome::cancelled on the calling task.
 bool cancel(Handle handle);
-// Completion for actions that returned pending. First caller wins.
 bool complete(Handle handle, Value value);
 bool fail(Handle handle, Outcome outcome);
 bool pending(Handle handle);

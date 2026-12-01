@@ -25,7 +25,6 @@ constexpr settings::DelayedWrites kDelayedWrites{
 		store.flush();
 	}};
 
-// Any task changes the settings, the loop publishes.
 void publish_change() {
 	loop::submit({"display settings changed", [](loop::Handle, loop::Value&) {
 					  events::publish(
@@ -102,6 +101,10 @@ void set_brightness_step(uint8_t step, bool light_sensor) {
 	change([step, light_sensor](UiSettings& settings) {
 		settings.brightness_step_in_use(light_sensor) = step;
 	});
+}
+
+void set_pressure_unit(PressureUnit unit) {
+	change([unit](UiSettings& settings) { settings.pressure_unit = unit; });
 }
 }
 

@@ -46,7 +46,6 @@ def get(url, headers=None):
 def fetch(tag, dataset):
     if dataset != 'timezones':
         raise ValueError('dataset must be timezones, the unmerged land zones')
-    # A tagged release does not change, so its metadata and archive are fetched once into data/TAG.
     cached = ROOT / 'data' / tag / 'release.json'
     if tag != 'latest' and cached.exists():
         release = json.loads(cached.read_text())
@@ -69,7 +68,6 @@ def fetch(tag, dataset):
     asset = next(a for a in release['assets'] if a['name'] == dataset + '.geojson.zip')
     archive = folder / asset['name']
     if not archive.exists():
-        # An interrupted download leaves only the .part file, never a cached archive.
         part = archive.with_name(archive.name + '.part')
         with get(asset['browser_download_url']) as response, part.open('wb') as file:
             shutil.copyfileobj(response, file)
@@ -168,7 +166,6 @@ def rule(name):
             return f'M{local.month}.{week}.{weekday}/' + offset_text(seconds)
         forward = next((v for v in transitions if v[2][0] > v[1][0]), None)
         backward = next((v for v in transitions if v[2][0] < v[1][0]), None)
-        # A synthetic transition at Jan 1 UTC bounds a one-transition year.
         def year_edge(before):
             return ('J365/' + offset_text(86400 + before)) if before < 0 else ('J1/' + offset_text(before))
         begin = date_rule(forward[0], forward[1][0]) if forward else year_edge(standard)

@@ -228,6 +228,9 @@ lv_obj_t * home_create(void)
         lv_obj_t * page_altitude = page_altitude_create(lv_obj_0);
         lv_obj_set_name(page_altitude, "page_altitude");
 
+        lv_obj_t * page_altimeter = page_altimeter_create(lv_obj_0);
+        lv_obj_set_name(page_altimeter, "page_altimeter");
+
         the_root = lv_obj_0;
     }
     #endif

@@ -8,10 +8,6 @@
 #include "conflicts/traffic_filter.hpp"
 #include "earth/great_circle.hpp"
 
-// The conflict engine of the display against encounters whose outcome is not
-// in doubt. The thresholds are those of DO-365B and are not asserted here:
-// each case is far on one side of them.
-
 namespace {
 using conflicts::Conflict;
 using conflicts::Flight;
@@ -67,7 +63,6 @@ Conflict detect_over_seconds(conflicts::ConflictEngine& engine, Flight target,
 }
 
 void head_on() {
-	// 2 NM ahead and coming: 36 s to the meeting.
 	conflicts::ConflictEngine engine;
 	Conflict found =
 		detect_over_seconds(engine, flight_at_bearing(2, 0, 180, 100));
@@ -125,7 +120,6 @@ void receding_abeam_does_not_alert() {
 }
 
 void crossing() {
-	// From the right, to where the own ship is 72 s from now.
 	conflicts::ConflictEngine engine;
 	Conflict found =
 		detect_over_seconds(engine, flight_at_bearing(2.83f, 45, 270, 100));
@@ -216,8 +210,6 @@ void departed_aircraft() {
 }
 
 void within_reach() {
-	// Own ship and flight close at 250 kt at the most: 12.5 NM in the three
-	// minutes the engine looks ahead.
 	Flight own = own_ship();
 	Flight traffic[] = {flight_at_bearing(30, 0, 180, 100),
 						flight_at_bearing(10, 90, 0, 100),
@@ -235,8 +227,6 @@ void within_reach() {
 }
 
 void target_at_rest() {
-	// In the 180 s of the look-ahead the own ship flies 6 NM at 120 kt, and
-	// well clear is 0.66 NM and 450 ft.
 	using conflicts::can_lose_well_clear_to_target_at_rest;
 	CHECK(can_lose_well_clear_to_target_at_rest(6.6f, 120, 0));
 	CHECK(!can_lose_well_clear_to_target_at_rest(6.7f, 120, 0));

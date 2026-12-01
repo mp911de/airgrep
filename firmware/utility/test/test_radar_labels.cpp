@@ -4,11 +4,6 @@
 #include "radar_scene.hpp"
 #include "widgets/radar/radar_labels.h"
 
-// Places are in points, as the design counts: from the middle of the radar, or
-// from a corner of it where an edge decides. A label lies 20 points beside its
-// symbol and 14 at a corner of it, a symbol reaches 16 points, a ring keeps 6
-// points to either side.
-
 namespace {
 using scene::px;
 
@@ -33,7 +28,6 @@ constexpr radar_spot_t from_center(int32_t right, int32_t down) {
 	return {scene::kCenterX + px(right), scene::kCenterY + px(down)};
 }
 
-// Below zero counts from the right or the bottom edge.
 constexpr radar_spot_t from_corner(int32_t x, int32_t y) {
 	return {x < 0 ? scene::kWidthPx + px(x) : px(x),
 			y < 0 ? scene::kHeightPx + px(y) : px(y)};
@@ -100,7 +94,6 @@ void free_space() {
 	CHECK_EQUAL(label.x1 + px(40) - 1, label.x2);
 	CHECK_EQUAL(symbol.y - px(10), label.y1);
 	CHECK_EQUAL(symbol.y + px(10) - 1, label.y2);
-	// Further right than 100 points from the middle the left comes first.
 	const int flip_x = scene::kCenterX + px(100);
 	CHECK(side_of({flip_x + 1, px(10)}) == left);
 	CHECK(side_of({flip_x, px(10)}) == right);
@@ -115,9 +108,6 @@ void rings() {
 	CHECK(side_of(inner_northeast) == right);
 	const radar_spot_t outer_top = from_center(0, -176);
 	CHECK(side_of(outer_top) == below);
-	// Between the rings a wide label crosses one on every side: the first
-	// that was tried stays, which is the left this far right. A narrow one
-	// fits between them below its symbol.
 	const radar_spot_t between = from_center(124, 0);
 	CHECK(side_of(between, WIDE) == left);
 	CHECK(side_of(between) == below);
@@ -131,8 +121,6 @@ void neighbours() {
 	CHECK(side(symbols[0], labels[0]) != right);
 	CHECK(side(symbols[1], labels[1]) == right);
 
-	// Two above each other: on its right the label of the second would lie
-	// on the label of the first and on nothing else.
 	symbols = {from_center(-50, -50), from_center(-50, -34)};
 	labels = placed(symbols);
 	CHECK(side(symbols[0], labels[0]) == right);
@@ -149,8 +137,6 @@ void dots() {
 	CHECK(side_of(symbol) == right);
 }
 
-// The middle of a dot is no nearer to a label than what the label keeps off
-// and the dot reaches.
 void keeps_off_a_dot() {
 	const radar_spot_t symbol = from_corner(60, 20);
 	const int32_t label_end = symbol.x + px(20) + px(40) - 1;
@@ -161,8 +147,6 @@ void keeps_off_a_dot() {
 }
 
 void ring_labels() {
-	// Left of the label of each ring and clear of the ring itself: on the
-	// right only the ring label is in the way.
 	CHECK(side_of(from_center(-50, 106)) == left);
 	CHECK(side_of(from_center(-50, 158)) == above);
 }

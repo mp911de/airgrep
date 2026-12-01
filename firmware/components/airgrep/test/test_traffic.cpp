@@ -156,7 +156,7 @@ CASE(flarm, "FLARM line decodes and normalizes to feet and knots") {
 	TEST_ASSERT_TRUE(t.position_valid);
 	TEST_ASSERT_FLOAT_WITHIN(1e-6f, 53.85484f, t.latitude);
 	TEST_ASSERT_TRUE(t.gnss_alt_valid);
-	TEST_ASSERT_EQUAL_INT32(1640, t.gnss_alt_ft);  // 500 m
+	TEST_ASSERT_EQUAL_INT32(1640, t.gnss_alt_ft);
 	TEST_ASSERT_FALSE(t.baro_alt_valid);
 	TEST_ASSERT_EQUAL_INT16(0, t.speed_kt);
 	TEST_ASSERT_EQUAL_UINT8(2, t.flarm_movement);

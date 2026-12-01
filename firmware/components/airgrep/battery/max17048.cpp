@@ -55,8 +55,6 @@ esp_err_t write(uint8_t reg, uint16_t word) {
 							   CONFIG_AIRGREP_I2C_TIMEOUT_MS);
 }
 
-// RI marks a gauge power-up. Nothing to reload, the defaults are in use, so
-// just clear it.
 loop::Result acknowledge_reset(loop::Handle, loop::Value&) {
 	const esp_err_t result =
 		write(kRegStatus, battery::acknowledge_reset(sample.raw_status));
@@ -67,8 +65,6 @@ loop::Result acknowledge_reset(loop::Handle, loop::Value&) {
 }
 
 loop::Result i2c_read(loop::Handle, loop::Value&) {
-	// One register per transaction. A 4 byte read from VCELL returned the
-	// VCELL word twice on the bench
 	const RegisterRead& reg = kSample[step++];
 	const esp_err_t result = read(reg.address, sample.*reg.value);
 	if (result != ESP_OK) {

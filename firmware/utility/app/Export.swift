@@ -2,7 +2,6 @@ import AppKit
 import UniformTypeIdentifiers
 
 enum Export {
-    /// The name a save panel suggests: the device, what the text is, and the minute it was saved.
     static func name(of device: String, _ what: String, at date: Date = Date(), in zone: TimeZone = .current) -> String {
         let format = DateFormatter()
         format.locale = Locale(identifier: "en_US_POSIX")

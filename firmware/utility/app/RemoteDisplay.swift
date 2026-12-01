@@ -1,8 +1,5 @@
 import SwiftUI
 
-/// One display variant, loaded from the library the application carries for it.
-/// A library stays loaded: its user interface is built once and shows whatever
-/// connection it is told to follow.
 @MainActor
 final class DisplayLibrary {
     struct Failure: Error {
@@ -12,7 +9,6 @@ final class DisplayLibrary {
     let api: airgrep_display_api
     var width: Int { Int(api.width) }
     var height: Int { Int(api.height) }
-    /// The session this library currently follows, so an older dismantled panel cannot stop a newer session.
     private weak var follower: Session?
 
     func follow(_ session: Session, connection: OpaquePointer) {
@@ -34,7 +30,6 @@ final class DisplayLibrary {
     private static var loaded: [String: DisplayLibrary] = [:]
     private static let folder = Bundle.main.privateFrameworksPath ?? ""
 
-    /// The variants the application carries, by the names of their libraries.
     static let variants: [String] = {
         let files = (try? FileManager.default.contentsOfDirectory(atPath: folder)) ?? []
         return files.filter { $0.hasPrefix(prefix) && $0.hasSuffix(".dylib") }
@@ -74,7 +69,6 @@ final class DisplayLibrary {
         }
     }
 
-    /// Points on screen per panel pixel: a small panel is shown larger.
     var scale: CGFloat { width < 400 ? 2 : 1 }
 }
 
@@ -91,8 +85,6 @@ struct RemoteDisplayWindow: View {
                     switch utility.displayLibrary {
                     case .success(let library):
                         Watched(session: session, library: library)
-                            // Another conversation is another display, from its startup screen on.
-                            // A panel keeps the library it was made with.
                             .id([ObjectIdentifier(session), ObjectIdentifier(library)])
                     case .failure(let failure):
                         ContentUnavailableView(
@@ -126,7 +118,6 @@ private struct Watched: View {
             .onDisappear { session.unwatch() }
     }
 
-    /// Over the last picture, so it is not taken for the device as it is now.
     private var ended: some View {
         VStack(spacing: 10) {
             Image(systemName: "cable.connector.slash").font(.system(size: 36))
@@ -152,17 +143,13 @@ private struct Panel: NSViewRepresentable {
     static func dismantleNSView(_ view: PanelView, coordinator: ()) { view.stop() }
 }
 
-/// Shows the pixels of a display and sends the pointer back as its finger.
 final class PanelView: NSView, @preconcurrency NSAccessibilityImage {
     private let session: Session
     private let library: DisplayLibrary
     private var timer: Timer?
     private var resignation: NSObjectProtocol?
     private var last = CACurrentMediaTime()
-    /// Time that passed and was not handed to the display yet, below a millisecond.
     private var remainder = 0.0
-    /// The finger is down. It lifts on mouse up, when the pointer leaves or the window loses focus,
-    /// and then stays up until the next mouse down, however the mouse is dragged on.
     private var pressed = false
     private var lastTouch: (panelX: Int32, panelY: Int32) = (0, 0)
     private var image: CGImage?
@@ -187,7 +174,6 @@ final class PanelView: NSView, @preconcurrency NSAccessibilityImage {
     override var isFlipped: Bool { true }
     override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
 
-    /// The display runs while its view is in a window, and stops reading pictures when it is taken out.
     override func viewDidMoveToWindow() {
         stop()
         guard let window else {
@@ -198,7 +184,6 @@ final class PanelView: NSView, @preconcurrency NSAccessibilityImage {
         let timer = Timer(timeInterval: 1.0 / 60, repeats: true) { [weak self] _ in
             MainActor.assumeIsolated { self?.tick() }
         }
-        // Common modes, so the display keeps running while a menu is open or a window is dragged.
         RunLoop.main.add(timer, forMode: .common)
         self.timer = timer
         resignation = NotificationCenter.default.addObserver(
@@ -230,7 +215,6 @@ final class PanelView: NSView, @preconcurrency NSAccessibilityImage {
         if library.api.step(elapsedMs) || image == nil {
             capture()
         }
-        // The click of the buzzer of the device, unless its mute slider is on.
         if library.api.clicked(), clickSound, !library.api.muted() {
             Buzzer.shared.click()
         }
@@ -238,9 +222,7 @@ final class PanelView: NSView, @preconcurrency NSAccessibilityImage {
 
     override func draw(_ dirtyRect: NSRect) {
         guard let image, let context = NSGraphicsContext.current?.cgContext else { return }
-        // One panel pixel is a block of one colour, at any size.
         context.interpolationQuality = .none
-        // The view counts from the top, an image from the bottom.
         context.translateBy(x: 0, y: bounds.height)
         context.scaleBy(x: 1, y: -1)
         context.draw(image, in: bounds)

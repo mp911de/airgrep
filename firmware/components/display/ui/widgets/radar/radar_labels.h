@@ -13,7 +13,6 @@ typedef struct {
     int32_t y;
 } radar_spot_t;
 
-/* x2 and y2 are the last pixel inside. */
 typedef struct {
     int32_t x1;
     int32_t y1;
@@ -32,15 +31,6 @@ typedef struct {
     uint32_t dot_count;
 } radar_field_t;
 
-/**
- * Places the label of every target beside, below, above or at a corner of its symbol. The first target chooses
- * first.
- * @param field     what lies on the radar
- * @param symbols   the middle of each symbol
- * @param sizes     width and height of each label
- * @param count     number of targets
- * @param labels    room for count boxes
- */
 void radar_labels(const radar_field_t * field, const radar_spot_t * symbols, const radar_spot_t * sizes,
                   uint32_t count, radar_box_t * labels);
 

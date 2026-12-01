@@ -46,10 +46,6 @@ const char* rule_of(const char* name) {
 }
 void apply_locked() {
 	settings::Settings current = settings::copy();
-	// The chosen zone is stored by name and its rule is read from the table,
-	// so a table of a newer release changes the rule of a zone already
-	// chosen. Zones without one POSIX rule (Casablanca, El Aaiun) come back
-	// empty and run on UTC, as an unknown or no zone does.
 	const char* rule = !current.tz_detect ? rule_of(current.zone)
 					   : ready && detected_zone != TZ_INVALID
 						   ? tz_posix(&table, detected_zone)
@@ -72,8 +68,6 @@ static void on_gnss(const adsbee::Gnss& gnss, int64_t received_us,
 		!std::isfinite(gnss.position.longitude)) {
 		return;
 	}
-	// The period only thins out a healthy 1 Hz stream. A fix regained or a
-	// stream that paused is looked up at once.
 	if (!acquired && last_lookup_us &&
 		received_us - last_lookup_us < int64_t(kLookupPeriodMs) * 1000) {
 		return;
@@ -83,7 +77,7 @@ static void on_gnss(const adsbee::Gnss& gnss, int64_t received_us,
 		&table, int32_t(std::lround(gnss.position.latitude * kMicrodegrees)),
 		int32_t(std::lround(gnss.position.longitude * kMicrodegrees)));
 	if (zone == TZ_INVALID || zone == 0) {
-		return;  // ocean or outside the table, keep the last zone
+		return;
 	}
 	const std::scoped_lock lock(rule_mutex);
 	const bool changed = zone != detected_zone;

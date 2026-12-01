@@ -187,8 +187,6 @@ bool erase_settings(void* owner) {
 }
 
 constexpr double kFlightCenterLatitude = 50.03, kFlightCenterLongitude = 8.57;
-// The racetrack of the own ship lies this far east and north of it, so the
-// flight begins where the nearest of that traffic passes.
 constexpr double kRacetrackEast = 1.5, kRacetrackNorth = 1.0;
 constexpr int32_t kAltitudeFt = 3000;
 // EGM2008 at the flight center is 48.0006 m (GeographicLib GeoidEval), which
@@ -270,8 +268,6 @@ constexpr OrbitingAircraft kOrbitingTraffic[] = {
 	 180},
 };
 
-// The target that meets the own ship. Each maneuver is an aircraft of its
-// own, so none jumps from the end of one encounter to the start of the next.
 constexpr uint32_t kManeuverAddress = 0xA1B2C0;
 
 traffic::Target maneuvering(double seconds) {
@@ -353,8 +349,6 @@ void fly(EmulatedDevice& device, double elapsed_flight_s) {
 	gnss.antenna_power = adsbee::AntennaPower::on;
 	gnss.max_cno_dbhz = 42;
 
-	// The flight is drawn anew each time, the Targets that stay keep their
-	// mute.
 	std::vector<traffic::Target> muted;
 	std::ranges::copy_if(
 		device.states.traffic, std::back_inserter(muted),

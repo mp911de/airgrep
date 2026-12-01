@@ -8,15 +8,9 @@
 #include <span>
 #include <string_view>
 
-// What the user chose on a display with the user interface. A display stores
-// the struct as one blob under the key of its variant, version first, and a
-// host reads and writes the same bytes over USB. Layout changes follow the
-// stored-format policy in settings/settings_model.hpp.
 namespace display {
 inline constexpr uint16_t kSettingsVersion = 1;
 
-// The key of the settings blob of each display variant in NVS, and what names
-// it to READ_SETTINGS and WRITE_SETTINGS. NVS takes 15 characters.
 inline constexpr const char* kSettingsKeys[] = {"800x480-touch",
 												"rpi-1280x720"};
 static_assert(std::ranges::all_of(kSettingsKeys, [](std::string_view key) {
@@ -32,6 +26,7 @@ inline constexpr uint8_t kBrightnessNeutralStep = 5;
 enum class Theme : uint8_t { light, dark };
 enum class SymbolStyle : uint8_t { planes, simple };
 enum class BrightnessMode : uint8_t { manual, automatic };
+enum class PressureUnit : uint8_t { hpa, inhg };
 
 struct UiSettings {
 	uint16_t version = kSettingsVersion;
@@ -42,13 +37,10 @@ struct UiSettings {
 	bool conflict_indicator = false;
 	uint8_t radar_range_nm = 4;
 	BrightnessMode brightness_mode = BrightnessMode::automatic;
-	// 1 to kBrightnessSteps, one step for each brightness mode.
 	uint8_t brightness_step = kBrightnessSteps;
 	uint8_t brightness_automatic_step = kBrightnessNeutralStep;
-	uint8_t reserved = 0;
+	PressureUnit pressure_unit = PressureUnit::hpa;
 
-	// A display without a light sensor is set by hand, whatever mode is
-	// stored.
 	constexpr BrightnessMode brightness_mode_in_use(bool light_sensor) const {
 		return light_sensor ? brightness_mode : BrightnessMode::manual;
 	}
@@ -80,13 +72,13 @@ constexpr bool is_valid(const UiSettings& settings) {
 		   std::ranges::contains(RANGES_NM, settings.radar_range_nm) &&
 		   settings.brightness_mode <= BrightnessMode::automatic &&
 		   step(settings.brightness_step) &&
-		   step(settings.brightness_automatic_step) && !settings.reserved;
+		   step(settings.brightness_automatic_step) &&
+		   settings.pressure_unit <= PressureUnit::inhg;
 }
 static_assert(is_valid(UiSettings{}));
 
 inline std::optional<UiSettings> UiSettings::decode(
 	std::span<const uint8_t> bytes) {
-	// The ABI stores a bool as the byte 0 or 1, any other byte is no bool.
 	const auto flag = [&](size_t offset) { return bytes[offset] <= 1; };
 	UiSettings settings;
 	if (bytes.size() != sizeof settings ||

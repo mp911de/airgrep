@@ -31,7 +31,6 @@ esp_err_t buzzer_pwm_init(void) {
 		.hpoint = 0,
 	};
 	err = ledc_channel_config(&channel);
-	// Light sleep would float the pin at the input of U9.
 	return err == ESP_OK ? gpio_sleep_sel_dis(CONFIG_AIRGREP_PIN_BUZZER) : err;
 }
 

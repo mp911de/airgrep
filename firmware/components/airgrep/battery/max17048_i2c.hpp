@@ -14,7 +14,6 @@ struct Alerts {
 };
 
 Alerts decode_status(uint16_t raw);
-// STATUS value that clears RI and keeps every other alert bit.
 uint16_t acknowledge_reset(uint16_t raw_status);
 
 // USB protocol 1 carries the value, a validity byte and three reserved bytes.
@@ -40,8 +39,6 @@ struct StateData {
 	EspErrorCode last_error = 0;
 	bool identity_known = false, configured = false;
 
-	// The gauge sits on the pack side, so no gauge means no pack and a live
-	// cell reading means one is fitted.
 	BatteryDetected battery() const {
 		if (status == Status::off) {
 			return BatteryDetected::absent;

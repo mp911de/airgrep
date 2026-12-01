@@ -25,41 +25,30 @@ VARIANT = (FIRMWARE / "components/display/variants" / DISPLAY / "variant.hpp").r
 SIZE = tuple(int(re.search(rf"{side} = (\d+);", VARIANT).group(1)) for side in ("WIDTH", "HEIGHT"))
 OUTPUT = FIRMWARE / "utility/build/behaviour"
 
-LEFT, RIGHT, BACK = "tap:100,32", "tap:700,32", "tap:30,96"
-# On System: scroll to the end, where Licenses is the last row on the left and DISPLAY the last section on the right.
-# On Licenses: the first component.
+LEFT, MIDDLE, RIGHT, BACK = "tap:100,32", "tap:400,32", "tap:700,32", "tap:30,96"
+QNH, QFE, STD, SUGGESTED_QNH, SUGGESTED_QFE, UNIT = ("tap:472,188", "tap:596,188", "tap:719,188", "tap:472,256",
+                                                     "tap:596,256", "tap:765,96")
+AIRBORNE = "normal pressure=934.88 msl=2340"
+GROUND = "normal pressure=972.56 msl=1260"
 TO_INFO, LICENSES, FIRST_LICENSE = "drag:200,460,200,70", "tap:200,448", "tap:200,192"
-# Theme is on the page as it opens, Track history, the Simple half of Symbols and Conflict Indicator at its end.
 DARK, TRACK_HISTORY, SIMPLE_SYMBOLS, CONFLICT_INDICATOR = "tap:735,453", "tap:745,157", "tap:745,221", "tap:745,285"
 PLANE_SYMBOLS = "tap:640,221"
-# A display with a backlight to dim has the brightness rows below Theme, the automatic row only with a light sensor.
-# At the end of System they take the places of Track history and Symbols, which follow them.
 DIMMABLE, SENSOR = "normal backlight", "normal light-sensor"
 AUTO_BRIGHTNESS, DIMMER, BRIGHTER, TRACK_HISTORY_BELOW = "tap:745,157", "tap:585,221", "tap:762,221", "tap:745,285"
 TRACK, ZOOM_OUT, ZOOM_IN = "tap:344,104", "tap:56,440", "tap:344,440"
-# On System and on the pages of the time zone choice. A fixture starts with Automatic on and detects Berlin, no-fix
-# detects no zone.
 AUTOMATIC, TIME_ZONE, UTC_ROW, DETECTED_ROW, AFRICA, FIRST_ZONE = ("tap:340,192", "tap:200,256", "tap:200,192", "tap:200,256",
                                                                   "tap:200,352", "tap:200,192")
-# On Home, the first row of the table and the action a swipe uncovers.
 SWIPE_LEFT, TRAILING_ACTION = "drag:700,128,540,128", "tap:728,128"
 SWIPE_RIGHT, LEADING_ACTION = "drag:500,128,660,128", "tap:470,128"
 BELL, RADAR = "tap:500,144", "tap:200,300"
-# Longer than the 10 s after which the display returns to Home and an open row closes, and the slide after it.
-# Pages that are read or typed on return after 30 s.
 IDLE, IDLE_READING = "wait:12000", "wait:32000"
-# On System, the right column: FILTER, then OWNSHIP.
 ALTITUDE_ROW, CALLSIGN_ROW, ICAO_ROW = "tap:600,192", "tap:600,291", "tap:600,354"
-# The hex keypad: three columns of digits, three of letters, four rows. A number page has its digits, delete and Save.
 HEX = {key: f"tap:{x},{y}" for row, y in zip(("123ABC", "456DEF", "789", " 0"), (188, 268, 348, 428))
        for key, x in zip(row, (76, 204, 332, 468, 596, 724))}
 HEX_DELETE, HEX_SAVE = "tap:332,428", "tap:596,428"
-# On Home at 2 NM one target lies inside the ring: the band follows its row, then the first row from beyond.
 BEYOND_SWIPE_LEFT, BEYOND_TRAILING_ACTION = "drag:700,224,540,224", "tap:728,224"
-# The keyboard: the first key of the last row is Z in English and Y in German.
 LAST_ROW_FIRST, KEYBOARD_SAVE = "tap:49,428", "tap:712,428"
 
-# The navigation bar, or the top of the radar on Home. Enough to tell the pages apart, whatever they scrolled to.
 BAR = (0, 64, 400, 128)
 PAGES = {
     "home": [],
@@ -70,6 +59,7 @@ PAGES = {
     "icao": [LEFT, ICAO_ROW],
     "callsign": [LEFT, CALLSIGN_ROW],
     "altitude": [LEFT, ALTITUDE_ROW],
+    "altimeter": [MIDDLE],
 }
 
 
@@ -77,8 +67,9 @@ def typed(text):
     return [HEX[character] for character in text]
 
 
-# Name, fixture with its display settings, gestures, page in front at the end, actions.
-# A page of None is not checked.
+SAVED_QNH = [MIDDLE, QNH] + typed("1018") + [HEX_SAVE]
+
+
 MUTE = [SWIPE_LEFT, TRAILING_ACTION]
 CASES = [
     ("swipe and tap mutes", "advisory", MUTE, "home", ["mute DDE4A1"]),
@@ -192,24 +183,46 @@ CASES = [
     ("back drops the number", "normal", PAGES["altitude"] + typed("5") + [BACK], "system", []),
     ("number entry stays longer", "normal", PAGES["altitude"] + [IDLE], "altitude", []),
     ("idle returns home from number entry", "normal", PAGES["altitude"] + [IDLE_READING], "home", []),
+    ("the middle of the header opens the Altimeter", "normal", [MIDDLE], "altimeter", []),
+    ("the middle of the header opens it without a barometer", "normal no-barometer", [MIDDLE], "altimeter", []),
+    ("header left from the Altimeter returns home", "normal", [MIDDLE, LEFT], "home", []),
+    ("header middle from System returns home", "normal", [LEFT, MIDDLE], "home", []),
+    ("back from the Altimeter returns home", "normal", [MIDDLE, BACK], "home", []),
+    ("a setting typed and saved returns home", AIRBORNE, [MIDDLE, QNH] + typed("1018") + [HEX_SAVE], "home", []),
+    ("three digits in hPa are saved", AIRBORNE, [MIDDLE, QNH] + typed("990") + [HEX_SAVE], "home", []),
+    ("a setting below 850 hPa is not saved", AIRBORNE, [MIDDLE, QNH] + typed("849") + [HEX_SAVE], "altimeter", []),
+    ("a setting above 1099 hPa is not saved", AIRBORNE, [MIDDLE, QNH] + typed("1100") + [HEX_SAVE], "altimeter", []),
+    ("two digits are not saved", AIRBORNE, [MIDDLE, QNH] + typed("99") + [HEX_SAVE], "altimeter", []),
+    ("four digits in inHg are saved", f"{AIRBORNE} inhg", [MIDDLE, QNH] + typed("3006") + [HEX_SAVE], "home", []),
+    ("three digits in inHg are not saved", f"{AIRBORNE} inhg", [MIDDLE, QNH] + typed("300") + [HEX_SAVE], "altimeter",
+     []),
+    ("a setting below 25.00 inHg is not saved", f"{AIRBORNE} inhg", [MIDDLE, QNH] + typed("2499") + [HEX_SAVE],
+     "altimeter", []),
+    ("a setting above 32.50 inHg is not saved", f"{AIRBORNE} inhg", [MIDDLE, QNH] + typed("3251") + [HEX_SAVE],
+     "altimeter", []),
+    ("STD in use is saved again", AIRBORNE, [MIDDLE, STD, HEX_SAVE], "home", []),
+    ("QNH without a setting is not saved", AIRBORNE, [MIDDLE, QNH, HEX_SAVE], "altimeter", []),
+    ("a setting saved earlier saves at once", AIRBORNE, SAVED_QNH + [MIDDLE, HEX_SAVE], "home", []),
+    ("an invalid draft is not saved over a setting", AIRBORNE, SAVED_QNH + [MIDDLE] + typed("849") + [HEX_SAVE],
+     "altimeter", []),
+    ("STD and Save return home", AIRBORNE, SAVED_QNH + [MIDDLE, STD, HEX_SAVE], "home", []),
+    ("a suggestion below 1000 hPa is saved", GROUND, [MIDDLE, QFE, SUGGESTED_QFE, HEX_SAVE], "home", []),
+    ("a mode picks at once", AIRBORNE, [MIDDLE, QFE, STD, QNH], "altimeter", []),
+    ("the unit switches to inHg", AIRBORNE, [MIDDLE, UNIT], "altimeter", ["set_pressure_unit 1"]),
+    ("the unit switches back to hPa", f"{AIRBORNE} inhg", [MIDDLE, UNIT], "altimeter", ["set_pressure_unit 0"]),
+    ("the Altimeter stays longer", AIRBORNE, [MIDDLE, IDLE], "altimeter", []),
+    ("idle returns home from the Altimeter", AIRBORNE, [MIDDLE, IDLE_READING], "home", []),
     ("a row below the band mutes its target", "normal range=2", [BEYOND_SWIPE_LEFT, BEYOND_TRAILING_ACTION], None,
      ["mute DD9F31"]),
 ]
 
-# Two ways to one state show one picture: a gesture, and the fixture that starts in that state.
-# No design image is asked, so a change of the design touches none of these.
-# Name, then both ways: fixture with its display settings, gestures.
-# Where the name says that the picture changes, a third way is the state before the change. It shows another picture:
-# two ways that draw nothing agree as well.
 MANUAL = "normal zone=Europe/Berlin"
-# A fixture stays at its scene until the device is let run.
 NEXT_SECOND = "device:1000"
 SAME = [
     ("the track button shows the tracks", ("normal", [TRACK]), ("normal tracks", []), ("normal", [])),
     ("the track button hides the tracks", ("normal tracks", [TRACK]), ("normal", []), ("normal tracks", [])),
     ("the control shows the simple symbols", ("normal", [LEFT, TO_INFO, SIMPLE_SYMBOLS, BACK]),
      ("normal simple-symbols", []), ("normal", [])),
-    # The Remote Display asks the conflict engine once in a second of the device, so the Bands come with the next one.
     ("the switch shows the Bands", ("preventive", [LEFT, TO_INFO, CONFLICT_INDICATOR, BACK, NEXT_SECOND]),
      ("preventive conflict-indicator", [NEXT_SECOND]), ("preventive", [NEXT_SECOND])),
     ("the switch hides the Bands", ("preventive conflict-indicator", [LEFT, TO_INFO, CONFLICT_INDICATOR, BACK]),
@@ -222,22 +235,38 @@ SAME = [
     ("zoom out twice reaches 16 NM", ("busy tracks", [ZOOM_OUT, ZOOM_OUT]), ("busy tracks range=16", []),
      ("busy tracks", [])),
     ("zoom out stops at 32 NM", ("busy tracks range=32", [ZOOM_OUT]), ("busy tracks range=32", [])),
-    # A mute is kept by the display, so no fixture starts with one: the second way mutes, ends the mute and mutes.
     ("swipe and tap shows the target muted", ("advisory", MUTE), ("advisory", MUTE + [BELL] + MUTE), ("advisory", [])),
     ("the bell shows the target as before", ("advisory", MUTE + [BELL]), ("advisory", []), ("advisory", MUTE)),
-    # A fixture detects Berlin.
     ("automatic off keeps the zone in use", ("normal", [LEFT, AUTOMATIC]), (MANUAL, [LEFT]), ("normal", [LEFT])),
-    # The device stores what the screen changed, so it starts with it again.
     ("automatic off holds over a restart of the device", ("normal", [LEFT, AUTOMATIC, "restart"]), (MANUAL, [LEFT]),
      ("normal", [LEFT])),
     ("time zone and back leaves System as it was", (MANUAL, [LEFT, TIME_ZONE, BACK]), (MANUAL, [LEFT])),
     ("altitude and back leaves System as it was", ("normal", PAGES["altitude"] + [BACK]), ("normal", [LEFT])),
     ("license and back twice rests where System was scrolled to", ("normal", PAGES["license"] + [BACK, BACK]),
      ("normal", [LEFT, TO_INFO])),
+    ("a setting under a mode is typed", (AIRBORNE, [MIDDLE, QNH, SUGGESTED_QFE]),
+     (AIRBORNE, [MIDDLE, QNH] + typed("934")), (AIRBORNE, [MIDDLE, QNH])),
+    ("a suggestion below 1000 hPa fills three digits", (GROUND, [MIDDLE, QFE, SUGGESTED_QFE]),
+     (GROUND, [MIDDLE, QFE] + typed("972")), (GROUND, [MIDDLE, QFE])),
+    ("STD takes no key", (AIRBORNE, [MIDDLE] + typed("1018")), (AIRBORNE, [MIDDLE])),
+    ("a draft holds over STD and back", (AIRBORNE, [MIDDLE, QNH] + typed("1018") + [STD, QNH]),
+     (AIRBORNE, [MIDDLE, QNH] + typed("1018")), (AIRBORNE, [MIDDLE, QNH])),
+    ("a draft holds over QFE and back", (AIRBORNE, [MIDDLE, QNH] + typed("1018") + [QFE, QNH]),
+     (AIRBORNE, [MIDDLE, QNH] + typed("1018")), (AIRBORNE, [MIDDLE, QNH])),
+    ("a setting holds over STD and back", (AIRBORNE, SAVED_QNH + [MIDDLE, STD, QNH]), (AIRBORNE, SAVED_QNH + [MIDDLE]),
+     (AIRBORNE, [MIDDLE, QNH])),
+    ("a setting switched to QFE is saved as QFE", (AIRBORNE, SAVED_QNH + [MIDDLE, QFE, HEX_SAVE]),
+     (AIRBORNE, [MIDDLE, QFE] + typed("1018") + [HEX_SAVE]), (AIRBORNE, SAVED_QNH)),
+    ("STD and Save show the flight level", (AIRBORNE, SAVED_QNH + [MIDDLE, STD, HEX_SAVE]), (AIRBORNE, []),
+     (AIRBORNE, SAVED_QNH)),
+    ("another unit drops the setting", (AIRBORNE, SAVED_QNH + [MIDDLE, UNIT]), (f"{AIRBORNE} inhg", [MIDDLE, QNH]),
+     (AIRBORNE, SAVED_QNH + [MIDDLE])),
+    ("a saved setting shows in the header", (AIRBORNE, [MIDDLE, QNH, SUGGESTED_QNH, HEX_SAVE]),
+     (AIRBORNE, [MIDDLE, QNH] + typed("1018") + [HEX_SAVE]), (AIRBORNE, [])),
+    ("the unit holds over a restart of the device", (AIRBORNE, [MIDDLE, UNIT, "restart"]),
+     (f"{AIRBORNE} inhg", [MIDDLE]), (AIRBORNE, [MIDDLE])),
     ("System opens at its top", ("normal", [LEFT, TO_INFO, LEFT, LEFT]), ("normal", [LEFT]), ("normal", [LEFT, TO_INFO])),
 ]
-# docs/ui-design/guidance-bands.md: in a warning the alert bars take the place of both tapes and the wedges stay.
-# So the strips beside the radar are those of the same warning without Bands, and the radar is not.
 STRIPS = ((0, 64, 16, 480), (384, 64, 400, 480))
 RADAR_BOX = (16, 64, 384, 480)
 WARNING = "conflict tracks range=2"

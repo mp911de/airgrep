@@ -192,7 +192,6 @@ void on_message(const char* text, size_t length, decoder_kind_t kind, void*) {
 	owned->len = length;
 	owned->received_us = now;
 	std::memcpy(owned->text, text, length + 1);
-	// A queued task owns the message: its capture is a plain pointer.
 	Message* const message = owned.release();
 	auto submit = loop::submit({"adsbee rx",
 								[message](loop::Handle, loop::Value&) {
@@ -303,7 +302,6 @@ void update_tx() {
 	if (tx_attached) {
 		return;
 	}
-	// Never reattach while a cancelled command is still shifting out.
 	esp_err_t result = uart_wait_tx_done(uart, 0);
 	if (result == ESP_OK) {
 		result = uart_set_pin(uart, tx, UART_PIN_NO_CHANGE, UART_PIN_NO_CHANGE,

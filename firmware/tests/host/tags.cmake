@@ -1,5 +1,3 @@
-# Fails when the tags of CONFIG_AIRGREP_TEST_TAGS in sdkconfig.test and the tags of the TEST_CASEs
-# the test build compiles differ.
 file(STRINGS "${FIRMWARE}/sdkconfig.test" setting REGEX "^CONFIG_AIRGREP_TEST_TAGS=\"")
 string(REGEX REPLACE "^CONFIG_AIRGREP_TEST_TAGS=\"(.*)\"$" "\\1" tags "${setting}")
 separate_arguments(tags)

@@ -1,4 +1,3 @@
-/* Count inclusive intersections across eight signed 16-bit boxes per block. */
     .section .text.radar_label_intersections_s3,"ax",@progbits
     .align 4
     .global radar_label_intersections_s3
@@ -24,7 +23,7 @@ radar_label_intersections_s3:
     ee.vcmp.gt.s16 q6, q2, q4
     ee.orq q5, q5, q6
     ee.notq q5, q5
-    ee.vsubs.s16 q7, q7, q5       /* A surviving lane contains -1. */
+    ee.vsubs.s16 q7, q7, q5
     addi.n a4, a4, -1
     bnez a4, .Llabel_block
     ee.movi.32.a q7, a2, 0

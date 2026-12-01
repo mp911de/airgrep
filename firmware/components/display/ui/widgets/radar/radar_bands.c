@@ -28,7 +28,6 @@ void radar_bands_track(const radar_track_band_t * bands, uint32_t count, radar_t
 
     found->wedge_count = 0;
     found->limit_count = 0;
-    /* The walk begins where something changes, so no wedge lies across its start. */
     int32_t first = -1;
     for(int32_t deg = 0; deg < 360 && first < 0; deg++) {
         if(level_by_bearing_deg[deg] != level_by_bearing_deg[(deg + 359) % 360]) {

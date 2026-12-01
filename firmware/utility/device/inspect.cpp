@@ -96,8 +96,6 @@ class Report {
 		flags(name, bytes_of(flag));
 	}
 
-	// Bools that follow each other in a struct, read as the bytes they are:
-	// copying one would hide a byte that is neither 0 nor 1.
 	void flags(const char* name, std::span<const uint8_t> bytes) {
 		std::string value;
 		bool valid = true;

@@ -124,13 +124,9 @@ void Conflicts::alerting(std::shared_ptr<const ConflictSnapshot> snapshot) {
 	const auto skipped = work_.band_updates_skipped;
 	const bool follow = monitor_.alert(sources, active_->indicator, work_) ==
 						conflicts::BandSchedule::schedule;
-	// An unchanged encounter keeps its completed guidance until all three
-	// guides are ready.
 	publish(!follow && work_.band_updates_skipped == skipped);
 	if (follow) {
 		loop_.submit([this] {
-			// A later alert can run first. The monitor then calculates all
-			// guides against that latest detector state on this same loop.
 			for (size_t guide = 0; guide < conflicts::kGuided; guide++) {
 				monitor_.calculate_bands(guide, work_);
 			}

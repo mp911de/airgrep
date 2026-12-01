@@ -66,7 +66,6 @@ static void create_piece(lv_obj_t * logo, const void * image, int32_t x, int32_t
     }
 }
 
-/* A dot carries the time the ring takes to reach it. */
 static void create_dot(lv_obj_t * logo, int32_t column, int32_t row)
 {
     lv_obj_t * dot = lv_obj_create(logo);

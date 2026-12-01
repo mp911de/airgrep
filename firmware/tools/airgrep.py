@@ -48,7 +48,6 @@ STATUS_NAMES = (
     "UNKNOWN_SETTINGS",
 )
 HELLO = struct.Struct("<Q32s32s7I5B7x128s128s128s")
-# Whether READ and WRITE exist.
 SERVICE_NAMES = ("UNAVAILABLE", "AVAILABLE")
 HEALTH_NAMES = (
     "i2c", "adsbee", "adsbee_timeout", "gnss", "gnss_antenna_open",
@@ -150,7 +149,6 @@ class UsbChannel:
             if remaining <= 0:
                 return b""
             try:
-                # USB packets cannot be split by a short host read. Buffer complete packets.
                 self.buffer.extend(self.device.read(
                     self.input.bEndpointAddress, self.input.wMaxPacketSize,
                     timeout=max(1, math.ceil(remaining * 1000))))
@@ -165,7 +163,6 @@ class UsbChannel:
 
 
 def drain_stale(port):
-    # Session reset cannot cancel in-flight USB transfers. Drain before the next request.
     deadline = time.monotonic() + TIMEOUT
     while True:
         remaining = deadline - time.monotonic()
@@ -292,7 +289,6 @@ def usb_devices(core, backend=None):
     try:
         devices = core.find(find_all=True, backend=backend)
         for device in devices:
-            # Reading strings opens the device. Leave unrelated USB devices untouched.
             if (device.idVendor, device.idProduct) != APP_USB:
                 continue
             try:
@@ -445,7 +441,6 @@ def bridge_command(port, command, arguments, force=False):
                     str(header), chip="esp32p4", before=before)
             before = "no-reset"
             if header.read_bytes() == data[:TZDATA_HEADER]:
-                # Any command leaves the ROM with the reset after it.
                 esptool(port.device, "--after=hard-reset", "read-mac", chip="esp32p4", before=before)
                 print("The device already holds this time zone table.")
                 return
@@ -578,7 +573,6 @@ def read_state(send, component):
 def write_state(send, component, offset, data):
     """Replaces bytes of a State and shows them as read before and after. A poll may replace them again."""
     before = send(COMMANDS["read"], bytes([COMPONENTS[component]]))
-    # WRITE carries the complete State. The device copies length bytes of it at offset.
     state = before[:offset] + data + before[offset + len(data):]
     send(COMMANDS["write"], WRITE.pack(COMPONENTS[component], offset, len(data)) + state)
     after = send(COMMANDS["read"], bytes([COMPONENTS[component]]))
@@ -742,7 +736,6 @@ def image_board(image, data, chip=9):
         raise ProtocolError(f"{image} is firmware of another project, {project}")
     if data[12:14] != bytes((chip, 0)):
         raise ProtocolError(f"{image} is firmware for another chip")
-    # device_info.c places "airgrep-board:" BOARD_NAME at the start of the first segment's data.
     descriptor = b"airgrep-board:"
     if not data[288:].startswith(descriptor):
         raise ProtocolError(f"{image} declares no board")
@@ -811,7 +804,6 @@ def flash_tzdata(table, selector, force):
             header = Path(folder) / "header.bin"
             esptool(port, "--after=no-reset", "read-flash", hex(offset), str(TZDATA_HEADER), str(header))
             if header.read_bytes() == data[:TZDATA_HEADER]:
-                # Any command leaves the ROM with the reset after it.
                 esptool(port, "--after=hard-reset", "read-mac")
                 print(f"The device holds this table already, {table} not written.")
                 return

@@ -49,7 +49,6 @@ std::optional<uint16_t> minutes(battery::OptionalFloat hours) {
 	if (hours.valid != 1 || !(hours.value >= 0)) {
 		return std::nullopt;
 	}
-	// To the nearest minute: 250 minutes arrive as 4.1666665 hours.
 	return static_cast<uint16_t>(
 		std::min(hours.value * 60.0f + 0.5f, float{UINT16_MAX}));
 }
@@ -102,8 +101,6 @@ void track(const traffic::Tracked& tracked, const adsbee::GnssPosition& own,
 	}
 }
 
-// A filter of 0 ft passes every Target. A Target of unknown relative altitude
-// passes. A Target in conflict passes.
 bool passes_altitude_filter(std::optional<int32_t> relative_altitude_ft,
 							uint16_t filter_ft, Level level) {
 	return conflicts::in_conflict(level) ||
@@ -111,8 +108,6 @@ bool passes_altitude_filter(std::optional<int32_t> relative_altitude_ft,
 			 std::abs(int64_t{*relative_altitude_ft}) > filter_ft);
 }
 
-// A Target closer to the ring than half the hysteresis width keeps the side
-// it was on.
 bool inside_ring(float distance_nm, uint8_t range_nm, bool was_inside) {
 	constexpr float hysteresis_width_nm = 0.2f;
 	return distance_nm <= static_cast<float>(range_nm) +
@@ -120,8 +115,6 @@ bool inside_ring(float distance_nm, uint8_t range_nm, bool was_inside) {
 										  : -hysteresis_width_nm / 2);
 }
 
-// A Target the conflict engine did not evaluate gets a marker when the own
-// ship could lose well clear to it at rest.
 bool shows_beyond_ring_marker(const RelativeTarget& target,
 							  float own_groundspeed_kt) {
 	if (target.conflict) {
@@ -343,8 +336,6 @@ const ViewState& Model::view_state() {
 	size_t count = 0;
 	for (size_t i = 0; i < traffic_.size(); i++) {
 		const traffic::Tracked& tracked = traffic_[i];
-		// Without a fix the Targets have no order, so a full list stays as
-		// it is.
 		if (count == targets.size() && (!fix || targets.empty())) {
 			break;
 		}
@@ -401,6 +392,13 @@ const ViewState& Model::view_state() {
 	}
 
 	view_state_.fix = gnss.fix;
+	view_state_.pressure_hpa =
+		pressure_reading_ && pressure_reading_->pressure_hpa > 0
+			? std::optional(pressure_reading_->pressure_hpa)
+			: std::nullopt;
+	view_state_.gnss_msl_ft = gnss.fix == adsbee::Fix::fix_3d
+								  ? std::optional(gnss.altitude_ft)
+								  : std::nullopt;
 	view_state_.alert = std::ranges::any_of(traffic, [](const Target& target) {
 		return target.level == Level::alert && !target.muted;
 	});

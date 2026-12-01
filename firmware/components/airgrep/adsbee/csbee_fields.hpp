@@ -9,8 +9,6 @@
 #include <limits>
 #include <type_traits>
 
-// Field access for CSBEE lines: "#PREFIX:a,b,c,...,CRC". Numeric parsers treat
-// the comma as the field boundary.
 namespace csbee {
 struct Field {
 	const char* text;
@@ -18,8 +16,6 @@ struct Field {
 	bool empty() const { return length == 0; }
 };
 
-// Splits the payload between the prefix and the CRC's comma into exactly count
-// fields.
 inline bool split(const char* text, size_t length, size_t prefix, size_t count,
 				  Field* fields) {
 	size_t comma = length;

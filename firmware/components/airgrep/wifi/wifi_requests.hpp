@@ -3,7 +3,6 @@
 namespace wifi {
 enum class Command { none, query, set };
 
-// Only the latest slider position matters. A set takes priority over a query.
 class Requests {
    public:
 	void apply() { next_ = Command::set; }
@@ -30,8 +29,6 @@ class Requests {
 		}
 	}
 
-	// A rejection before the write leaves the request pending for the next
-	// free slot. A missing reply after a write still leads to verification.
 	void finished() { submitted_ = Command::none; }
 
    private:

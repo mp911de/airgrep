@@ -12,7 +12,6 @@ def replace_once(source, before, after):
 
 def prepare(source, name):
     if name == "lv_draw_sw_letter.c":
-        # A custom draw unit may need scratch even if the same glyph is static.
         direct = "if(lv_font_has_static_bitmap_internal(glyph_draw_dsc->g->resolved_font) &&"
         upright = "if(glyph_draw_dsc->rotation % 3600 == 0 && glyph_draw_dsc->format != LV_FONT_GLYPH_FORMAT_IMAGE)"
         if not all(source.count(s) == 1 for s in (direct, upright, "glyph_draw_dsc->g->format == LV_FONT_GLYPH_FORMAT_A8)")):

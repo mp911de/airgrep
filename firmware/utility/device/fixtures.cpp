@@ -10,6 +10,7 @@
 #include <vector>
 
 #include "display/settings.hpp"
+#include "earth/atmosphere.hpp"
 #include "earth/great_circle.hpp"
 #include "earth/units.hpp"
 #include "emulator.hpp"
@@ -24,9 +25,6 @@ using enum traffic::EmitterCategory;
 using enum traffic::FlarmAircraftType;
 constexpr int16_t kClimbFpm = 500;
 
-// A Target as the sketch states it: where it is from the own ship and where
-// it flies against the track of the own ship. One without a track reports
-// neither direction nor speed.
 struct Seen {
 	char callsign[10];
 	uint32_t address;
@@ -70,7 +68,6 @@ constexpr Seen kSketchTraffic[] = {
 	 -400, kClimbFpm, 90, 55},
 };
 
-// What the Target reported this long ago, having kept its speed and its turn.
 traffic::Target reported(const Seen& seen, const adsbee::Gnss& own,
 						 double ago_s) {
 	traffic::Target target;
@@ -152,8 +149,6 @@ void advance_one_second(float& latitude, float& longitude, double track_deg,
 	longitude = there.longitude;
 }
 
-// One second later: the own ship and every Target have held their course,
-// their turn and their climb, and every component has reported again.
 void pass_second(EmulatedDevice& device) {
 	constexpr int64_t second_us = 1'000'000;
 	device.hello.uptime_seconds++;
@@ -280,8 +275,6 @@ Seen busy_scene_target(int i) {
 	return seen;
 }
 
-// The device of the sketch with this traffic around it, each Target with the
-// past of its last minute.
 EmulatedDevice among(std::span<const Seen> traffic) {
 	EmulatedDevice device = make_booted_service_device();
 	fly(device, 0);
@@ -340,6 +333,8 @@ void apply_display_setting_word(display::UiSettings& settings,
 			   number(word.substr(16), step)) {
 		settings.brightness_mode = display::BrightnessMode::automatic;
 		settings.brightness_automatic_step = step;
+	} else if (word == "inhg") {
+		settings.pressure_unit = display::PressureUnit::inhg;
 	} else if (uint8_t range_nm = 0;
 			   word.starts_with("range=") && number(word.substr(6), range_nm) &&
 			   std::ranges::contains(display::RANGES_NM, range_nm)) {
@@ -349,9 +344,6 @@ void apply_display_setting_word(display::UiSettings& settings,
 	}
 }
 
-// From ahead on the left, 300 ft below and level, straight at where the own
-// ship will be: well clear is lost within a minute, which is a corrective
-// alert.
 void approach(Seen& glider, double distance_nm) {
 	glider.bearing_deg = 330;
 	glider.distance_nm = distance_nm;
@@ -365,8 +357,6 @@ EmulatedDevice normal() { return among(kSketchTraffic); }
 
 EmulatedDevice advisory() {
 	std::vector<Seen> traffic = sketch_traffic();
-	// Slowly across the way of the own ship: well clear is lost in half a
-	// minute, which is a corrective alert and no warning yet.
 	Seen& glider = find(traffic, "D-EFGH");
 	glider.track_deg = 326;
 	glider.turn_dps = 0;
@@ -376,7 +366,6 @@ EmulatedDevice advisory() {
 
 EmulatedDevice alert() {
 	std::vector<Seen> traffic = sketch_traffic();
-	// Both outside well clear and closing: a warning some seconds ahead.
 	Seen& first = find(traffic, "N172SP");
 	first.distance_nm = 1.5;
 	first.bearing_deg = 315;
@@ -392,7 +381,6 @@ EmulatedDevice alert() {
 
 EmulatedDevice recovery() {
 	std::vector<Seen> traffic = sketch_traffic();
-	// Inside well clear, 0.66 NM and 450 ft: no track leads out in time.
 	Seen& first = find(traffic, "N172SP");
 	first.distance_nm = 0.6;
 	first.bearing_deg = 315;
@@ -465,8 +453,6 @@ EmulatedDevice corrective() {
 	crossing_glider.distance_nm = 2.4;
 	crossing_glider.above_ft = 200;
 	crossing_glider.rate_fpm = -kClimbFpm;
-	// Head on at 70 kt is a warning. Across the nose at 50 kt, well clear is
-	// lost in three quarters of a minute.
 	crossing_glider.track_deg = 270;
 	crossing_glider.speed_kt = 50;
 	crossing_glider.turn_dps = 0;
@@ -504,6 +490,38 @@ EmulatedDevice causes() {
 	device.hello.cpu_core0 = 87;
 	device.states.adsbee.last_gnss_report.antenna = adsbee::AntennaStatus::open;
 	return device;
+}
+
+void move_own_ship(EmulatedDevice& device, std::optional<float> pressure_hpa,
+				   std::optional<int32_t> msl_ft) {
+	barometer::StateData& barometer = device.states.barometer;
+	int32_t& own_msl_ft =
+		device.states.adsbee.last_gnss_report.position.altitude_ft;
+	const auto pressure_ft = [&] {
+		return static_cast<int32_t>(
+			std::lround(barometer.altitude_m * earth::feet_per_metre));
+	};
+	int32_t baro_ft = 0, gnss_ft = 0;
+	if (pressure_hpa) {
+		baro_ft = -pressure_ft();
+		barometer.pressure_hpa = *pressure_hpa;
+		barometer.altitude_m = earth::pressure_altitude_m(*pressure_hpa);
+		baro_ft += pressure_ft();
+	}
+	if (msl_ft) {
+		gnss_ft = *msl_ft - own_msl_ft;
+		own_msl_ft = *msl_ft;
+	}
+	for (traffic::Target& target : device.states.traffic) {
+		target.baro_alt_ft += target.baro_alt_valid ? baro_ft : 0;
+		target.gnss_alt_ft += target.gnss_alt_valid ? gnss_ft : 0;
+	}
+	for (traffic::Position& past : device.history) {
+		past.altitude_ft +=
+			past.altitude_source() == traffic::kFlagBaroAlt   ? baro_ft
+			: past.altitude_source() == traffic::kFlagGnssAlt ? gnss_ft
+															  : 0;
+	}
 }
 
 struct Named {
@@ -558,12 +576,16 @@ std::unique_ptr<Transport> open(
 	display::UiSettings settings;
 	settings.track_history = false;
 	settings::Settings of_device = settings_with_own_ship();
+	std::optional<float> pressure_hpa;
+	std::optional<int32_t> msl_ft;
 	while (++word != words.end()) {
 		if ((*word).starts_with("zone=")) {
 			of_device.tz_detect = 0;
 			put(of_device.zone, (*word).substr(5));
 		} else if (*word == "no-battery") {
 			device.states.battery.status = Status::off;
+		} else if (*word == "no-barometer") {
+			device.states.barometer.status = Status::off;
 		} else if (*word == "muted") {
 			device.states.expander.input.mute = true;
 		} else if (*word == "no-utc") {
@@ -574,10 +596,17 @@ std::unique_ptr<Transport> open(
 		} else if (uint16_t feet = 0; (*word).starts_with("altitude-filter=") &&
 									  number((*word).substr(16), feet)) {
 			of_device.altitude_filter_ft = feet;
+		} else if (float hpa = 0; (*word).starts_with("pressure=") &&
+								  number((*word).substr(9), hpa)) {
+			pressure_hpa = hpa;
+		} else if (int32_t msl = 0; (*word).starts_with("msl=") &&
+									number((*word).substr(4), msl)) {
+			msl_ft = msl;
 		} else if (*word != "backlight" && *word != "light-sensor") {
 			apply_display_setting_word(settings, *word);
 		}
 	}
+	move_own_ship(device, pressure_hpa, msl_ft);
 	const bool restarted = flash && !flash->values.empty();
 	if (flash) {
 		device.flash = std::move(flash);

@@ -14,7 +14,6 @@ struct LatitudeLongitude {
 RangeBearing great_circle(float ref_latitude, float ref_longitude,
 						  float latitude, float longitude);
 
-// Where great_circle from the reference finds this range and bearing.
 LatitudeLongitude destination(float ref_latitude, float ref_longitude,
 							  RangeBearing range_bearing);
 

@@ -1,8 +1,3 @@
-// Makes the application icon from the logo: its dot grid with the plane, on
-// a white square that fills the canvas. macOS gives an icon its shape.
-//
-//   swiftc -parse-as-library icon.swift IconGrid.swift -o icon && ./icon logo-1280.png AppIcon.icns
-
 import AppKit
 
 @main

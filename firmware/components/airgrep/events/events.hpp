@@ -7,10 +7,6 @@
 #include "subscribers.hpp"
 #include "system/power_mode.h"
 
-// Events: facts a component publishes when its state changes, delivered to
-// every subscriber of that type. Publish on the loop. Handlers run at once,
-// in subscription order, and get nothing that was published before they
-// subscribed. Nothing here touches the heap, the loop or the platform.
 namespace events {
 enum class Type : uint8_t {
 	mode_changed,
@@ -111,7 +107,6 @@ class Event {
 	static Event gnss_position(adsbee::GnssPosition value) {
 		return {Type::gnss_position, {.gnss_position = value}};
 	}
-	// Traffic is too large for an Event: a subscriber reads it from the table.
 	static Event traffic_changed() { return {Type::traffic_changed, {}}; }
 	static Event display_settings_changed() {
 		return {Type::display_settings_changed, {}};

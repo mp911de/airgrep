@@ -28,14 +28,10 @@ struct Refused : Error {
 
 std::vector<uint8_t> request(Command command,
 							 std::span<const uint8_t> payload = {});
-// The payload of a complete response to this command. Error when the frame is
-// damaged, of another protocol version, or the device refused.
 std::vector<uint8_t> payload_of(std::span<const uint8_t> frame,
 								Command command);
 const char* name(Component component);
 
-// One data session: requests go out one at a time and each waits for its
-// answer. Opening it resets the session on the device.
 class Session {
    public:
 	explicit Session(Transport& transport);
@@ -51,8 +47,6 @@ class Session {
 	// stores none. Refused with UNKNOWN by a device that has no struct
 	// for the key.
 	std::vector<uint8_t> read_settings(std::string_view key);
-	// Refused with UNKNOWN when the device holds a struct of another
-	// size or version under the key.
 	void write_settings(std::string_view key,
 						std::span<const uint8_t> settings);
 	void erase_settings();

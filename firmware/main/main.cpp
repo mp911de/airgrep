@@ -38,9 +38,6 @@ static const char* TAG = "airgrep";
 
 using Completion = loop::Callable<void(esp_err_t)>;
 
-// Boot runs two phases over the table. First every prepare: infrastructure
-// starts and components subscribe to events, nothing publishes yet. Then every
-// init: components start, and no subscriber misses an event.
 struct Component {
 	const char* name{};
 	void (*init)(Completion complete){};

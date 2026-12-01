@@ -37,8 +37,6 @@
 
 namespace {
 constexpr char TAG[] = "touch-display-2";
-// The panel scans 720 by 1280 pixels, in portrait. The device is used in
-// landscape, so the picture is rotated on its way to the panel.
 constexpr int kPanelWidth = 720, kPanelHeight = 1280;
 static_assert(display::WIDTH == kPanelHeight && display::HEIGHT == kPanelWidth,
 			  "the display variant does not have the size of this panel");
@@ -62,6 +60,7 @@ constexpr display::Actions kActions{
 		[](uint8_t step) {
 			display::set_brightness_step(step, view_state.light_sensor);
 		},
+	.set_pressure_unit = display::set_pressure_unit,
 };
 
 constexpr uint8_t kBacklightRegister = 3;
@@ -71,7 +70,6 @@ constexpr uint8_t backlight_value(uint8_t duty) {
 	return duty ? static_cast<uint8_t>(kBacklightEnable | duty) : 0;
 }
 
-// The duty cycle of each step by hand, chosen by eye.
 constexpr uint8_t kManualDuty[]{1, 2, 3, 5, 7, 10, 14, 18, 22, 31};
 static_assert(std::size(kManualDuty) == display::kBrightnessSteps);
 
@@ -94,8 +92,6 @@ esp_err_t write_panel_reg(uint8_t reg, uint8_t value) {
 	return i2c_master_transmit(panel_mcu, bytes, sizeof bytes, 50);
 }
 
-// The panel MCU keeps its backlight through a restart, so the display task
-// must not light it again once it is blanked.
 std::atomic<bool> blanked;
 
 void blank_backlight() {
@@ -109,7 +105,6 @@ constexpr uint32_t kStartupScreenMs = 2000;
 std::atomic<bool> panel_running, install_requested;
 SemaphoreHandle_t dark;
 
-// The duty cycle set by the brightness command, or -1 for none.
 std::atomic<int> console_duty{-1};
 
 int brightness_command(int argc, char** argv) {
@@ -157,8 +152,6 @@ void read_touch(lv_indev_t*, lv_indev_data_t* data) {
 
 ppa_client_handle_t rotator;
 
-// lv_display_rotate_area and the pixel accelerator both turn a picture
-// counterclockwise by the angle of the same name.
 constexpr ppa_srm_rotation_angle_t accelerator_angle(
 	lv_display_rotation_t rotation) {
 	switch (rotation) {
@@ -173,9 +166,6 @@ constexpr ppa_srm_rotation_angle_t accelerator_angle(
 	}
 }
 
-// RPI Display 2 is 720x1280 (Portrait orientation) so we need to rotate it.
-// LVGL renders the landscape picture into a buffer of its own. The pixel
-// accelerator rotates each changed area into the frame buffer of the panel.
 void flush(lv_display_t* lvgl_display, const lv_area_t* area, uint8_t* pixels) {
 	lv_area_t on_panel = *area;
 	lv_display_rotate_area(lvgl_display, &on_panel);
@@ -310,8 +300,6 @@ esp_err_t init_panel() {
 						"sleep out");
 	(void)usleep(120 * 1000);
 	esp_lcd_dpi_panel_config_t dpi{};
-	// Match the 240 MHz source divided by three to avoid horizontal timing
-	// compensation.
 	dpi.dpi_clock_freq_mhz = 80.0F;
 	dpi.in_color_format = LCD_COLOR_FMT_RGB565;
 	dpi.out_color_format = LCD_COLOR_FMT_RGB888;
@@ -334,7 +322,7 @@ esp_err_t init_panel() {
 						"display on");
 	return esp_register_shutdown_handler(blank_backlight);
 }
-}  // namespace
+}
 
 static void run_display(void*) {
 	vTaskDelay(pdMS_TO_TICKS(kPanelStartDelayMs));
@@ -351,8 +339,6 @@ static void run_display(void*) {
 	ppa_client_config_t accelerator{};
 	accelerator.oper_type = PPA_OPERATION_SRM;
 	ESP_ERROR_CHECK(ppa_register_client(&accelerator, &rotator));
-	// LVGL checks the buffer with portrait rows and renders landscape rows,
-	// each padded to LV_DRAW_BUF_STRIDE_ALIGN.
 	const size_t bytes = std::max(
 		lv_draw_buf_width_to_stride(kPanelWidth, LV_COLOR_FORMAT_RGB565) *
 			kPanelHeight,
@@ -396,8 +382,6 @@ static void run_display(void*) {
 		stale = false;
 	};
 	uint32_t startup_since = lv_tick_get();
-	// Switching on from off or charger mode shows black, then the startup
-	// screen, then lights it.
 	const auto show_model = [&](bool installing) {
 		const display::Mode was = view_state.mode;
 		const display::ViewState* changed = display::update_model(
@@ -459,8 +443,6 @@ static void run_display(void*) {
 		const bool screen_lit =
 			installing_since ||
 			(view_state.mode != display::Mode::off && charger_screen_shown);
-		// A black screen is drawn again before it lights. A dark one renders
-		// nothing.
 		if (screen_lit && drawn_mode == display::Mode::off) {
 			show(view_state.mode);
 			lv_refr_now(lvgl_display);

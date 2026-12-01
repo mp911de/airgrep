@@ -1,4 +1,3 @@
-/* Constant partial opacity across eight verified full-coverage pixels. */
     .section .text.radar_wedge_mix_blocks,"ax",@progbits
     .align 4
     .global radar_wedge_mix_blocks
@@ -25,7 +24,6 @@ radar_wedge_mix_blocks:
     j .Lstore
 .Lmixed:
     ee.vld.128.ip q0, a2, 0
-    /* Each channel is bg + ((fg - bg) * weight >> 5). */
     ssai 5
     ee.andq q2, q0, q5
     ee.vldbc.16 q7, a4

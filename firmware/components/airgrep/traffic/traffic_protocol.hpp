@@ -52,7 +52,6 @@ enum class VerticalTrend : int8_t { descending = -1, level = 0, climbing = 1 };
 enum class FlarmMovement : uint8_t { unknown, ground, flying, circling };
 enum class FlarmUrgency : uint8_t { normal, high, pan_pan, mayday };
 
-// The ADSBee emitter category codes the Target kind tells apart.
 enum EmitterCategory : uint8_t {
 	kCategoryLight = 1,
 	kCategorySmall = 2,
@@ -65,7 +64,6 @@ enum EmitterCategory : uint8_t {
 	kCategoryLighterThanAir = 10,
 	kCategoryUltralight = 12
 };
-// The FLARM aircraft type codes the Target kind tells apart.
 enum FlarmAircraftType : uint8_t {
 	kFlarmGlider = 1,
 	kFlarmTowPlane = 2,
@@ -80,7 +78,6 @@ enum FlarmAircraftType : uint8_t {
 	kFlarmAirship = 12
 };
 
-// ADSBee BitFlag positions.
 inline constexpr uint8_t kFlagAirborne = 1u << 0;
 inline constexpr uint8_t kFlagBaroAlt = 1u << 1;
 inline constexpr uint8_t kFlagGnssAlt = 1u << 2;
@@ -91,16 +88,14 @@ inline constexpr uint8_t kFlagBaroRate = 1u << 6;
 inline constexpr uint8_t kFlagGnssRate = 1u << 7;
 
 struct Target {
-	uint32_t address = 0;  // 24 bit, qualifier stripped
+	uint32_t address = 0;
 	Source source = Source::adsb;
-	// The pilot silenced it. Only the table sets it, and it lasts while the
-	// table holds the Target.
 	bool muted = false;
 	int8_t vertical_trend_samples = 0;
 	int64_t last_seen_us = 0;
 
-	char callsign[kCallsignSize]{};  // trimmed, empty when unknown
-	int16_t squawk = -1;             // -1 unknown
+	char callsign[kCallsignSize]{};
+	int16_t squawk = -1;
 	bool airborne = false;
 	bool position_valid = false, baro_alt_valid = false, gnss_alt_valid = false;
 	bool direction_valid = false, speed_valid = false;
@@ -113,16 +108,16 @@ struct Target {
 	int8_t rssi_dbm = 0;
 	uint8_t signal_quality_db = 0;
 
-	uint32_t mode_s_flags = 0;    // ADSBee BitFlag word as transmitted
-	uint8_t mode_s_category = 0;  // ADSBee emitter category code
-	uint16_t mode_s_nicnac = 0;   // SIL:2 GVA:2 NACp:4 NACv:3 NICbaro:1 NIC:4
-	uint32_t mode_s_acdims = 0;   // SDA:2 width:7 length:7 antenna offset:8
+	uint32_t mode_s_flags = 0;
+	uint8_t mode_s_category = 0;
+	uint16_t mode_s_nicnac = 0;  // SIL:2 GVA:2 NACp:4 NACv:3 NICbaro:1 NIC:4
+	uint32_t mode_s_acdims = 0;  // SDA:2 width:7 length:7 antenna offset:8
 	uint8_t mode_s_adsb_version = 0;
 	uint16_t mode_s_squitter_fps = 0, mode_s_es_fps = 0;
 
 	FlarmAddressType flarm_id_type = FlarmAddressType::icao;
 	bool flarm_stealth = false, flarm_no_track = false;
-	uint8_t flarm_aircraft_type = 0;  // FLARM aircraft type code
+	uint8_t flarm_aircraft_type = 0;
 	FlarmMovement flarm_movement = FlarmMovement::unknown;
 	FlarmUrgency flarm_urgency = FlarmUrgency::normal;
 	float flarm_turn_rate_dps = 0;
@@ -135,8 +130,6 @@ struct Target {
 	uint8_t flarm_version = 0, flarm_version_max = 0;
 	uint16_t flarm_frames = 0;
 
-	// From the FLARM aircraft type of a FLARM Target, from the emitter
-	// category of any other.
 	TargetKind kind() const;
 
 	constexpr uint8_t valid_fields() const {
@@ -172,42 +165,28 @@ struct Position {
 										   : valid_fields & kFlagGnssAlt;
 	}
 
-	// The ADSBee repeats the coordinates of a Target unchanged until the
-	// Target reports new ones, so exact equality is meant.
 	constexpr bool is_at(float other_latitude, float other_longitude) const {
 		return latitude == other_latitude && longitude == other_longitude;
 	}
 };
 
-// A Target with its past, the newest second first.
 struct Tracked {
 	Target target;
 	Position past[kHistorySeconds];
 };
 
-// The turn is read from this many seconds of the past, and a turn slower
-// than the dead band counts as straight, so noise bends no prediction.
 inline constexpr int kTurnWindowS = 10;
 inline constexpr float kTurnDeadBandDps = 1.0f;
 
-// Degrees per second, positive to the right, 0 for straight or unknown. A
-// FLARM Target reports its turn, any other shows it by how its last fresh
-// positions bend.
 float turn_rate_dps(const Tracked& tracked);
 
-// How a Target moves. What it reports comes first. Where it reports nothing
-// its past stands in: the leg from its oldest to its newest fresh place of
-// this many seconds gives speed and course, its altitudes there the rate.
 inline constexpr int kMotionWindowS = 10;
 static_assert(kMotionWindowS <= kHistorySeconds);
-// The altitudes that give a rate lie at least this far apart, so that the
-// step of a reported altitude does not read as a climb.
 inline constexpr int kRateSpanS = 4;
 
 struct Motion {
 	bool speed_valid = false, direction_valid = false;
 	float speed_kt = 0, track_deg = 0;
-	// Level where neither a report nor the past says otherwise.
 	float vertical_fpm = 0;
 };
 Motion motion(const Tracked& tracked);
@@ -226,9 +205,6 @@ enum class Line { aircraft, flarm, stats, other };
 
 Line classify(const char* text, size_t length);
 
-// Each decoder takes one validated CSBEE line without the line end and fills
-// the output from scratch. Use it only on success. last_seen_us is left to the
-// caller.
 bool decode_aircraft(const char* text, size_t length, Target& out);
 bool decode_flarm(const char* text, size_t length, Target& out);
 bool decode_stats(const char* text, size_t length, Stats& out);
@@ -241,14 +217,11 @@ std::optional<RelativePosition> relative_position(const Target& target,
 												  float ref_longitude);
 
 const char* source_name(Source source);
-// ADS-B emitter category as the web shows it, A3 style, or the raw code.
 void category_name(uint8_t category, char out[4]);
 const char* flarm_aircraft_name(uint8_t aircraft_type);
 const char* flarm_id_name(FlarmAddressType id);
 const char* flarm_movement_name(FlarmMovement movement);
 const char* flarm_urgency_name(FlarmUrgency urgency);
-// Comma separated flag words from the Mode S FLAGS word, empty when none is
-// set.
 void flag_words(uint32_t flags, char* out, size_t capacity);
 
 struct Integrity {

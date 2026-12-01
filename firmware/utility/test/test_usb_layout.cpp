@@ -4,8 +4,6 @@
 #include "device/device_state.hpp"
 
 namespace {
-// The fixture is the response to the next request. Opening a session drains old
-// bytes.
 class FixtureTransport : public device::Transport {
    public:
 	std::vector<uint8_t> response;
@@ -67,7 +65,6 @@ void wire_layout() {
 
 	transport.response.resize(kStatusSize + 256);
 	const auto payload = std::span(transport.response).subspan(kStatusSize);
-	// V1 GNSS starts at byte 56. Coordinates are little-endian binary32.
 	const uint8_t position[] = {2, 0, 0, 0, 0, 0, 0x41, 0x42, 0, 0, 0x38, 0xc1};
 	std::ranges::copy(position, payload.begin() + 56);
 	payload[56 + 32] = 1;

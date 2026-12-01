@@ -13,7 +13,6 @@ inline constexpr char kApReply[] = "WIFI_AP=";
 inline constexpr int kApSsidSize = 33;
 inline constexpr int kApPasswordSize = 64;
 
-// Reply to AT+WIFI_AP?: WIFI_AP=<enabled>,<ssid>,<password>,<channel>.
 struct Config {
 	bool enabled = false;
 	char ssid[kApSsidSize]{};
@@ -24,8 +23,6 @@ struct Config {
 };
 
 bool decode_config(const char* text, size_t length, Config& out);
-// Writes AT+WIFI_AP=<enabled>,<ssid>,<password>,<channel>. False when it does
-// not fit.
 bool format_set(const Config& config, char* out, size_t capacity);
 
 struct StateData {

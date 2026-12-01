@@ -1,6 +1,5 @@
 import SwiftUI
 
-/// What a P4 Nano says about itself on its console, which a USB to UART bridge carries.
 struct BridgeIdentity: Sendable {
     let mac: String
     let version: String
@@ -27,7 +26,6 @@ struct BridgeIdentity: Sendable {
         variant = String(fields[4])
     }
 
-    /// Asks until the firmware answers. One that restarts takes a few seconds to listen.
     static func read(_ port: SerialPort, within timeout: Duration) throws -> Self {
         port.discardInput()
         var nextRequest = ContinuousClock.now
@@ -46,7 +44,6 @@ struct BridgeIdentity: Sendable {
                     line.removeAll(keepingCapacity: true)
                 } else if line.count < 512 { line.append(byte) }
             }
-            // A line editor asks its terminal before each prompt and reads no command until it is answered.
             let answer = terminal.feed(bytes)
             if !answer.isEmpty {
                 try port.write(answer + Array("hello\r".utf8))
@@ -63,7 +60,6 @@ struct BridgeIdentity: Sendable {
     }
 }
 
-/// The bridge of the P4 Nano: its modem lines are the reset and boot pins of the chip.
 enum Bridge {
     /// WCH CH343.
     static let usbIdentity = (vendor: 0x1A86, product: 0x55D3)
@@ -82,8 +78,6 @@ enum Bridge {
     private static let answers = Duration.seconds(3)
     private static let upgradeReply = "Ready for the firmware upgrade."
 
-    /// Resets the device into the ROM. Firmware that answers shows its install screen and darkens the
-    /// display first, as tools/airgrep.py has it do.
     static func enterBootloader(_ port: SerialPort) throws {
         if (try? BridgeIdentity.read(port, within: answers)) != nil {
             try prepareInstall(port)
@@ -169,7 +163,6 @@ struct BridgeView: View {
         .modifier(MaintenancePrompts(prompt: prompt, device: name, image: image, carryOut: carryOut))
         .sheet(item: $installation) { shown in
             InstallSheet(installation: shown) {
-                // An install that ended otherwise left the device in its bootloader, which does not answer.
                 let restarted = shown.phase == .restarting
                 installation = nil
                 if restarted { ask(within: Self.restarts) } else { state = .bootloader }
@@ -221,7 +214,6 @@ struct BridgeView: View {
         }
     }
 
-    /// The console and this view share the one port of the bridge.
     private func use(_ during: BridgeState, then after: BridgeState, _ work: @escaping @Sendable (SerialPort) throws -> BridgeIdentity?) {
         state = during
         utility.closeConsole(of: device)

@@ -21,10 +21,8 @@ constexpr int64_t kStoppedUs = 1'000'000;
 constexpr uint32_t kAliveMs = 100;
 constexpr uint64_t kWatchUs = 250'000;
 
-// The LVGL thread writes, the console and the watch read.
 portMUX_TYPE lock = portMUX_INITIALIZER_UNLOCKED;
 display::RenderStats stats;
-// The area of the last flush, as LVGL renders it and as the panel scans it.
 lv_area_t flushed{}, flushed_on_panel{};
 lv_display_t* monitored;
 esp_timer_handle_t watch_timer;

@@ -15,13 +15,13 @@ constexpr uint8_t kRegStatus = 0x11;
 constexpr uint8_t kRegStatus1 = 0x12;
 constexpr uint8_t kRegType = 0x13;
 constexpr unsigned kVersionFusb303b = 1;  // DEVICE_ID VER_ID
-constexpr uint8_t kSwReset = 1 << 0;      // RESET SW_RES
+constexpr uint8_t kSwReset = 1 << 0;
 
 i2c_master_dev_handle_t device;
 loop::Handle periodic;
 State poll_state;
 bool poll_in_progress;
-unsigned generation;  // bumped by reset, orphans the steps of the running chain
+unsigned generation;
 int64_t earliest_i2c_access_us;
 Completion init_complete;
 
@@ -163,8 +163,6 @@ bool subscribe(Handler handler, void* context) {
 	return subscribers.add(handler, context);
 }
 
-// EN_N is tied to GND on the carrier, so tEN ran out while the chip booted.
-// The first access can follow at once.
 void init(Completion complete) {
 	if (periodic.valid()) {
 		return;

@@ -17,8 +17,6 @@ esp_err_t console_create(void);
 esp_err_t console_register(const esp_console_cmd_t* command);
 esp_err_t console_run(void);
 
-// The rows uptime prints after Uptime in an application that has more state
-// than the chip.
 typedef void (*console_uptime_rows_t)(int label_width, bool raw);
 void console_uptime_rows(console_uptime_rows_t rows);
 

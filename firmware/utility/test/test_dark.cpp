@@ -7,10 +7,6 @@
 #include "host_panel.hpp"
 #include "lvgl.h"
 
-// A dark display shows black and renders nothing more until it lights again,
-// whatever the model and the animations of the hidden screens do. A lit
-// charger screen renders only what changed.
-
 namespace {
 constexpr uint32_t kStepMs = 10;
 

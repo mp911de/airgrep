@@ -85,8 +85,6 @@ void three_levels() {
 	check(found.limits[5], 346, W);
 }
 
-// The engine cuts a Band at north: both parts are one wedge, turned by the
-// own track or not.
 void across_north() {
 	auto found = track({{0, 40, C}, {300, 360, C}});
 	CHECK_EQUAL(1u, found.wedge_count);
@@ -148,10 +146,6 @@ void check(const radar_stretch_t& stretch, int y, int height,
 	CHECK(stretch.level == level);
 }
 
-// The middle of a tape is the own ship and its ends are the span to either
-// side. A stretch begins and ends on the whole row nearest to its limit: on a
-// tape of 352 rows 800 ft of 2000 above lie at 105.6, row 106, on one of 528
-// rows at 158.4, row 158.
 void stretches() {
 	using scene::on;
 	constexpr float half_span_ft = 2000;

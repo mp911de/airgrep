@@ -10,7 +10,6 @@ using display::RenderStats;
 
 constexpr int64_t kMs = 1000;
 
-// A frame of two areas: 4 ms of rendering and 3 ms of flushing.
 void frame(RenderStats& stats, int64_t start_us) {
 	stats.enter(RenderPhase::render, start_us);
 	stats.enter(RenderPhase::flush, start_us + 1 * kMs);

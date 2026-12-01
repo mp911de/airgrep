@@ -15,7 +15,7 @@ extern "C" {
 #define RADAR_LABEL_CAPACITY 9
 
 typedef struct {
-    const void * symbol; /* Image of the kind, nose up */
+    const void * symbol;
     conflict_level_t level;
     bool muted;
     bool track_valid;
@@ -32,20 +32,11 @@ typedef struct {
     display_offset_t tail[DISPLAY_TAIL_SAMPLES];
 } radar_target_t;
 
-/**
- * Replace the targets inside the outer ring, one at a time. The radar keeps a copy, up to RADAR_MAX_TARGETS.
- */
 void radar_set_target_count(lv_obj_t * radar, uint32_t count);
 void radar_set_target(lv_obj_t * radar, uint32_t index, const radar_target_t * target);
 
 #define RADAR_SECTION_LEVELS 3
 
-/**
- * Replace the targets beyond the outer ring. Each lights the part of the ring at its bearing. Targets in
- * conflict have sections of their own, in the colour of their level and on top of the others.
- * @param bearings_deg  relative to the own track, clockwise. Up to RADAR_MAX_TARGETS.
- * @param levels        one for each bearing
- */
 void radar_set_beyond(lv_obj_t * radar, const int16_t * bearings_deg, const conflict_level_t * levels, uint32_t count);
 
 typedef enum {
@@ -53,23 +44,12 @@ typedef enum {
     RADAR_TAPE_ALTITUDE,
 } radar_tape_t;
 
-/**
- * Replace the Bands of the own track. The radar keeps what it draws of them.
- * @param bands     degrees clockwise from the own track. Up to RADAR_MAX_BANDS.
- */
 void radar_set_track_bands(lv_obj_t * radar, const radar_track_band_t * bands, uint32_t count);
 
-/* Prepare the recovery rings or one spoke angle. True while more work remains. */
 bool radar_warm_recovery_next(lv_obj_t * radar);
 
-/**
- * Replace the Bands of a tape. The radar keeps a copy. The middle of a tape is what the own ship flies now.
- * @param bands     shares of what the tape spans to either side of its middle, -1 at its lower end and 1 at its
- *                  upper end. Up to RADAR_MAX_BANDS.
- */
 void radar_set_tape(lv_obj_t * radar, radar_tape_t tape, const radar_tape_band_t * bands, uint32_t count);
 
-/* The texts live here, so a drawing that is carried out later still finds them. */
 #define RADAR_USER_DATA \
     radar_target_t targets[RADAR_MAX_TARGETS]; \
     char labels[RADAR_MAX_TARGETS][RADAR_LABEL_CAPACITY]; \
@@ -84,7 +64,6 @@ void radar_set_tape(lv_obj_t * radar, radar_tape_t tape, const radar_tape_band_t
     struct radar_grid_cache * sparse_grid; \
     struct recovery_sectors * recovery_sectors;
 
-/* The Editor's radar_gen.c calls these. */
 void radar_constructor_hook(lv_obj_t * obj);
 void radar_destructor_hook(lv_obj_t * obj);
 void radar_event_hook(lv_event_t * e);

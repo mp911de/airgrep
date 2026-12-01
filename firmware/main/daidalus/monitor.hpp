@@ -51,19 +51,15 @@ struct StateData {
 	std::array<Bands, kGuided> bands{};
 
 	uint32_t update_count = 0, band_updates_skipped = 0;
-	// Steps the engine failed and began anew from: they said no conflict.
 	uint32_t engine_failures = 0;
 	bool last_step_failed = false;
-	// The error of the last failure and when the alert run of its step began.
 	conflicts::ConflictEngine::Error engine_error{};
 	int64_t engine_error_us = 0;
 
 	uint32_t minimum_free_stack_bytes = 0;
-	// Counts what the engine published: alerts and the Bands of each Guide.
 	uint32_t revision = 0;
 };
 
-// The display borrows the band storage in state.
 void show(const StateData& state, display::ConflictResults& results);
 
 enum class BandSchedule { skip, schedule };

@@ -47,8 +47,6 @@ struct Services {
 	StateAccess (*find)(void* owner, uint8_t component_id);
 	size_t target_size;
 	size_t gnss_size;
-	// An update applies the entire supplied batch/report or returns false
-	// without changing State. Timestamps use AIRGREP's local clock.
 	bool (*update_traffic)(void* owner, const uint8_t* payload, size_t count,
 						   int64_t now_us);
 	bool (*update_gnss)(void* owner, const uint8_t* payload, int64_t now_us);
@@ -57,16 +55,11 @@ struct Services {
 	std::optional<ListedTraffic> (*list_traffic)(void* owner, uint8_t* out,
 												 size_t limit) = nullptr;
 	std::span<const Stored> settings = {};
-	// Removes what is stored under every key, also under one this firmware
-	// has no struct for.
 	bool (*erase_settings)(void* owner) = nullptr;
 	bool (*set_muted)(void* owner, uint32_t address, uint8_t source,
 					  bool muted) = nullptr;
 };
 
-// Dispatch only a complete, CRC- and version-validated request. Input and
-// response buffers are separate. Returns the full response frame length,
-// or zero when capacity cannot hold even a STATUS frame.
 Reply execute_data(Command command, const uint8_t* payload, size_t size,
 				   int64_t now_us, const Services& services, uint8_t* output,
 				   size_t capacity);

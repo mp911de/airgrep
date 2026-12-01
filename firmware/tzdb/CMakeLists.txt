@@ -42,15 +42,12 @@ add_custom_target(fetch
         VERBATIM)
 add_dependencies(fetch setup)
 
-# Use the same numeric spelling as the generator for inputs such as 0.010.
 execute_process(COMMAND "${Python3_EXECUTABLE}" -c "import sys; print(format(float(sys.argv[1]), 'g'))" "${CELL}"
         OUTPUT_VARIABLE step OUTPUT_STRIP_TRAILING_WHITESPACE COMMAND_ERROR_IS_FATAL ANY)
 set(raster "${out}/raster-${step}.bin")
 set(rows "${out}/tz-${step}-rows.bin")
 set(quadtree "${out}/tz-${step}-quadtree.bin")
 set(table "${out}/tzdata.bin")
-# Rebuilt only when a tool, the requirements or a setting change. The latest release is not a setting
-# that changes, so RELEASE=latest needs a clean build to pick up a new one.
 add_custom_command(OUTPUT "${raster}" "${rows}" "${quadtree}" "${out}/tz-${step}.bin" "${table}" "${out}/sizes.json" "${out}/zones.json"
         COMMAND ${run_python} "${tools}/build_table.py" ${source_options} --cell "${CELL}" --output "${out}"
         DEPENDS "${tools}/build_table.py" "${tools}/source.py" "${venv}/.ready"
@@ -61,7 +58,6 @@ add_custom_target(tzdata ALL
         VERBATIM)
 add_dependencies(tzdata tables)
 
-# Flashes the table when the device holds another one, with the ESP-IDF Python that has esptool.
 find_program(IDF_PYTHON NAMES python3 HINTS "$ENV{IDF_PYTHON_ENV_PATH}/bin"
         "$ENV{HOME}/.espressif/tools/python/v6.1/venv/bin" NO_DEFAULT_PATH)
 add_custom_target(flash-tzdata

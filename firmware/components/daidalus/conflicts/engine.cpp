@@ -148,11 +148,6 @@ struct ConflictEngine::Engine {
 		daidalus.setRecoveryStabilityTime(to_si(kRecoveryStableS, 1));
 	}
 
-	// Loads one step: the own ship and count flights, each from flight_at.
-	// on_loaded sees each flight DAIDALUS took, with its index there.
-	// setOwnshipState clears the traffic list. Departed IDs are removed
-	// first, so their alert history is forgotten while continuing flights
-	// keep theirs.
 	void load(const Flight& own, size_t count, auto flight_at, auto on_loaded) {
 		std::bitset<kMaxAlertTargets> retained;
 		for (size_t n = 0; n < count; ++n) {
@@ -236,8 +231,6 @@ void ConflictEngine::detect(const Flight& own, std::span<const Flight> traffic,
 	failures_++;
 }
 
-// DAIDALUS joins the messages of its error logs with "; " and ends each one
-// with a newline.
 void ConflictEngine::keep_error(std::string_view message) {
 	message.remove_prefix(
 		std::min(message.find_first_not_of("; \n"), message.size()));

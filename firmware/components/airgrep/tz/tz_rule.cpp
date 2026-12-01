@@ -7,8 +7,6 @@ namespace tz {
 namespace {
 constexpr int32_t kDay = 86400;
 
-// One of the two changes of a POSIX rule: Mm.w.d, Jn or n, and the local
-// time of day.
 struct Change {
 	enum class Form { weekday_of_month, day_without_leap_day, day } form{};
 	unsigned month = 0, week = 0, weekday = 0;

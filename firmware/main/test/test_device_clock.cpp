@@ -8,7 +8,6 @@ void setUp(void) {}
 void tearDown(void) {}
 
 namespace {
-// 2001-09-09 01:46:40 UTC, summer time in Berlin.
 constexpr time_t kInstant = 1'000'000'000;
 
 void shows_the_system_clock_before_any_time_sync() {

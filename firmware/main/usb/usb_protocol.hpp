@@ -17,11 +17,8 @@ inline constexpr size_t kStatusSize = kHeaderSize + 1;
 inline constexpr size_t kHelloSize = 503;
 inline constexpr size_t kListCountsSize = 4, kListPresentOffset = 0,
 						kListReturnedOffset = 2;
-// A settings key travels as this many bytes: its characters, its end and
-// zeros. It is the key in NVS, which takes 15 characters.
 inline constexpr size_t kKeySize = 16;
 inline constexpr size_t kTrafficBatchTargets = 32;
-// SET_MUTED: the address, 4 bytes, the source and 1 to mute or 0 to end it.
 inline constexpr size_t kMuteSize = 6;
 
 constexpr uint16_t read16(const uint8_t* bytes) {
@@ -73,8 +70,6 @@ enum class Status : uint8_t {
 	unknown_settings,
 };
 
-// Whether READ, WRITE, the UPDATE and the SETTINGS commands exist in this
-// firmware.
 enum class Service : uint8_t { absent, present };
 constexpr size_t service_count = static_cast<size_t>(Service::present) + 1;
 
@@ -118,8 +113,6 @@ static_assert(offsetof(Hello, chip) == 368);
 
 uint16_t crc16(const uint8_t* bytes, size_t size, uint16_t seed = 0xffff);
 
-// Integrity checking streams over the frame. The transport owns payload storage
-// and only dispatches it after this decoder completes with Status::ok.
 class Decoder {
    public:
 	explicit Decoder(bool service_commands = false) noexcept
@@ -153,8 +146,6 @@ struct Reply {
 	Command after_send = Command::status;
 };
 
-// A completed frame either has an immediate reply or needs a data service.
-// A reset takes effect after its acknowledgement reaches the host.
 inline std::optional<Reply> route(const Decoder& request,
 								  std::span<uint8_t> output, auto&& hello) {
 	if (request.status() != Status::ok) {

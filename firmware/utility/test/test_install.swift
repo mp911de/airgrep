@@ -31,7 +31,6 @@ final class FakeRom: SerialLink {
     var modemLines: [(dtr: Bool, rts: Bool)] = []
     var flashSize = 0
     var speed = 115_200
-    /// The speed of the link when the ROM was asked for another, and what it was asked for.
     var speedChange: (at: Int, to: UInt32, from: UInt32)?
     var fixedSpeed = false
 
@@ -158,7 +157,6 @@ func failure(_ body: () throws -> Void) -> String? {
 
 let offset = 0x10000, flashSize = 16 * 1024 * 1024
 let factory = offset..<0x810000
-/// Mixed content of 150 KB: text that packs well, and noise that does not.
 let image: [UInt8] = {
     var state: UInt32 = 2_463_534_242
     return (0..<150_001).map { index in
@@ -234,7 +232,6 @@ func testFailures() {
     var flash = FlashUtil(silent, clock: silent.clock)
     try? flash.connect()
     check(silent.registers[0x6000_8098] == nil, "a ROM on another port keeps its watchdogs")
-    // A short image, as the wait for the answer grows with the size.
     let lost = failure { try flash.write(Array(image.suffix(4000)), in: factory, flashSize: flashSize) { _ in } } ?? ""
     check(lost.contains("Writing block 3") && lost.contains("no answer"), "a lost answer names the block: \(lost)")
 
@@ -340,19 +337,16 @@ func testTerminal() {
     check(terminal.feed(Array("I (12) main: \u{1B}[0;32mstarted\u{1B}[0m\r\n".utf8)).isEmpty, "a log line asks nothing")
     check(terminal.text == "I (12) main: started\n", "colours are dropped: \(terminal.text)")
 
-    // The line editor asks for the width: where is the cursor, far right, where is it now, back.
     check(terminal.feed(Array("\u{1B}[6n".utf8)) == Array("\u{1B}[1;1R".utf8), "the cursor starts at column 1")
     let probe = Array("\u{1B}[999C\u{1B}[6n".utf8)
     for width in [120, 44, 180] {
         check(terminal.feed(probe, columns: width) == Array("\u{1B}[1;\(width)R".utf8), "reports the resized width")
     }
-    // A device may send anything: a count beyond every number, a sequence without an end.
     check(terminal.feed(Array("\u{1B}[9223372036854775807C\u{1B}[6n".utf8)) == Array("\u{1B}[1;\(TerminalText.defaultColumns)R".utf8),
           "a huge count stops at the width")
     _ = terminal.feed(Array(("\u{1B}[" + String(repeating: "1;", count: 10_000) + "6n").utf8))
     _ = terminal.feed(Array("\u{1B}[\(TerminalText.defaultColumns - 1)D".utf8))
 
-    // It writes the whole line again for every key.
     for typed in ["h", "he", "hel"] {
         _ = terminal.feed(Array("\rairgrep> \(typed)\u{1B}[0K\r\u{1B}[\(9 + typed.count)C".utf8))
     }
@@ -373,7 +367,6 @@ func testTerminal() {
     terminal.clear()
     check(terminal.text.isEmpty && terminal.cursorColumn == 0 && terminal.drops == drops + 1, "clear forgets the text and says the lines moved")
 
-    // Clear resets incomplete escape and UTF-8 state, control bytes flush partial UTF-8, and huge or zero widths stay safe.
     _ = terminal.feed([0x1B, UInt8(ascii: "["), UInt8(ascii: "3")])
     terminal.clear()
     _ = terminal.feed(Array("plain".utf8))

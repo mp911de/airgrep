@@ -2,6 +2,7 @@
 #include <cstdint>
 #include <cstring>
 #include <initializer_list>
+#include <optional>
 
 #include "display/settings.hpp"
 #include "display/settings_adapter.hpp"
@@ -239,9 +240,23 @@ CASE(brightness, "Brightness steps run from 1 to the last") {
 	UiSettings odd;
 	odd.brightness_mode = display::BrightnessMode{2};
 	TEST_ASSERT_FALSE(is_valid(odd));
-	odd = {};
-	odd.reserved = 1;
-	TEST_ASSERT_FALSE(is_valid(odd));
+}
+
+CASE(pressure_unit,
+	 "The pressure unit is hPa or inHg, and the reserved 0 of before reads as "
+	 "hPa") {
+	UiSettings settings;
+	settings.pressure_unit = display::PressureUnit::inhg;
+	TEST_ASSERT_TRUE(is_valid(settings));
+	settings.pressure_unit = display::PressureUnit{2};
+	TEST_ASSERT_FALSE(is_valid(settings));
+
+	uint8_t stored[sizeof(UiSettings)];
+	std::memcpy(stored, &settings, sizeof stored);
+	stored[offsetof(UiSettings, pressure_unit)] = 0;
+	const std::optional<UiSettings> read = UiSettings::decode(stored);
+	TEST_ASSERT_TRUE(read.has_value());
+	TEST_ASSERT_TRUE(read->pressure_unit == display::PressureUnit::hpa);
 }
 
 #ifndef ESP_PLATFORM
@@ -254,6 +269,7 @@ int main() {
 	RUN_TEST(flushed);
 	RUN_TEST(retried);
 	RUN_TEST(brightness);
+	RUN_TEST(pressure_unit);
 	return UNITY_END();
 }
 #endif

@@ -12,14 +12,10 @@
 #include "conversation.hpp"
 
 namespace remote {
-// The one Conversation with a device, on a thread of its own and at the time
-// of the computer. It ends with the first failure, a new Connection starts
-// over.
 class Connection {
    public:
 	struct Status {
 		airgrep_phase phase = AIRGREP_CONNECTING;
-		// Why it ended. Empty after a reboot that was asked for.
 		std::string error;
 		device::Hello hello{};
 		bool supports_component_reads = false;
@@ -28,7 +24,6 @@ class Connection {
 	};
 
 	using Open = std::function<std::unique_ptr<device::Transport>()>;
-	// open runs on the connection's thread.
 	explicit Connection(Open open);
 	~Connection();
 	Connection(const Connection&) = delete;
@@ -39,38 +34,19 @@ class Connection {
 	Status status() const;
 	// Unlike its address, never that of another Connection.
 	uint64_t id() const { return id_; }
-	// A picture every interval, or none for a zero interval. A read that takes
-	// longer than the interval is followed by the next one at once.
 	void watch(std::chrono::milliseconds interval);
 	bool take_new_picture(device::DeviceState& picture);
 	bool copy_latest_picture(device::DeviceState& picture) const;
-	// Asks the device to restart, or to restart into its bootloader. The
-	// Connection ends with it.
 	void reboot();
 	void enter_bootloader();
-	// From enter_bootloader on, for good.
 	bool entering_bootloader() const;
-	// Removes every setting the device stores, then restarts it: a factory
-	// reset. Without the removal there is no restart, the Connection ends
-	// with the reason.
 	void reset_settings();
 
-	// The settings of one display, as the bytes of the struct the device
-	// stores under the key. read_settings asks for them, settings_read hands
-	// them out once: empty when the device stores none under the key, nothing
-	// while there is no answer.
 	void read_settings(std::string key);
 	std::optional<std::vector<uint8_t>> settings_read();
-	// Writes them to the device. Of two that wait under one key the newer is
-	// written. A device that refuses them ends the Connection.
 	void write_settings(std::string key, std::vector<uint8_t> settings);
-	// Hands the device GNSS data in place of what its receiver says. Of two
-	// that wait the newer is sent.
 	void update_gnss(const adsbee::Gnss& gnss);
-	// Mutes a Target on the device, or ends its mute, in the order asked.
 	void set_muted(uint32_t address, traffic::Source source, bool muted);
-	// The device says the time of day and no date. The day its time belongs
-	// to: today, unless one is set.
 	void set_day(std::chrono::sys_days day);
 	std::chrono::sys_days day() const;
 

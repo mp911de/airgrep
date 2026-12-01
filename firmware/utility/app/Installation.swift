@@ -1,13 +1,11 @@
 import SwiftUI
 
-/// One install on one device: from its bootloader showing up on a serial port to its restart.
 @MainActor
 final class Installation: ObservableObject, Identifiable {
     enum Phase: Equatable {
         case waiting, connecting, erasing
         case writing(Double)
         case verifying, upgraded, restarting
-        /// How it ended otherwise, and what that means for the device.
         case cancelled(String), failed(String), rebootFailed(String)
     }
 
@@ -29,9 +27,7 @@ final class Installation: ObservableObject, Identifiable {
     private var work: Task<SerialPort?, Never>?
     private var rebootPort: SerialPort?
 
-    /// The USB identity of the ROM bootloader of an ESP32-S3, whose serial number is the factory MAC.
     nonisolated private static let bootloader = (vendor: 0x303A, product: 0x1001)
-    /// A device that restarts into its bootloader is back on the bus within a few seconds.
     nonisolated private static let appears = Duration.seconds(20)
 
     init(_ image: Maintenance.Image, on device: Device) {
@@ -46,7 +42,6 @@ final class Installation: ObservableObject, Identifiable {
         }
     }
 
-    /// Writes the image to the device, which is in its bootloader or on its way there.
     func start() {
         phase = .waiting
         let (phases, reporter) = AsyncStream.makeStream(of: Phase.self)
@@ -151,7 +146,6 @@ final class Installation: ObservableObject, Identifiable {
     }
 }
 
-/// How an install goes, for as long as it takes and until the user has read how it ended.
 struct InstallSheet: View {
     @ObservedObject var installation: Installation
     let close: () -> Void

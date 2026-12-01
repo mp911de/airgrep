@@ -10,6 +10,7 @@ list(
   ${CMAKE_CURRENT_LIST_DIR}/components/list_group_gen.c
   ${CMAKE_CURRENT_LIST_DIR}/components/list_row_gen.c
   ${CMAKE_CURRENT_LIST_DIR}/components/nav_bar_gen.c
+  ${CMAKE_CURRENT_LIST_DIR}/components/page_altimeter_gen.c
   ${CMAKE_CURRENT_LIST_DIR}/components/page_altitude_gen.c
   ${CMAKE_CURRENT_LIST_DIR}/components/page_callsign_gen.c
   ${CMAKE_CURRENT_LIST_DIR}/components/page_gen.c

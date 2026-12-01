@@ -11,23 +11,17 @@ function(fetch_daidalus)
     set(daidalus_sources "${DAIDALUS_SOURCES}" PARENT_SCOPE)
 endfunction()
 
-# airgrep: `real` of C++/include/Real.h is float. No computation may then run in double unseen.
 function(daidalus_single_precision target)
     target_compile_definitions(${target} PUBLIC DAIDALUS_SINGLE_PRECISION)
     target_compile_options(${target} PRIVATE -Werror=double-promotion -Wfloat-conversion)
 endfunction()
 
 if(ESP_PLATFORM)
-    # airgrep: conflicts are computed to be shown. A device without a display computes none, and
-    # for it this component is empty, as the display component is. Requirements cannot depend on
-    # sdkconfig, so both registrations name them.
     if(NOT CONFIG_AIRGREP_DISPLAY)
         idf_component_register(PRIV_REQUIRES airgrep)
         return()
     endif()
     fetch_daidalus()
-    # airgrep: conflicts/ is the engine the firmware calls, conflicts/conflicts.hpp its interface.
-    # NASA's sources stay behind it.
     idf_component_register(SRCS ${daidalus_sources} "conflicts/engine.cpp" "conflicts/traffic_filter.cpp"
             INCLUDE_DIRS "." PRIV_INCLUDE_DIRS "${daidalus_include}" PRIV_REQUIRES airgrep earth)
     if(NOT CONFIG_COMPILER_CXX_EXCEPTIONS)

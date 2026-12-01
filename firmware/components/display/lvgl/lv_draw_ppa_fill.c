@@ -3,12 +3,7 @@
  *
  */
 
-/* Copy of LVGL 9.6.0 src/draw/espressif/ppa/lv_draw_ppa_fill.c (MIT, see
- * LVGL's LICENCE.txt). firmware/CMakeLists.txt builds it in place of the
- * original. The one change: the picture width comes from the stride, as in
- * lv_draw_ppa_img.c, because CONFIG_LV_DRAW_BUF_STRIDE_ALIGN pads the rows
- * to the cache line the PPA needs. LVGL master still uses the width. Drop
- * this copy once LVGL takes the stride. */
+/* LVGL 9.6.0 src/draw/espressif/ppa/lv_draw_ppa_fill.c, MIT. See LVGL LICENCE.txt. */
 
 #include "lv_draw_ppa_private.h"
 #include "lv_draw_ppa.h"

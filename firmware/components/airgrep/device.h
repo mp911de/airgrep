@@ -7,8 +7,6 @@ using EspErrorCode = int;
 enum class Status : uint8_t { unknown, ok, off };
 constexpr size_t status_count = static_cast<size_t>(Status::off) + 1;
 
-// One rule for every driver State: usable while the last successful Poll is
-// at most 5 s old, so a single failed Poll changes nothing.
 constexpr int64_t kStateMaxAgeUs = 5000000;
 
 inline bool state_usable(int64_t updated_us, int64_t now_us) {

@@ -186,8 +186,6 @@ class UsbTransport : public Transport {
 		}
 	}
 
-	// A host read cannot split a USB packet, so it asks for whole packets. It
-	// ends with the last of them or with a shorter one.
 	bool read(std::vector<uint8_t>& bytes, size_t wanted,
 			  std::chrono::milliseconds timeout) override {
 		const size_t before = bytes.size();

@@ -286,7 +286,6 @@ static void draw(lv_event_t * e)
     if(indicator) {
         draw_bands(layer, &radar->track_bands, center, outer, bg);
     }
-    /* In an alert the alert bars stand where the tapes are. The hairline beside the radar keeps its column. */
     if(indicator && lv_subject_get_int(subject_alert) == 0) {
         draw_tape(layer, radar->tapes[RADAR_TAPE_SPEED], radar->tape_counts[RADAR_TAPE_SPEED], area.x1, center,
                   outer, bg);
@@ -403,7 +402,6 @@ static void draw_ring(lv_layer_t * layer, lv_point_t center, int32_t radius, int
     lv_draw_arc(layer, &arc);
 }
 
-/* The ring starts and ends on a dash at its label, so the label cuts none. */
 static void draw_dashed_ring(lv_layer_t * layer, lv_point_t center, int32_t radius, int32_t label_width,
                              lv_color_t color, lv_opa_t opa)
 {
@@ -455,7 +453,6 @@ static void draw_section(lv_layer_t * layer, lv_point_t center, int32_t outer, c
     int32_t hidden = (int32_t)ceilf(((float)label_width / 2.0f + RADAR_SECTION_LABEL_GAP_PX) / (float)outer /
                                     earth_radians_per_degree);
 
-    /* A section that begins left of the track meets the label on its second turn. */
     static const int32_t labels[] = {RING_LABEL_DEG, RING_LABEL_DEG + 360};
     int32_t start = from;
     for(uint32_t i = 0; i < 2; i++) {
@@ -502,13 +499,11 @@ static void draw_symbol(lv_layer_t * layer, lv_point_t at, const void * symbol, 
     radar_draw_symbol_image(layer, &image, &area);
 }
 
-/* The symbol is rounded to its pixel once, here: it must not sit a pixel off its place on a ring. */
 static void place(const radar_t * radar, uint32_t count, const radar_field_t * field, placed_t * placed)
 {
     radar_spot_t symbols[RADAR_MAX_TARGETS];
     radar_spot_t sizes[RADAR_MAX_TARGETS];
     radar_box_t labels[RADAR_MAX_TARGETS];
-    /* A dot between the digits of a label reads as part of the number, so the labels keep off the dots. */
     radar_spot_t dots[RADAR_MAX_TARGETS * RADAR_DOT_COUNT];
     radar_field_t with_dots = *field;
     with_dots.dots = dots;
@@ -545,8 +540,6 @@ static void place(const radar_t * radar, uint32_t count, const radar_field_t * f
     }
 }
 
-/* How far the digits lie below the box that places them. The box is as high as their line and centred on the symbol,
- * the digits stand on their baseline. */
 static int32_t label_drop(void)
 {
     int32_t line = lv_font_get_line_height(font_label);
@@ -569,7 +562,6 @@ static void place_bottom_ring_label(const char * text, lv_point_t center, int32_
     area->y2 = area->y1 + size.y - 1;
 }
 
-/* The text must live until it is drawn, which may be after this returns. */
 static void draw_text(lv_layer_t * layer, const char * text, const lv_font_t * font, lv_color_t color,
                       const lv_area_t * area)
 {
@@ -624,7 +616,6 @@ static void draw_stroke_mask(lv_layer_t * layer, lv_point_t at, const radar_tail
         lv_draw_buf_flush_cache(mask->draw_buf, NULL);
     }
     if(mask) {
-        /* LVGL releases this layer when its parent consumes the draw task. */
         lv_draw_image_dsc_t image;
         lv_draw_image_dsc_init(&image);
         image.src = mask;
@@ -638,7 +629,6 @@ static void draw_stroke_mask(lv_layer_t * layer, lv_point_t at, const radar_tail
     }
 }
 
-/* The coverage of LVGL's fully round rectangle as wide as a dot. Tinting at draw time serves every level and theme. */
 static const LV_ATTRIBUTE_MEM_ALIGN uint8_t
     dot_alpha[RADAR_DOT_SIZE_PX][LV_DRAW_BUF_STRIDE(RADAR_DOT_SIZE_PX, LV_COLOR_FORMAT_A8)] = {
 #if RADAR_DOT_SIZE_PX == 6
@@ -704,9 +694,6 @@ static void draw_track(lv_layer_t * layer, const radar_t * radar, const placed_t
     }
 }
 
-/* A dash of the way out, from the middle of the radar. Painted pixel by pixel as a tail is: a line of the renderer ends
- * on whole pixels and would stand beside the ring it runs along. The ends are round, so the dash is drawn that much
- * shorter. */
 static void draw_dash(lv_layer_t * layer, lv_point_t center, radar_point_t from, radar_point_t to)
 {
     float length = hypotf(to.x - from.x, to.y - from.y);
@@ -736,8 +723,6 @@ static void draw_dashed_circle(lv_layer_t * layer, lv_point_t center, int32_t ra
     }
 }
 
-/* A wedge is a faint fill, so what lies on it stays readable. A limit is opaque, the colour of its level mixed
- * into the background: the fill beside it does not tint it. The way out is a gap, its edge is drawn later. */
 static void draw_bands(lv_layer_t * layer, const radar_track_bands_t * bands, lv_point_t center, int32_t outer,
                        lv_color_t bg)
 {
@@ -757,7 +742,6 @@ static void draw_bands(lv_layer_t * layer, const radar_track_bands_t * bands, lv
     }
 }
 
-/* The dashed edge of the way out lies on the rings, or the outer ring would hide the part that runs along it. */
 static void draw_way_out(radar_t * radar, lv_layer_t * layer, const radar_track_bands_t * bands,
                          lv_point_t center, int32_t outer)
 {
@@ -785,7 +769,6 @@ static void draw_way_out(radar_t * radar, lv_layer_t * layer, const radar_track_
     }
 }
 
-/* A tape has no scale. Its middle is what the own ship flies now, and the mark there never moves. */
 static void draw_tape(lv_layer_t * layer, const radar_tape_band_t * bands, uint32_t count, int32_t x, lv_point_t center,
                       int32_t outer, lv_color_t bg)
 {
@@ -815,7 +798,6 @@ static void draw_box(lv_layer_t * layer, int32_t x1, int32_t y1, int32_t x2, int
     lv_draw_rect(layer, &box, &area);
 }
 
-/* The preventive level is the accent: grey is the colour of other traffic and of the empty tape. */
 static lv_color_t band_color(radar_band_level_t level)
 {
     switch(level) {

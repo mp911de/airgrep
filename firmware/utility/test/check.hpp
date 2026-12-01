@@ -21,7 +21,6 @@ inline void record(bool passed, const char* file, int line, const char* what) {
 	}
 }
 
-// A small integer prints as a number, not as a character.
 template <typename Value>
 decltype(auto) printable(const Value& value) {
 	if constexpr (std::is_integral_v<Value>) {

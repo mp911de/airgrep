@@ -15,8 +15,6 @@
 #include "esp_psram.h"
 #endif
 
-// ESP-IDF places this immediately after esp_app_desc_t in the first image
-// segment.
 static const char board_description[]
 	__attribute__((section(".rodata_custom_desc"), aligned(1))) =
 		"airgrep-board:" CONFIG_AIRGREP_BOARD_NAME;

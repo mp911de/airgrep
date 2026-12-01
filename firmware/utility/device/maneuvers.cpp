@@ -95,7 +95,6 @@ Place along(double track_deg, double distance) {
 			distance * std::cos(track_deg * earth::radians_per_degree<double>)};
 }
 
-// The track of a maneuver at a time, against the own one at the meeting.
 double track(const Maneuver& maneuver, double time) {
 	return maneuver.track_deg +
 		   maneuver.turn_dps *
@@ -103,7 +102,6 @@ double track(const Maneuver& maneuver, double time) {
 				maneuver.turn_from_s);
 }
 
-// Where a maneuver is at a time, from where its turn begins.
 Place flown_to(const Maneuver& maneuver, double time) {
 	const double mile_per_s = maneuver.speed_kt / 3600;
 	const double from = maneuver.turn_from_s;
@@ -144,7 +142,6 @@ size_t flown(long encounter) {
 State own(double seconds) {
 	const double lap = 2 * kEncounterS;
 	const double phase = std::fmod(seconds, lap);
-	// The second half of the lap is the first one, turned around.
 	const double side = phase < kEncounterS ? 1 : -1;
 	const double within = std::fmod(phase, kEncounterS);
 	const double eastbound = side > 0 ? 90 : 270;

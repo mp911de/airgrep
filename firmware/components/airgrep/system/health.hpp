@@ -66,8 +66,6 @@ struct HealthInputs {
 };
 
 uint32_t evaluate_health(power_mode_t mode, const HealthInputs& s);
-// True once every component the mode needs is ready, so a check after a mode
-// change need not wait for the periodic one.
 bool ready(power_mode_t mode, const HealthInputs& s);
 void format(uint32_t mask, char* out, size_t size);
 }

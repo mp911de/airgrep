@@ -9,7 +9,6 @@
 	>
 		<status_header name="header" />
 
-		<!-- 16 points at each side stay free for the alert bars, so nothing moves in an alert. -->
 		<lv_obj
 			name="radar_area"
 			x="0"
@@ -50,7 +49,6 @@
 			>
 				<remove_theme selector="main" />
 			</lv_obj>
-			<!-- Without a position the device is of no use, so this state is loud. -->
 			<lv_label
 				name="no_fix"
 				translation_tag="no_gps_fix"
@@ -66,7 +64,6 @@
 				style_pad_top="{no_fix_pad_top}"
 				style_pad_bottom="{no_fix_pad_bottom}"
 			/>
-			<!-- While tracks show, the button carries a ring and the filled symbol, both in tint. -->
 			<lv_obj
 				name="track"
 				align="top_right"
@@ -100,7 +97,6 @@
 				/>
 				<set_subject_event subject="subject_track_history" value="{!subject_track_history}" trigger="clicked" />
 			</lv_obj>
-			<!-- At the end of the ranges a zoom button fades to the colour of the grid and takes no tap. -->
 			<lv_obj
 				name="zoom_out"
 				align="bottom_left"
@@ -161,5 +157,6 @@
 		<page_time_zone name="page_time_zone" />
 		<page_zones name="page_zones" />
 		<page_altitude name="page_altitude" />
+		<page_altimeter name="page_altimeter" />
 	</view>
 </screen>

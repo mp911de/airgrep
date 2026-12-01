@@ -1,7 +1,3 @@
-# What runs on a computer: the airgrep Utility application and the C++ tools that talk to a device.
-# Uses ESP-IDF's Component Manager for LVGL and the native macOS toolchain for the application.
-#
-#   cmake --workflow --preset utility-macos
 cmake_minimum_required(VERSION 3.27)
 # Homebrew builds its libraries for the macOS they are installed on, so the application runs on nothing
 # older.
@@ -15,14 +11,12 @@ set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${version_file}"
 file(STRINGS "${version_file}" release)
 project(airgrep-utility VERSION "${release}" LANGUAGES C CXX OBJCXX Swift)
 
-# The user interface is drawn in software, so it is built for speed unless asked otherwise.
 if (NOT CMAKE_BUILD_TYPE)
     set(CMAKE_BUILD_TYPE RelWithDebInfo CACHE STRING "" FORCE)
 endif ()
 set(CMAKE_CXX_STANDARD 23)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_POSITION_INDEPENDENT_CODE ON)
-# For clangd, see ../.clangd.
 set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 
 find_package(PkgConfig REQUIRED)
@@ -32,11 +26,8 @@ get_filename_component(FIRMWARE_DIR "${CMAKE_CURRENT_SOURCE_DIR}/.." ABSOLUTE)
 set(DISPLAY_DIR "${FIRMWARE_DIR}/components/display")
 set(AIRGREP_DIR "${FIRMWARE_DIR}/components/airgrep")
 set(warnings -Wall -Wextra -Wshadow -Wshorten-64-to-32 -Werror)
-# The LVGL Editor's templates declare what a file may not use, and carry a number through a pointer. Its
-# files are held to every other warning.
 set(generated_warnings -Wno-unused-variable -Wno-unused-but-set-variable -Wno-unused-parameter -Wno-unused-function
         -Wno-shorten-64-to-32)
-# What the LVGL Editor and the font tool write. Neither the format check nor clang-tidy reads it.
 set(not_hand_written "_gen\\.[ch]$|/(fonts|images)/([^/]+/)?[^/]+_data\\.c$")
 set(APP "airgrep Utility")
 set(APP_DIR "${CMAKE_CURRENT_BINARY_DIR}")
@@ -71,20 +62,14 @@ endif ()
 include("${FIRMWARE_DIR}/tools/lvgl-glyphs.cmake")
 airgrep_lvgl_glyphs(lvgl "${lvgl_SOURCE_DIR}")
 
-# The conflict engine of the display: NASA's DAIDALUS, the firmware component, as the firmware builds it without files.
 add_subdirectory("${FIRMWARE_DIR}/components/daidalus" daidalus EXCLUDE_FROM_ALL)
 enable_testing()
 add_subdirectory("${FIRMWARE_DIR}/tests/host" host)
 
-# Every target from here on is linted: clang-tidy runs with ../.clang-tidy beside each compilation, and
-# a finding stops the build. LVGL, DAIDALUS and the tests of tests/host are defined above and are not
-# linted. Swift has no clang-tidy. Homebrew's llvm comes first: the clang-tidy of the IDF does not know macOS.
 find_program(CLANG_TIDY_EXECUTABLE NAMES clang-tidy HINTS /opt/homebrew/opt/llvm/bin /usr/local/opt/llvm/bin)
 if (NOT CLANG_TIDY_EXECUTABLE)
     message(FATAL_ERROR "clang-tidy not found. Install it with: brew install llvm")
 endif ()
-# With -p it reads each command from the compilation database, and so the headers of the compiler that
-# builds. Without, it takes the C++ library of its own llvm.
 set(CMAKE_C_CLANG_TIDY "${CLANG_TIDY_EXECUTABLE}" -p "${CMAKE_BINARY_DIR}")
 set(CMAKE_CXX_CLANG_TIDY "${CLANG_TIDY_EXECUTABLE}" -p "${CMAKE_BINARY_DIR}")
 set(CMAKE_OBJCXX_CLANG_TIDY "${CLANG_TIDY_EXECUTABLE}" -p "${CMAKE_BINARY_DIR}")
@@ -96,12 +81,9 @@ add_library(conflict STATIC "${FIRMWARE_DIR}/components/daidalus/conflicts/engin
         "${FIRMWARE_DIR}/components/daidalus/conflicts/traffic_filter.cpp")
 target_include_directories(conflict PUBLIC "${FIRMWARE_DIR}/components/daidalus" PRIVATE "${AIRGREP_DIR}")
 target_link_libraries(conflict PUBLIC earth PRIVATE daidalus)
-# NASA's headers are not held to the project's warnings.
 set_target_properties(daidalus PROPERTIES SYSTEM TRUE)
 target_compile_options(conflict PRIVATE ${warnings})
 
-# The hardware free part of the firmware a host shares with it: the States as the device holds them,
-# the protocol that carries them and the ViewState a display shows of them.
 add_library(firmware STATIC
         "${FIRMWARE_DIR}/main/daidalus/detection.cpp" "${FIRMWARE_DIR}/main/display/display_model.cpp"
         "${FIRMWARE_DIR}/main/daidalus/monitor.cpp"
@@ -123,8 +105,6 @@ target_include_directories(firmware PUBLIC
 target_compile_options(firmware PRIVATE ${warnings})
 target_link_libraries(firmware PUBLIC conflict earth)
 
-# Everything that talks to a device, over USB or to an emulated one that the firmware's protocol code
-# serves. One library, so the application and the displays it loads share one conversation.
 add_library(core SHARED
         device/session.cpp
         device/usb.cpp
@@ -152,7 +132,6 @@ airgrep_licenses("${CMAKE_CURRENT_BINARY_DIR}" "${lvgl_SOURCE_DIR}")
 
 file(GLOB variants RELATIVE "${DISPLAY_DIR}/variants" CONFIGURE_DEPENDS "${DISPLAY_DIR}/variants/*/variant.hpp")
 list(TRANSFORM variants REPLACE "/variant\\.hpp$" "")
-# One LVGL pool for every display: the largest one that the firmware of a display configures.
 set(lvgl_pool_bytes 0)
 foreach (variant ${variants})
     set(variant_config "${DISPLAY_DIR}/variants/${variant}/sdkconfig")
@@ -204,9 +183,6 @@ foreach (variant ${variants})
     endif ()
 endforeach ()
 
-# The application: SwiftUI around the libraries above. It carries its icon, its credits and the
-# partition table of the firmware it was built with, which says where an image is written.
-# CMake copies no resources into the bundle of a Swift executable, so each has its own rule.
 set(contents_dir "${CMAKE_CURRENT_BINARY_DIR}/${APP}.app/Contents")
 set(resources_dir "${contents_dir}/Resources")
 set(utility_bundle_id biz.paluch.airgrep.utility)
@@ -222,7 +198,6 @@ add_custom_command(OUTPUT "${icon}"
         DEPENDS app/icon.swift app/IconGrid.swift "${logo}"
         VERBATIM)
 set(resources "${icon}")
-# Ninja needs a rule to restore the plist when the bundle is rebuilt.
 add_custom_command(OUTPUT "${contents_dir}/Info.plist"
         COMMAND "${CMAKE_COMMAND}" -E copy "${CMAKE_CURRENT_BINARY_DIR}/Info.plist" "${contents_dir}/Info.plist"
         DEPENDS "${CMAKE_CURRENT_BINARY_DIR}/Info.plist"
@@ -282,7 +257,6 @@ add_executable(airgrep-utility MACOSX_BUNDLE
 target_compile_options(airgrep-utility PRIVATE -parse-as-library)
 target_compile_options(airgrep-utility PRIVATE -import-objc-header "${CMAKE_CURRENT_SOURCE_DIR}/app/bridge.h")
 target_link_libraries(airgrep-utility PRIVATE core)
-# The application loads the displays by name, so nothing but this says it needs them.
 add_dependencies(airgrep-utility ${displays} resources utility-version)
 set_target_properties(airgrep-utility PROPERTIES
         OUTPUT_NAME "${APP}"
@@ -291,10 +265,6 @@ set_target_properties(airgrep-utility PROPERTIES
         MACOSX_BUNDLE_INFO_PLIST "${CMAKE_CURRENT_BINARY_DIR}/Info.plist"
         BUILD_RPATH "@executable_path/../Frameworks")
 
-# The bundle is signed as a whole once all its parts are in it. macOS refuses a bundle whose
-# signature covers the executable alone, and one that holds what the Swift compiler leaves beside
-# an executable it builds.
-# Sign each library before its dependents link against it.
 foreach (library core ${displays})
     add_custom_command(TARGET ${library} POST_BUILD
             COMMAND codesign --force --sign - "$<TARGET_FILE:${library}>" VERBATIM)
@@ -314,10 +284,7 @@ add_custom_command(OUTPUT "${signed}"
         VERBATIM)
 add_custom_target(utility-macos ALL DEPENDS "${signed}")
 
-# Installer disk image with Retina Cockpit Dark background and Applications link. Built on demand
-# via utility-dmg (or the utility-macos-dmg preset) so regular dev builds stay fast.
 set(dmg_background "${CMAKE_CURRENT_BINARY_DIR}/dmg-background.tiff")
-# The window in points: its width and height, the centres of the two icons, and their size.
 set(dmg_geometry 600 400 170 430 215 104)
 set(logo_dark "${FIRMWARE_DIR}/../assets/logo-dark-1280.png")
 add_custom_command(OUTPUT "${dmg_background}"
@@ -352,7 +319,6 @@ add_custom_command(OUTPUT "${dmg_file}"
         VERBATIM)
 add_custom_target(utility-dmg DEPENDS "${dmg_file}")
 
-# ctest -L picks a group: display, device and what tests/host/ names.
 foreach (test device usb_layout remote remote_conflicts)
     add_executable(test_${test} test/test_${test}.cpp)
     target_compile_options(test_${test} PRIVATE ${warnings})
@@ -360,7 +326,6 @@ foreach (test device usb_layout remote remote_conflicts)
     add_test(NAME ${test} COMMAND test_${test})
     set_tests_properties(${test} PROPERTIES LABELS device)
 endforeach ()
-# tools/airgrep.py reads the HELLO frame that the firmware's encoder writes.
 add_executable(hello_frame test/hello_frame.cpp)
 target_compile_options(hello_frame PRIVATE ${warnings})
 target_link_libraries(hello_frame PRIVATE core)
@@ -396,8 +361,6 @@ foreach (display IN LISTS displays)
     add_test(NAME abi-${display} COMMAND test_app "$<TARGET_FILE:${display}>" --abi)
     set_tests_properties(abi-${display} PROPERTIES LABELS display)
 endforeach ()
-# No object takes a touch from the target it lies in. The objects of a variant are linked in: a display library
-# keeps its object tree to itself.
 foreach (variant ${variants})
     add_executable(test_touch_${variant} test/test_touch.cpp app/display.cpp)
     target_compile_options(test_touch_${variant} PRIVATE ${warnings})
@@ -413,8 +376,6 @@ foreach (variant ${variants})
     add_test(NAME dark-${variant} COMMAND test_dark_${variant})
     set_tests_properties(dark-${variant} PROPERTIES LABELS display)
 endforeach ()
-# Where the radar puts tails, dots, sections, bands and labels: pixels only. Each part is built alone for each display
-# that has the radar, with the sizes of that display. LVGL gives the point constants their header and is not called.
 foreach (variant ${ui_variants})
     get_target_property(radar_sizes ${variant}-objects INTERFACE_COMPILE_DEFINITIONS)
     list(FILTER radar_sizes INCLUDE REGEX "^(AIRGREP_UI_COMPILE_TARGET=|LV_LVGL_H_INCLUDE_SIMPLE$)")
@@ -443,10 +404,6 @@ target_link_libraries(test_conflict_monitor PRIVATE firmware)
 add_test(NAME conflict_monitor COMMAND test_conflict_monitor)
 set_tests_properties(conflict_monitor PROPERTIES LABELS display)
 
-# Formatting gates the build: every target waits for the check, LVGL and DAIDALUS included. It reads
-# the C and C++ sources that the targets above name, so what is compiled is what is checked, and the
-# headers of utility/, which no target names. The files of the Editor and of the build keep their
-# own form, and so do DAIDALUS and the allocator of LVGL that each display builds.
 find_program(CLANG_FORMAT_EXECUTABLE NAMES clang-format REQUIRED)
 file(GLOB format_sources CONFIGURE_DEPENDS "*.h" "*.hpp" "app/*.h" "app/*.hpp" "device/*.hpp" "remote/*.hpp" "test/*.hpp")
 get_property(targets DIRECTORY PROPERTY BUILDSYSTEM_TARGETS)

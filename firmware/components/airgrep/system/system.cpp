@@ -97,8 +97,6 @@ void check_health() {
 	}
 }
 
-// Starts every driver again that stopped on a failure or never showed up. A
-// driver that polls ignores the call.
 esp_err_t start_watchdog() {
 	auto periodic = loop::schedule_periodic(
 		kWatchdogPeriodMs, {"system watchdog", [](loop::Handle, loop::Value&) {

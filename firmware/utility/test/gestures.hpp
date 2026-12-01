@@ -23,12 +23,10 @@ struct GnssReport {
 struct DeviceTime {
 	uint32_t elapsed_ms{};
 };
-// The device restarts.
 struct Restart {};
 using Step = std::variant<Touch, Wait, GnssReport, DeviceTime, Restart>;
 constexpr uint32_t kGestureMs = 900, kDownMs = 100, kTapUpMs = 200,
 				   kLockMs = 200, kArrivedMs = 500, kDragUpMs = 600;
-// The first move alone passes the scroll lock of LVGL.
 constexpr int32_t kLockStep = 17;
 
 inline std::optional<Step> parse(std::string_view text) {

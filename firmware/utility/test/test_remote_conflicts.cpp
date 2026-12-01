@@ -173,8 +173,6 @@ void a_continuing_encounter_keeps_its_completed_guidance() {
 	engine.alert(conflict_input(picture), true);
 	await_update(engine, found, 1, true);
 
-	// Read exactly after alerting has cleared its working bands and before
-	// recalculation.
 	std::promise<void> start, paused, resume;
 	engine.loop().submit([&] { start.get_future().wait(); });
 	picture = flight.next_picture();

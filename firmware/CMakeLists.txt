@@ -21,8 +21,6 @@ endif()
 set(version_file "${CMAKE_CURRENT_SOURCE_DIR}/version.txt")
 set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${version_file}")
 file(STRINGS "${version_file}" AIRGREP_VERSION)
-# The app version carries the release and the commit: 0.1.0-g7e77b6b-dirty. The IDF reads it
-# at configure time, so a new commit shows up after the next reconfigure. 32 characters max.
 execute_process(COMMAND git rev-parse --short HEAD WORKING_DIRECTORY ${CMAKE_SOURCE_DIR}
         OUTPUT_VARIABLE AIRGREP_COMMIT OUTPUT_STRIP_TRAILING_WHITESPACE ERROR_QUIET)
 execute_process(COMMAND git status --porcelain --untracked-files=no WORKING_DIRECTORY ${CMAKE_SOURCE_DIR}
@@ -37,13 +35,11 @@ endif()
 if(NOT DEFINED ENV{IDF_PATH})
     message(FATAL_ERROR "Activate ESP-IDF first: source ~/.espressif/tools/activate_idf_v6.1.sh")
 endif()
-# Each preset mixin names the fragment of one axis, so mixins combine. A later fragment wins.
 set(SDKCONFIG_DEFAULTS sdkconfig.defaults ${AIRGREP_BOARD_CONFIG} ${AIRGREP_DISPLAY_CONFIG}
         ${AIRGREP_MODE_CONFIG} ${AIRGREP_CONSOLE_CONFIG} ${AIRGREP_SERVICE_CONFIG} ${AIRGREP_DEBUG_CONFIG})
 include($ENV{IDF_PATH}/tools/cmake/project.cmake)
 idf_build_set_property(DEPENDENCIES_LOCK dependencies.lock.${IDF_TARGET})
 idf_build_set_property(MINIMAL_BUILD ON)
-# Requirements are resolved in a script-mode pass that cannot see cache variables.
 idf_build_set_property(AIRGREP_TEST "${AIRGREP_TEST}")
 project(airgrep)
 
@@ -117,8 +113,6 @@ add_custom_target(format-check
         COMMENT "Checking C/C++ formatting"
         VERBATIM)
 
-# Formatting gates the build: nothing compiles before the check has passed, the IDF's components and
-# the bootloader, a build of its own, included.
 function(wait_for_format_check directory)
     get_property(targets DIRECTORY "${directory}" PROPERTY BUILDSYSTEM_TARGETS)
     foreach(target ${targets})
@@ -134,9 +128,6 @@ function(wait_for_format_check directory)
 endfunction()
 wait_for_format_check("${CMAKE_SOURCE_DIR}")
 
-# The firmware builds with the clang toolchain, which the presets select, and runs clang-tidy with
-# .clang-tidy on the project components. A finding stops the build. The clang-tidy beside the compiler
-# knows its target.
 if(NOT CMAKE_C_COMPILER_ID MATCHES "Clang")
     message(FATAL_ERROR "The firmware builds with the clang toolchain. Configure with a preset of CMakePresets.json.")
 endif()
@@ -149,9 +140,6 @@ if(NOT CLANG_TIDY_EXECUTABLE)
     message(FATAL_ERROR "No clang-tidy beside ${CMAKE_C_COMPILER}. Install the esp-clang of the ESP-IDF tools.")
 endif()
 
-# Project components only. IDF compiles with -Werror and its own sources shadow, and so does DAIDALUS:
-# of the daidalus component only what is in its directory is held to them, NASA's sources are fetched.
-# The managed components are in this directory and are not project code.
 idf_build_get_property(components BUILD_COMPONENTS)
 if(console IN_LIST components)
     idf_component_get_property(console_lib console COMPONENT_LIB)

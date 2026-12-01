@@ -1,5 +1,3 @@
-# Every test of the airgrep component, and after its file the sources under test that a computer
-# compiles with it. DEVICE marks a test that runs on the device only, HOST one that runs on a computer only.
 airgrep_test(test_adsbee_protocol.cpp adsbee/adsbee_protocol.cpp)
 airgrep_test(test_adsbee_time.cpp adsbee/adsbee_time.cpp)
 airgrep_test(test_barometer.cpp baro/bmp580_i2c.cpp)

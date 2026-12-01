@@ -268,8 +268,6 @@ void placement() {
 	const display::Target& target = shown.traffic[0];
 	CHECK_EQUAL(std::string_view("NORTH"), target.callsign);
 	CHECK(target.distance_nm > 2.99f && target.distance_nm < 3.01f);
-	// Flying east, north is to the left and a southbound target crosses to
-	// the right.
 	CHECK_EQUAL(270, target.bearing_deg);
 	CHECK(target.track_valid);
 	CHECK_EQUAL(90, target.track_deg);
@@ -291,6 +289,23 @@ void relative_altitude_compares_heights_above_the_ellipsoid() {
 	CHECK(device.map().traffic[0].relative_altitude_hundreds_ft == -4);
 	CHECK(device.map().traffic[0].vertical_trend ==
 		  traffic::VerticalTrend::level);
+}
+
+void altimeter_inputs() {
+	Device device;
+	device.barometer.pressure_hpa = 932.3f;
+	device.adsbee.last_gnss_report.position.altitude_ft = 2350;
+	const display::ViewState shown = device.map();
+	CHECK(shown.pressure_hpa == 932.3f);
+	CHECK(shown.gnss_msl_ft == 2350);
+
+	device.adsbee.last_gnss_report.position.fix = adsbee::Fix::fix_2d;
+	CHECK(!device.map().gnss_msl_ft);
+	device.barometer.pressure_hpa = 0;
+	CHECK(!device.map().pressure_hpa);
+	device.barometer.pressure_hpa = 932.3f;
+	device.barometer.status = Status::off;
+	CHECK(!device.map().pressure_hpa);
 }
 
 void altitude_filter() {
@@ -701,8 +716,6 @@ void equal_distance_sorts_by_address() {
 
 void tracks() {
 	Device device;
-	// Two miles north and one east of the own ship, which flies east: on its
-	// left and ahead of it.
 	traffic::Target& target = device.add("TRACK", 0x111111, 2, 3000);
 	target.longitude = from_own_ship(1, 90).longitude;
 	target.direction_valid = target.speed_valid = true;
@@ -723,7 +736,6 @@ void tracks() {
 	}
 	display::Target shown = device.map().traffic[0];
 	CHECK_EQUAL(10, shown.tail_count);
-	// North is to the left of an own ship that flies east, east is ahead.
 	CHECK(near(-2, shown.tail[0].right_nm));
 	CHECK(near(1, shown.tail[0].ahead_nm));
 	CHECK(near(-1.7f, shown.tail[9].right_nm));
@@ -795,7 +807,6 @@ void retained_targets_keep_their_own_history() {
 			CHECK_EQUAL(target.tail[0].ahead_nm, target.tail[age].ahead_nm);
 		}
 	}
-	// A muted replacement must also drop the history queued for its old slot.
 	device.traffic.back().target.muted = true;
 	shown = device.map();
 	CHECK_EQUAL(6u, shown.traffic.front().address);
@@ -838,6 +849,7 @@ int main() {
 		TEST(health_levels),
 		TEST(device_facts),
 		TEST(placement),
+		TEST(altimeter_inputs),
 		TEST(altitude_filter),
 		TEST(target_at_rest_beyond_ring_is_marked),
 		TEST(alerting_result_overrides_target_at_rest),

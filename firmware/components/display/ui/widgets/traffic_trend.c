@@ -7,8 +7,6 @@
     #include "lvgl_private/lvgl_private.h"
 #endif
 
-/* The sketch's 1.65-unit corner radius in a 12-unit view box. The three arc centres
- * form a sharp triangle. Distance from it defines both the rounded fill and its outline. */
 static float coverage(float x, float y, float radius)
 {
     const float corner = TRAFFIC_TREND_SIZE * (1.65f / 12);

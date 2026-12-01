@@ -42,13 +42,9 @@ PROJECT = Path(__file__).parent.parent
 PIXEL = 64
 # Where the optical size axis of Inter ends. A larger font takes this one.
 OPSZ_MAX = 32
-# What a screen may show: Latin 1, punctuation, arrows and geometric shapes.
 CHARACTERS = [*range(0x20, 0x7F), *range(0xA0, 0x100), *range(0x2010, 0x2040), 0x20AC, *range(0x2190, 0x2200),
               0x2212, *range(0x25A0, 0x2600)]
-# For the weight a font draws, the weight of the design. The font keeps the advances of that one, so a line is as
-# wide as the design lays it out.
 DESIGN_WEIGHT = {550: 500, 650: 600}
-# A straight vertical edge at least this many pixels long belongs to a stem.
 STEM_PIXELS = 3
 
 
@@ -177,7 +173,6 @@ def fit_stems(font):
 
 
 def instance(source, size, axis, pixels):
-    # Without a time stamp of its own, the same source makes the same file.
     font = instancer.instantiateVariableFont(TTFont(source, recalcTimestamp=False),
                                              {"opsz": min(size, OPSZ_MAX), "wght": axis})
     tabular(font)

@@ -21,7 +21,6 @@ void radar_grid_release(radar_grid_cache_t **cache)
 
 static bool layer_ready(lv_layer_t *layer)
 {
-    /* With no draw threads, software and the blocking PPA both finish in dispatch. */
     const lv_draw_buf_t *buf = layer->draw_buf;
     if(LV_USE_OS != LV_OS_NONE || LV_USE_DRAW_SW_ASM != LV_DRAW_SW_ASM_NONE ||
        layer->color_format != LV_COLOR_FORMAT_RGB565 || layer->opa != LV_OPA_COVER || layer->recolor.alpha ||
@@ -36,7 +35,6 @@ static bool layer_ready(lv_layer_t *layer)
         return false;
     }
 #endif
-    /* Finish earlier work in paint order. A task being configured by a draw event has no unit yet. */
     unsigned waiting = 0;
     for(const lv_draw_task_t *task = layer->draw_task_head; task; task = task->next) {
         if(task->state == LV_DRAW_TASK_STATE_FINISHED || task->state == LV_DRAW_TASK_STATE_FAILED) {
@@ -62,7 +60,6 @@ static bool layer_ready(lv_layer_t *layer)
     return true;
 }
 
-/* Each row holds runs of nonzero RGB565 blend weights: x (little endian), length, weights. */
 static size_t encode(const lv_draw_buf_t *mask, radar_grid_cache_t *cache)
 {
     unsigned width = mask->header.w;

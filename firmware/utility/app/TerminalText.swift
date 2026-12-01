@@ -1,14 +1,9 @@
-/// What a terminal shows of the bytes a console sends: the text, with the line under the cursor
-/// edited by the escape sequences of the firmware's line editor. Colours are dropped.
 struct TerminalText {
     static let defaultColumns = 120
-    /// A control sequence has a few numbers. What an endless one sends beyond this is dropped.
     static let parametersKept = 32
-    /// Finished lines beyond this are dropped from the top, a part of them at a time.
     static let kept = 5000, dropped = 1000
 
     private(set) var finishedLines: [String] = []
-    /// Counts the times lines were dropped, after which a line is not where it was.
     private(set) var drops = 0
     private(set) var cursorLine: [Character] = []
     private(set) var cursorColumn = 0
@@ -20,7 +15,6 @@ struct TerminalText {
 
     var text: String { finishedLines.map { $0 + "\n" }.joined() + String(cursorLine) }
 
-    /// Forgets everything printed. A line is not where it was, as after a drop.
     mutating func clear() {
         finishedLines = []
         cursorLine = []
@@ -31,7 +25,6 @@ struct TerminalText {
         drops += 1
     }
 
-    /// Takes what the device sent and returns what a terminal answers, which is empty unless it was asked.
     mutating func feed(_ bytes: [UInt8], columns: Int = Self.defaultColumns) -> [UInt8] {
         let columns = max(columns, 1)
         var answer: [UInt8] = []
@@ -113,7 +106,6 @@ struct TerminalText {
         cursorColumn += 1
     }
 
-    /// A control sequence by its last character, with the numbers before it.
     private mutating func control(_ final: Character, columns: Int) -> [UInt8] {
         let numbers = parameters.split(separator: ";").map { part in
             max(Int(part) ?? (part.allSatisfy(\.isNumber) ? Int.max : 0), 0)
@@ -130,10 +122,8 @@ struct TerminalText {
             default: cursorLine = []
             }
         case "J" where numbers.first == 2:
-            // A cleared screen keeps what scrolled off it. Here everything printed has.
             if !cursorLine.isEmpty { leaveLine() }
         case "n" where numbers.first == 6:
-            // The line editor learns the width by moving far right and asking where the cursor is.
             return Array("\u{1B}[1;\(cursorColumn + 1)R".utf8)
         default: break
         }

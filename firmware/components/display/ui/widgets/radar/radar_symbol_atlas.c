@@ -225,7 +225,6 @@ bool radar_symbol_atlas_warm_next(lv_display_t * display, bool simple, unsigned 
     const unsigned index = bucket - 1;
     const void * symbol = NULL;
     if(simple) {
-        /* Targets without a track use the unknown symbol at zero degrees. */
         symbol = index == DIRECTIONS ? symbol_unknown : symbol_simple;
     }
     else {

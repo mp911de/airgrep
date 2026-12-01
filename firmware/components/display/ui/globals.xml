@@ -1,10 +1,7 @@
 <globals>
-	<!-- Tokens of docs/ui-design/design-language.md. A theme is a value set: light_* and dark_* hold the
-	     values, the color_* subjects hold the active set and are what screens use. -->
 	<consts>
 		<int name="hairline" value="1" />
 		<int name="header_letter_space" value="1" help="Of the uppercase headers, one pixel on every display" />
-		<!-- Mixed into what a finger holds. Mid grey darkens a light theme and lightens a dark one. -->
 		<color name="pressed" value="0x808080" />
 		<int name="pressed_opacity_u8" value="64" />
 		<color name="light_bg" value="0xffffff" />
@@ -33,7 +30,6 @@
 		<color name="dark_grid" value="0x48484a" />
 		<color name="light_control" value="0xe5e5ea" />
 		<color name="dark_control" value="0x2c2c2e" />
-		<!-- The dots of the logo, as in assets/logo.svg and assets/logo-dark.svg. -->
 		<color name="light_logo_dot" value="0xaeaeb2" />
 		<color name="dark_logo_dot" value="0x636366" />
 		<color name="light_on_green" value="0xffffff" />
@@ -48,8 +44,6 @@
 		<color name="dark_pill_flarm_label" value="0x8cc8ff" />
 	</consts>
 
-	<!-- A size in a screen is a point constant, p8 is 8 points. Each display says here what its points are in
-	     pixels, so every size is a whole number of them. -->
 	<consts if_target="touch_800x480">
 		<int name="p1" value="1" />
 		<int name="p2" value="2" />
@@ -84,6 +78,7 @@
 		<int name="p126" value="126" />
 		<int name="p148" value="148" />
 		<int name="p210" value="210" />
+		<int name="p216" value="216" />
 		<int name="p232" value="232" />
 		<int name="p240" value="240" />
 		<int name="p248" value="248" />
@@ -109,18 +104,13 @@
 		<int name="qr_size" value="165" help="33 modules of p5 each" />
 		<int name="battery_nub" value="6" />
 		<int name="battery_terminal_radius" value="1" />
-		<!-- From the right edge of the header battery to a symbol that lies on its middle. -->
 		<int name="bolt_cut_inset" value="8" />
 		<int name="bolt_inset" value="10" />
 		<int name="battery_slash_inset" value="3" />
-		<!-- What the bitmap of a slashed symbol is wider than its plain one, at each side. -->
 		<int name="speaker_slash_grown" value="2" />
 		<int name="wifi_slash_grown" value="1" />
 		<int name="bell_slash_grown" value="1" />
 		<int name="header_symbol_half_pixel" value="0" help="1 where a header symbol of 26 points is odd in pixels: flex centres it on the upper pixel, the design on the lower one" />
-		<!-- A text of the design stands in a line as tall as its font size, a label in one as tall as the ink of its font.
-		     These place a label so that both have one baseline: the place in the design, plus the baseline of the font
-		     file in its line, less the ascent in font_*_data.c. -->
 		<int name="startup_unit_y" value="263" />
 		<int name="startup_greeting_y" value="346" />
 		<int name="charge_y" value="0" />
@@ -129,6 +119,8 @@
 		<int name="traffic_title_y" value="4" />
 		<int name="traffic_pill_y" value="35" />
 		<int name="traffic_pill_pad_ver" value="1" />
+		<int name="baro_pill_pad_ver" value="1" help="The pill of the altimeter setting is 4 points higher and lower than font_title" />
+		<int name="suggestion_y" value="-2" help="Moves two labels of font_small, one on the other, onto lines of the design 4 points apart" />
 		<int name="text_line_top" value="1" help="From the top of a line of font_text 1.4 times its size down to its label" />
 		<int name="text_line_space" value="3" help="Between two labels of font_text, so that a line is 1.4 times its size" />
 	</consts>
@@ -166,6 +158,7 @@
 		<int name="p126" value="189" />
 		<int name="p148" value="222" />
 		<int name="p210" value="315" />
+		<int name="p216" value="324" />
 		<int name="p232" value="348" />
 		<int name="p240" value="360" />
 		<int name="p248" value="372" />
@@ -206,6 +199,8 @@
 		<int name="traffic_title_y" value="5" />
 		<int name="traffic_pill_y" value="52" />
 		<int name="traffic_pill_pad_ver" value="2" />
+		<int name="baro_pill_pad_ver" value="1" help="The pill of the altimeter setting is 4 points higher and lower than font_title" />
+		<int name="suggestion_y" value="-3" help="Moves two labels of font_small, one on the other, onto lines of the design 4 points apart" />
 		<int name="text_line_top" value="2" help="From the top of a line of font_text 1.4 times its size down to its label" />
 		<int name="text_line_space" value="4" help="Between two labels of font_text, so that a line is 1.4 times its size" />
 	</consts>
@@ -214,16 +209,12 @@
 	<fonts if_target="touch_800x480">
 		<bin name="font_label" size="20" src_path="fonts/InterTabular-20-650.ttf" bpp="8" range="0x20-0x7F,0xA0-0xFF" symbols="−–°" as_file="false" />
 		<bin name="font_small" size="16" src_path="fonts/InterTabular-16-650.ttf" bpp="8" range="0x20-0x7F,0xA0-0xFF" symbols="−–°" as_file="false" />
-		<!-- With the curly quotes of the license texts. -->
 		<bin name="font_text" size="20" src_path="fonts/InterTabular-20-550.ttf" bpp="8" range="0x20-0x7F,0xA0-0xFF" symbols="−–°‘’“”" as_file="false" />
 		<bin name="font_title" size="24" src_path="fonts/InterTabular-24-650.ttf" bpp="8" range="0x20-0x7F,0xA0-0xFF" symbols="−–°" as_file="false" />
 		<bin name="font_data" size="30" src_path="fonts/InterTabular-30-650.ttf" bpp="8" range="0x20-0x7F,0xA0-0xFF" symbols="−–°…" as_file="false" />
-		<!-- The charge in charger mode: digits and the percent sign only. -->
 		<bin name="font_display" size="120" src_path="fonts/InterTabular-120-650.ttf" bpp="8" range="0x25,0x30-0x39" as_file="false" />
-		<!-- What an entry field shows of the stored value: lighter than font_data, digits and capitals only. -->
 		<bin name="font_stored" size="30" src_path="fonts/InterTabular-30-550.ttf" bpp="8" range="0x30-0x39,0x41-0x5A" as_file="false" />
 	</fonts>
-	<!-- A font of the same name at 1.5 pixels per point. -->
 	<fonts if_target="rpi_1280x720">
 		<bin name="font_label" size="30" src_path="fonts/rpi-1280x720-touch/InterTabular-20-650.ttf" bpp="8" range="0x20-0x7F,0xA0-0xFF" symbols="−–°" as_file="false" />
 		<bin name="font_small" size="24" src_path="fonts/rpi-1280x720-touch/InterTabular-16-650.ttf" bpp="8" range="0x20-0x7F,0xA0-0xFF" symbols="−–°" as_file="false" />
@@ -234,7 +225,6 @@
 		<bin name="font_stored" size="45" src_path="fonts/rpi-1280x720-touch/InterTabular-30-550.ttf" bpp="8" range="0x30-0x39,0x41-0x5A" as_file="false" />
 	</fonts>
 
-	<!-- Traffic symbols, one per kind of target. Alpha only, the radar colours and rotates them. -->
 	<images if_target="touch_800x480">
 		<data name="symbol_light" src_path="images/800x480-touch/symbol_light.png" color_format="a8" />
 		<data name="symbol_airliner" src_path="images/800x480-touch/symbol_airliner.png" color_format="a8" />
@@ -242,7 +232,6 @@
 		<data name="symbol_helicopter" src_path="images/800x480-touch/symbol_helicopter.png" color_format="a8" />
 		<data name="symbol_balloon" src_path="images/800x480-touch/symbol_balloon.png" color_format="a8" />
 		<data name="symbol_unknown" src_path="images/800x480-touch/symbol_unknown.png" color_format="a8" />
-		<!-- The simple style: one arrowhead for every target with a track, the paper plane of the logo for the own ship. -->
 		<data name="symbol_simple" src_path="images/800x480-touch/symbol_simple.png" color_format="a8" />
 		<data name="symbol_paper_plane" src_path="images/800x480-touch/symbol_paper_plane.png" color_format="a8" />
 
@@ -269,14 +258,11 @@
 		<data name="icon_delete" src_path="images/800x480-touch/delete.png" color_format="a8" />
 		<data name="icon_check" src_path="images/800x480-touch/check.png" color_format="a8" />
 		<data name="icon_chosen" src_path="images/800x480-touch/chosen.png" color_format="a8" />
-		<!-- What lies on the header battery while it charges or is absent. Each cut is its shape grown by 2 points,
-		     drawn below it in the background colour. A pair shares one centre. -->
 		<data name="icon_bolt" src_path="images/800x480-touch/bolt.png" color_format="a8" />
 		<data name="icon_bolt_cut" src_path="images/800x480-touch/bolt_cut.png" color_format="a8" />
 		<data name="icon_bolt_line" src_path="images/800x480-touch/bolt_line.png" color_format="a8" />
 		<data name="icon_battery_slash" src_path="images/800x480-touch/battery_slash.png" color_format="a8" />
 		<data name="icon_battery_slash_cut" src_path="images/800x480-touch/battery_slash_cut.png" color_format="a8" />
-		<!-- The logo of assets/ in pieces, each takes its colour from the theme. The pill and the dots are drawn. -->
 		<data name="logo_air" src_path="images/800x480-touch/logo_air.png" color_format="a8" />
 		<data name="logo_grep" src_path="images/800x480-touch/logo_grep.png" color_format="a8" />
 		<data name="logo_plane" src_path="images/800x480-touch/logo_plane.png" color_format="a8" />
@@ -284,6 +270,7 @@
 		<data name="icon_signal_1" src_path="images/800x480-touch/signal_1.png" color_format="a8" />
 		<data name="icon_signal_2" src_path="images/800x480-touch/signal_2.png" color_format="a8" />
 		<data name="icon_signal_3" src_path="images/800x480-touch/signal_3.png" color_format="a8" />
+		<data name="icon_barometer" src_path="images/800x480-touch/barometer.png" color_format="a8" />
 	</images>
 	<images if_target="rpi_1280x720">
 		<data name="symbol_light" src_path="images/rpi-1280x720-touch/symbol_light.png" color_format="a8" />
@@ -329,18 +316,15 @@
 		<data name="icon_signal_1" src_path="images/rpi-1280x720-touch/signal_1.png" color_format="a8" />
 		<data name="icon_signal_2" src_path="images/rpi-1280x720-touch/signal_2.png" color_format="a8" />
 		<data name="icon_signal_3" src_path="images/rpi-1280x720-touch/signal_3.png" color_format="a8" />
+		<data name="icon_barometer" src_path="images/rpi-1280x720-touch/barometer.png" color_format="a8" />
 	</images>
 
-	<!-- For the selector "pressed". style_pressed is for an element with a fill, style_pressed_clear
-	     brings its own veil for one without. -->
 	<styles>
 		<style name="style_pressed" recolor="{pressed}" recolor_opa="{pressed_opacity_u8}" />
 		<style name="style_pressed_clear" recolor="{pressed}" recolor_opa="{pressed_opacity_u8}" bg_color="{pressed}" bg_opa="{pressed_opacity_u8}" />
 	</styles>
 
 	<subjects>
-		<!-- The active theme, light by default. The application writes all of them when the theme changes.
-		     Literal values: the Editor preview shows black for a colour subject that takes its value from a constant. -->
 		<color name="color_bg" value="0xffffff" />
 		<color name="color_bg_grouped" value="0xefeff4" />
 		<color name="color_surface" value="0xffffff" />
@@ -361,7 +345,6 @@
 		<color name="color_pill_flarm" value="0xd6eaff" />
 		<color name="color_pill_flarm_label" value="0x0a4a8a" />
 
-		<!-- A subject starts empty or at 0. What a screen shows comes from the device, never from here. -->
 		<string name="subject_time" value="" />
 		<int name="subject_health" value="0" min_value="0" max_value="2" help="0 OK, 1 caution, 2 failure" />
 		<int name="subject_battery" value="0" min_value="0" max_value="100" help="Percent" />
@@ -372,9 +355,9 @@
 		<int name="subject_gps_symbol" value="0" min_value="0" max_value="5" help="The symbol in the header: 0 searching, 1 2D fix, 2 3D fix, 3 antenna short, 4 antenna disconnected, 5 no receiver" />
 		<int name="subject_wifi" value="0" min_value="0" max_value="1" help="1 while the Wi-Fi slider is on" />
 		<int name="subject_muted" value="0" min_value="0" max_value="1" help="1 while the MUTE slider is on" />
-		<int name="subject_page" value="0" min_value="0" max_value="9" help="The page in front: 0 Home, 1 System, 2 Wi-Fi and Battery, 3 Licenses, 4 License text, 5 ICAO address, 6 Callsign, 7 Time zone, 8 Zones of a region, 9 Altitude" />
-		<int name="subject_page_opening" value="0" min_value="0" max_value="9" help="The page that slides in. Going back to a page that is still open does not write it" />
-		<int name="subject_page_closing" value="0" min_value="0" max_value="9" help="The page that slides out. Whoever leaves a page writes it before subject_page" />
+		<int name="subject_page" value="0" min_value="0" max_value="10" help="The page in front: 0 Home, 1 System, 2 Wi-Fi and Battery, 3 Licenses, 4 License text, 5 ICAO address, 6 Callsign, 7 Time zone, 8 Zones of a region, 9 Altitude, 10 Altimeter" />
+		<int name="subject_page_opening" value="0" min_value="0" max_value="10" help="The page that slides in. Going back to a page that is still open does not write it" />
+		<int name="subject_page_closing" value="0" min_value="0" max_value="10" help="The page that slides out. Whoever leaves a page writes it before subject_page" />
 		<string name="subject_time_zone" value="" help="Name of the chosen time zone, in the header and on System" />
 		<string name="subject_wifi_network" value="" />
 		<string name="subject_wifi_password" value="" />
@@ -399,5 +382,10 @@
 		<string name="subject_version" value="" />
 		<int name="subject_alert_phase" value="0" min_value="0" max_value="1" help="Toggles while an alert blinks, 0 is the bright half" />
 		<int name="subject_alert" value="0" min_value="0" max_value="1" help="1 while a target is at alert level" />
+		<int name="subject_baro" value="0" min_value="0" max_value="2" help="The barometric altitude in the header: 0 none, 1 with its setting, 2 as flight level" />
+		<string name="subject_baro_value" value="" help="The altitude in feet, or the flight level" />
+		<string name="subject_baro_setting" value="" help="The mode and its setting, as QNH1018, or FL" />
+		<int name="subject_altimeter_mode" value="2" min_value="0" max_value="2" help="What the mode control shows: 0 QNH, 1 QFE, 2 STD" />
+		<string name="subject_pressure_unit" value="" help="hPa or inHg" />
 	</subjects>
 </globals>

@@ -89,8 +89,6 @@ bool Decoder::feed(uint8_t byte, int64_t now_us) {
 							  : Status::invalid_length;
 				break;
 			case Command::write_settings:
-				// No payload removes every setting, otherwise a key and
-				// its struct.
 				status_ =
 					length_ == kHeaderSize || length_ > kHeaderSize + kKeySize
 						? Status::ok

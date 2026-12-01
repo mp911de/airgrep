@@ -3,12 +3,9 @@
 #include <atomic>
 #include <cstddef>
 
-// A fixed list of handlers. Any task adds, any task notifies. A handler may
-// add.
 template <typename Handler, size_t Capacity>
 class Subscribers {
    public:
-	// False when the list is full.
 	bool add(Handler handler, void* context) {
 		if (!handler) {
 			return false;

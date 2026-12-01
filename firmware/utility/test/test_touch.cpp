@@ -14,19 +14,12 @@
 #include "lvgl.h"
 #include "src/lvgl_private.h"
 
-// No object takes a touch from the target it lies in. A target is an object
-// that answers a finger. LVGL hands a touch to the innermost clickable object
-// under it, and an object that neither answers nor passes the touch on to the
-// target around it leaves a place on the target where a tap does nothing.
-
 namespace {
 using namespace std::chrono_literals;
 using gestures::Touch;
 
 constexpr uint32_t kStepMs = 10, kSettleMs = 2500;
 
-// Where a finger goes: the object the names lead to from the screen inward,
-// or the child of it that takes a finger and lies nearest to a corner.
 struct Finger {
 	std::vector<const char*> names;
 	enum Child : uint8_t {
@@ -43,11 +36,6 @@ struct Finger {
 	} move = tap;
 };
 
-// What the fingers of a page have to leave on the display and on the device.
-// open: the page that lies on the stage, none on Home. A text: a label of
-// that text inside the object of that name on the open page. at_end: the
-// sheet of the open page rests on its end. stored: what the device stores as
-// the settings of the display.
 struct Page {
 	const char* name;
 	std::vector<Finger> fingers;
@@ -59,14 +47,13 @@ struct Page {
 };
 
 constexpr const char* kPages[] = {
-	"page_system",    "page_wifi",  "page_licenses",
-	"page_license",   "page_icao",  "page_callsign",
-	"page_time_zone", "page_zones", "page_altitude"};
+	"page_system",   "page_wifi",     "page_licenses",  "page_license",
+	"page_icao",     "page_callsign", "page_time_zone", "page_zones",
+	"page_altitude", "page_altimeter"};
 
-// The pages of the variant and the way to each from Home. Together the ways
-// touch a target at each corner of the stage and a row of a list.
 std::vector<Page> pages() {
 	const Finger left{{"header", "touch_left"}};
+	const Finger middle{{"header", "touch_middle"}};
 	const Finger first_row{{"traffic"}, Finger::upper_left};
 	const Finger sheet{{"page_system", "sheet"}};
 	const Finger callsign_row{{"page_system", "callsign"}};
@@ -95,6 +82,21 @@ std::vector<Page> pages() {
 		 {{{"header", "touch_right"}}},
 		 "page_wifi"},
 		{"system, upper left", {left}, "page_system"},
+		{"altimeter, the middle of the header", {middle}, "page_altimeter"},
+		{"altimeter, QFE and its setting",
+		 {middle,
+		  {{"page_altimeter", "qfe"}},
+		  {{"page_altimeter", "suggest_qfe"}}},
+		 "page_altimeter"},
+		{"altimeter, the unit",
+		 {middle, {{"page_altimeter", "unit"}}},
+		 "page_altimeter",
+		 nullptr,
+		 nullptr,
+		 false,
+		 [](const display::UiSettings& stored) {
+			 return stored.pressure_unit == display::PressureUnit::inhg;
+		 }},
 		{"altitude",
 		 {left, {{"page_system", "altitude_filter"}}},
 		 "page_altitude"},
@@ -161,7 +163,6 @@ bool answers(lv_obj_t* object) {
 			return true;
 		}
 	}
-	// A control of LVGL takes its touches in its class: a switch, a keyboard.
 	for (const lv_obj_class_t* kind = lv_obj_get_class(object);
 		 kind && kind != &lv_obj_class; kind = kind->base_class) {
 		if (kind->group_def == LV_OBJ_CLASS_GROUP_DEF_TRUE) {
@@ -267,8 +268,6 @@ bool stores(airgrep_connection& device, Pass pass,
 	});
 }
 
-// The target a touch on the object is taken from, or none: the object
-// answers itself, no target lies around it, or the touch bubbles up to it.
 lv_obj_t* robbed(lv_obj_t* object) {
 	if (!lv_obj_is_clickable(object) || answers(object) || !shown(object)) {
 		return nullptr;
@@ -335,9 +334,6 @@ bool has_text(lv_obj_t* object, const char* text) {
 	return false;
 }
 
-// What the gestures of the page did not leave on the display, counted. A
-// touch zone that is not where the finger went leaves another page open,
-// another key typed or the sheet short of its end.
 int arrived(const Page& page) {
 	int findings = 0;
 	lv_obj_t* open = nullptr;
@@ -367,8 +363,6 @@ int arrived(const Page& page) {
 	return findings;
 }
 
-// The audit has to find an object that takes a touch: a plain object is
-// clickable and passes nothing on.
 bool finds_a_planted_thief() {
 	lv_obj_t* target = lv_button_create(lv_layer_top());
 	lv_obj_add_event_cb(target, [](lv_event_t*) {}, LV_EVENT_CLICKED, nullptr);
@@ -386,8 +380,6 @@ int main() {
 	const airgrep_display_api* display = airgrep_display_get_api(
 		AIRGREP_DISPLAY_ABI, sizeof(airgrep_display_api));
 	display->load_zones(AIRGREP_TIME_ZONE_TABLE);
-	// A manual zone, so the Time zone row takes its tap. A light sensor, so
-	// System has its brightness rows.
 	airgrep_connection* connection =
 		airgrep_connect_fixture("advisory zone=Europe/Berlin light-sensor");
 	airgrep_watch(connection, 20);
@@ -425,8 +417,6 @@ int main() {
 		}
 		return display->clicked();
 	};
-	// Only a touch zone clicks: a tap on it, not a swipe of a traffic row or a
-	// tap on the radar, which takes none.
 	const auto clicks = [&](const char* page, const char* name,
 							Finger::Move move, lv_obj_t* object,
 							bool zone = true) {
@@ -439,8 +429,6 @@ int main() {
 	};
 	clicks("home", "the radar", Finger::tap, object_of(Finger{{"radar"}}),
 		   false);
-	// A button at the end of its steps takes no tap and gives no click. The
-	// other button of the pair goes back as many steps.
 	const auto silent_at_end = [&](const char* page, const Finger& end,
 								   const Finger& back) {
 		int steps = 0;

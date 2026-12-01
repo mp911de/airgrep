@@ -22,9 +22,6 @@ struct EmulatedDevice {
 		traffic::kMaxTargets * traffic::kHistorySeconds);
 	size_t history_head{};
 	std::shared_ptr<EmulatorFlash> flash = std::make_shared<EmulatorFlash>();
-	// The settings in use. Those the Utility writes are in use at once and
-	// reach the flash as on a device: settings::kWriteDelayUs of uptime after
-	// the last write, or when the device restarts.
 	settings::Settings settings = settings::defaults();
 	settings::PendingWrite settings_write;
 	traffic::Table traffic_table() {
@@ -34,9 +31,6 @@ struct EmulatedDevice {
 };
 EmulatedDevice make_booted_service_device();
 void fly(EmulatedDevice& device, double elapsed_flight_s);
-// The flight as a device to talk to. It begins when this is called. Every
-// flight of this program stores its settings in the same place, as a device
-// keeps its own over a restart.
 std::unique_ptr<Transport> open_flight();
 
 class Emulator : public Transport {
@@ -44,10 +38,7 @@ class Emulator : public Transport {
 	explicit Emulator(EmulatedDevice& device)
 		: Emulator(device,
 				   device.hello.service == usb::protocol::Service::present) {}
-	// The device starts: it takes the settings in use from its flash.
 	Emulator(EmulatedDevice& device, bool service_commands);
-	// The restart the Utility asked for last. The device has written its
-	// pending settings and started again from its flash.
 	std::optional<Command> restart_command;
 
 	void reset_session() override;

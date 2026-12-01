@@ -1,6 +1,5 @@
 import SwiftUI
 
-/// What a device said about itself, as the user interface shows it.
 struct Details: Equatable {
     var phase = airgrep_phase.connecting
     var error = ""
@@ -11,7 +10,6 @@ struct Details: Equatable {
     var healthFailure = false
     var healthText = ""
     var mode = ""
-    /// Percent of core 0, core 1 and both, or nil when the firmware does not measure it.
     var load: [Int?] = []
     var internalFree: UInt32 = 0, internalMinimum: UInt32 = 0, internalTotal: UInt32 = 0
     var psramFree: UInt32 = 0, psramMinimum: UInt32 = 0, psramTotal: UInt32 = 0
@@ -44,7 +42,6 @@ struct Details: Equatable {
     }
 }
 
-/// The conversation with one device, from Connect until it ends or is closed.
 @MainActor
 final class Session: ObservableObject {
     let device: Device
@@ -57,7 +54,6 @@ final class Session: ObservableObject {
 
     var isHeld: Bool { installation != nil || windowsReadingPictures > 0 }
 
-    /// The connection of the C interface, nil once closed. It never leaves this class.
     private var connection: OpaquePointer?
     private var timer: Timer?
     private var windowsReadingPictures = 0
@@ -80,7 +76,6 @@ final class Session: ObservableObject {
         }
     }
 
-    /// Reads a picture every interval for a window that opened. Pictures are read while one needs them.
     func startReading(every interval: Duration) {
         guard let connection else { return }
         windowsReadingPictures += 1
@@ -95,7 +90,6 @@ final class Session: ObservableObject {
         }
     }
 
-    /// The same for the display window, which the rest of the user interface knows about.
     func watch(every interval: Duration) {
         guard connection != nil, !remoteDisplayOpen else { return }
         remoteDisplayOpen = true
@@ -114,7 +108,6 @@ final class Session: ObservableObject {
         }
     }
 
-    /// The newest picture as text, headed by what a display made of it when one shows this device.
     func dataText(shownBy library: DisplayLibrary?) -> String {
         guard let connection else { return "" }
         guard let data = airgrep_data_text(connection) else { return "No picture of the device yet." }
@@ -149,7 +142,6 @@ final class Session: ObservableObject {
         airgrep_reset_settings(connection)
     }
 
-    /// Ends the conversation. It waits for a request that is on its way, so it leaves the main thread.
     func close() {
         timer?.invalidate()
         remoteDisplayOpen = false

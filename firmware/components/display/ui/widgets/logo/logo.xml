@@ -1,6 +1,4 @@
 <widget>
-	<!-- The airgrep logo, 480 points wide. Built in C: a ring of green leaves the plane and crosses the dots. Its pieces
-	     lie where tools/symbols/symbols.py drew them for the display, see logo_places.h. -->
 	<view extends="lv_obj" width="{p480}" height="{p126}" clickable="false" scrollable="false">
 		<remove_theme selector="main" />
 	</view>

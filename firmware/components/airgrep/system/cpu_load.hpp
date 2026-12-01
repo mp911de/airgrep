@@ -6,7 +6,6 @@
 #include <cstdint>
 
 namespace cpu {
-// Each reader measures from its previous sample, or from boot on its first.
 template <std::size_t Cores>
 class Window {
    public:

@@ -1,12 +1,10 @@
 import AppKit
 
-/// The buzzer of the device, on this computer.
 @MainActor
 final class Buzzer {
     static let shared = Buzzer()
 
     private static let rate = 44100.0
-    /// Quiet, and faded at both ends so it does not crack.
     private static let volume = 0.15, fade = 0.004
 
     private let sound: NSSound?
@@ -21,7 +19,6 @@ final class Buzzer {
             let level = Self.volume * min(edge, 1) * sin(2 * Double.pi * frequency * Double(frame) / Self.rate)
             withUnsafeBytes(of: Int16(level * Double(Int16.max)).littleEndian) { samples.append(contentsOf: $0) }
         }
-        // A WAV file in memory: one channel of 16 bit samples.
         var file = Data()
         func append<Value: FixedWidthInteger>(_ value: Value) {
             withUnsafeBytes(of: value.littleEndian) { file.append(contentsOf: $0) }

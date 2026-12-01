@@ -1,4 +1,4 @@
-<!-- Texts the pilot reads. Column heads and units stay as they are in every language. --><translations languages="en de">
+ <translations languages="en de">
 	<translation tag="no_gps_fix" en="NO GPS FIX" de="KEIN GPS-FIX" />
 	<translation tag="system" en="System" de="System" />
 	<translation tag="section_time_zone" en="TIME ZONE" de="ZEITZONE" />
@@ -29,6 +29,7 @@
 	<translation tag="section_filter" en="FILTER" de="FILTER" />
 	<translation tag="altitude" en="Altitude" de="Vertikal" />
 	<translation tag="altitude_zero" en="0 ft shows traffic at every altitude." de="0 ft zeigt Verkehr in jeder Höhe." />
+	<translation tag="altimeter" en="Altimeter" de="Höhenmesser" />
 	<translation tag="section_ownship" en="OWNSHIP" de="EIGENES FLUGZEUG" />
 	<translation tag="callsign" en="Callsign" de="Rufzeichen" />
 	<translation tag="icao_address" en="ICAO address" de="ICAO-Adresse" />

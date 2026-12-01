@@ -1,7 +1,5 @@
 import SwiftUI
 
-/// The console of a device: what it prints, and the keys it gets. The firmware edits the line and
-/// keeps the history, as it does for any terminal.
 @MainActor
 final class Console: ObservableObject {
     let device: Device
@@ -10,16 +8,11 @@ final class Console: ObservableObject {
     @Published private(set) var endReason: String?
 
     private var port: (any SerialLink & Sendable)?
-    /// Serializes writes off the main thread so a stalled port cannot freeze the UI.
     private let writeQueue = DispatchQueue(label: "airgrep.console.write", qos: .userInitiated)
-    /// Signals when the previous reader thread has exited and dropped its port reference.
     private var readerDone: DispatchGroup?
-    /// Counts the ports opened, so a reader of an earlier one stops.
     private var generation = 0
     private var opening = false
 
-    /// Control+L. The line editor of the firmware clears the screen and writes its prompt again, so
-    /// a console that opens shows a prompt and runs nothing.
     private static let redraw: [UInt8] = [0x0C]
 
     init(_ device: Device) {
@@ -40,11 +33,9 @@ final class Console: ObservableObject {
         let writeQueue = writeQueue
         Thread.detachNewThread { [weak self] in
             defer { done.leave() }
-            // Wait for any prior reader and queued write to finish releasing the old fd before reopening.
             previousReader?.wait()
             writeQueue.sync {}
             var failure: String?
-            // Inner scope ensures `opened` deallocates and closes its fd before `done.leave()`.
             do {
                 let opened: any SerialLink & Sendable
                 if device.isEmulated {
@@ -132,7 +123,6 @@ final class Console: ObservableObject {
         Export.save(terminal.text, as: Export.name(of: device.name, "console"))
     }
 
-    /// False once the port these bytes came from is not the one of the console any more.
     private func received(_ bytes: [UInt8], from generation: Int) -> Bool {
         guard generation == self.generation else { return false }
         if !bytes.isEmpty {
@@ -171,7 +161,6 @@ struct ConsoleWindow: View {
         @ObservedObject var console: Console
 
         var body: some View {
-            // The size a console opens with. A font chosen later resizes the window itself, see `apply`.
             let opening = TerminalLook(TerminalFont())
             TerminalView(console: console, look: TerminalLook(utility.terminalFont))
                 .frame(minWidth: 320, idealWidth: opening.width(columns: TerminalText.defaultColumns), maxWidth: .infinity,
@@ -203,24 +192,20 @@ struct ConsoleWindow: View {
                     }
                 }
                 .navigationTitle("Console of \(console.device.name)")
-                // The title bar and the bar at the bottom go with the terminal.
                 .preferredColorScheme(.dark)
                 .onDisappear { console.close() }
         }
     }
 }
 
-/// How a console looks: a dark terminal, whatever the appearance of the system. The tuning knobs.
 @MainActor
 struct TerminalLook {
     static let background = NSColor(white: 0.11, alpha: 1), text = NSColor(white: 0.88, alpha: 1)
-    /// The block over the character under the cursor, which still shows through it.
     static let cursor = NSColor(white: 0.88, alpha: 0.55)
     static let inset = NSSize(width: 10, height: 8)
     static let initialRows = 34
 
     let font: NSFont
-    /// The room of one character. A window grows and shrinks by whole ones.
     let cell: NSSize
 
     init(_ chosen: TerminalFont) {
@@ -236,10 +221,8 @@ struct TerminalLook {
 }
 
 struct TerminalFont: Equatable {
-    /// The sizes Bigger and Smaller step through, and the one a console starts with. The tuning knobs.
     static let sizes: [CGFloat] = [10, 11, 12, 13, 14, 16, 18, 20, 24], standardSize: CGFloat = 12
 
-    /// The PostScript name, or empty for the fixed-width font of the system.
     var name = ""
     var size = TerminalFont.standardSize
 
@@ -264,8 +247,6 @@ struct TerminalFont: Equatable {
     }
 }
 
-/// A scroll view that stays at the end of its text, where the cursor is, also when it is resized.
-/// Only the user's own scrolling stops it: scrolling up to read stops it, scrolling to the end or typing resumes it.
 final class FollowingScrollView: NSScrollView {
     private var follows = true
     private var size = NSSize.zero
@@ -279,7 +260,6 @@ final class FollowingScrollView: NSScrollView {
         contentView.postsBoundsChangedNotifications = true
         documentView.postsFrameChangedNotifications = true
         changes = [
-            // Posted for every scroll the user makes, and for no scroll of the program.
             NotificationCenter.default.addObserver(forName: NSScrollView.didLiveScrollNotification, object: self, queue: .main) { [weak self] _ in
                 MainActor.assumeIsolated { self?.userScrolled() }
             },
@@ -298,7 +278,6 @@ final class FollowingScrollView: NSScrollView {
         }
     }
 
-    /// Typing is about the cursor: the view goes back to it and follows again.
     func resume() {
         follows = true
         documentView?.scrollToEndOfDocument(nil)
@@ -317,7 +296,6 @@ final class FollowingScrollView: NSScrollView {
     }
 }
 
-/// The text of a console. Keys go to the device, which echoes what it makes of them.
 private struct TerminalView: NSViewRepresentable {
     @ObservedObject var console: Console
     let look: TerminalLook
@@ -326,7 +304,6 @@ private struct TerminalView: NSViewRepresentable {
         let scroll = FollowingScrollView()
         scroll.documentView = KeysView(console, look)
         scroll.hasVerticalScroller = true
-        // A scroller that takes room of its own would cut the last columns.
         scroll.scrollerStyle = .overlay
         scroll.backgroundColor = TerminalLook.background
         return scroll
@@ -342,7 +319,6 @@ private struct TerminalView: NSViewRepresentable {
     private final class KeysView: ConsoleTextView {
         private let console: Console
         private var look: TerminalLook
-        /// What of the terminal is in the view: so many of its lines, which end at this place of the text.
         private var shownLines = 0, lineStart = 0, drops = 0
         private var cursorOffset = 0
         private var keyChanges: [NSObjectProtocol] = []
@@ -362,7 +338,6 @@ private struct TerminalView: NSViewRepresentable {
             super.init(frame: NSRect(x: 0, y: 0, width: width, height: 0), textContainer: container)
             isEditable = false
             isRichText = false
-            // The font is chosen in the View menu, for every console.
             usesFontPanel = false
             textContainerInset = TerminalLook.inset
             backgroundColor = TerminalLook.background
@@ -396,7 +371,6 @@ private struct TerminalView: NSViewRepresentable {
                 storage.setAttributes(look.attributes, range: NSRange(location: 0, length: storage.length))
             }
             if let window, let shown = enclosingScrollView?.contentSize {
-                // The window keeps its columns and rows, and its top left corner, as far as the screen has room.
                 let columns = ((shown.width - 2 * TerminalLook.inset.width) / old.width).rounded()
                 let rows = ((shown.height - 2 * TerminalLook.inset.height) / old.height).rounded()
                 var frame = window.frame
@@ -412,7 +386,6 @@ private struct TerminalView: NSViewRepresentable {
             needsDisplay = true
         }
 
-        /// Brings the text up to the terminal: new lines are added, the line under the cursor is written again.
         func show(_ terminal: TerminalText) {
             guard let storage = textStorage else { return }
             if terminal.drops != drops {
@@ -421,7 +394,6 @@ private struct TerminalView: NSViewRepresentable {
                 lineStart = 0
             }
             let added = terminal.finishedLines[min(shownLines, terminal.finishedLines.count)...].map { $0 + "\n" }.joined()
-            // The cursor may stand behind the end of its line, and needs a place there too.
             let padding = max(terminal.cursorColumn + 1 - terminal.cursorLine.count, 0)
             let line = terminal.cursorLine + [Character](repeating: " ", count: padding)
             storage.replaceCharacters(
@@ -442,7 +414,6 @@ private struct TerminalView: NSViewRepresentable {
             block.origin.y += textContainerOrigin.y
             block.size.width = look.cell.width
             TerminalLook.cursor.set()
-            // Solid while the keys go here, an outline while they go elsewhere.
             if window?.isKeyWindow == true, window?.firstResponder === self {
                 block.fill()
             } else {
@@ -455,13 +426,11 @@ private struct TerminalView: NSViewRepresentable {
             keyChanges = []
             guard let window else { return }
             window.contentResizeIncrements = look.cell
-            // A console is opened to type into.
             window.makeFirstResponder(self)
             keyChanges = [NSWindow.didBecomeKeyNotification, NSWindow.didResignKeyNotification].map {
                 NotificationCenter.default.addObserver(forName: $0, object: window, queue: .main) { [weak self] _ in
                     MainActor.assumeIsolated {
                         guard let self, let window = self.window else { return }
-                        // A window that is shown again has given the keyboard to nothing.
                         if window.firstResponder === window {
                             window.makeFirstResponder(self)
                         }
@@ -495,7 +464,6 @@ private struct TerminalView: NSViewRepresentable {
                 case NSHomeFunctionKey: Array("\u{1B}[H".utf8)
                 case NSEndFunctionKey: Array("\u{1B}[F".utf8)
                 case NSDeleteFunctionKey: Array("\u{1B}[3~".utf8)
-                // Other keys without a character of their own, such as F1.
                 case 0xF700...0xF8FF: []
                 default: Array(String(scalar).utf8)
                 }

@@ -10,8 +10,6 @@
 #endif
 
 #define SIDES 8
-/* A label over another label, a symbol, a dot or the edge cannot be read. One over a ring can, so two rings weigh less
- * than one of those. */
 #define COVERS 8
 #define CROSSES_RING 3
 
@@ -67,7 +65,6 @@ static radar_box_t beside(radar_spot_t symbol, radar_spot_t size, side_t side)
 }
 
 #ifdef CONFIG_IDF_TARGET_ESP32S3
-/* Each block has eight left edges, then eight right, top and bottom edges. */
 enum { LANES = 8, RIGHT_EDGES = LANES, TOP_EDGES = 2 * LANES, BOTTOM_EDGES = 3 * LANES,
        BLOCK_WORDS = 4 * LANES, OWN_SHIP_AND_RING_LABELS = 3,
        BOXES = 2 * RADAR_MAX_TARGETS + RADAR_MAX_TARGETS * RADAR_DOT_COUNT + OWN_SHIP_AND_RING_LABELS,
@@ -86,7 +83,6 @@ static const radar_box_t unused_box = {INT16_MAX, INT16_MAX, INT16_MIN, INT16_MI
 
 static bool compact(int32_t value)
 {
-    /* A label origin, dimension, clearance and gap must fit together in a signed 16-bit lane. */
     return value >= -8192 && value <= 8192;
 }
 

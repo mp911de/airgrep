@@ -1,4 +1,3 @@
-/* All coordinates are relative to the radar centre. */
 #include "radar_recovery.h"
 
 #include <math.h>
@@ -36,7 +35,6 @@ enum {
 };
 _Static_assert(DASH_PERIOD % DASH_PHASE_STEP == 0, "a spoke is kept once for each phase of its dashes");
 
-/* Within one octant the stroke fits in a narrow strip on each scanline. */
 typedef struct {
     int16_t x;
     uint8_t alpha[DASH_PHASES][SPOKE_ROW_WIDTH];
@@ -186,7 +184,6 @@ static struct recovery_sectors * recovery_sectors_get(struct recovery_sectors **
         radar_recovery_release(&cache);
         return NULL;
     }
-    /* Distance to the nearest rounded dash, including the next dash across the gap. */
     for(int along = 0; along < PERIOD_UNITS; along++) {
         int cap = RADAR_STROKE_WIDTH_PX * SUBPIXELS / 2;
         int end = RADAR_RECOVERY_DASH_PX * SUBPIXELS - cap;
@@ -291,7 +288,6 @@ static bool recovery_stamp_spoke(struct recovery_sectors * cache, int32_t deg, i
             uint8_t alpha = row->alpha[phase][col];
             if(alpha) {
                 int32_t x = row->x + col, u = swap ? y : x, v = swap ? x : y;
-                /* Pixel centres lie half a pixel beyond integer coordinates. */
                 recovery_plot(cache, flip_x ? -u - 1 : u, flip_y ? -v - 1 : v, alpha);
             }
         }

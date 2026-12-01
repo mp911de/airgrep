@@ -94,7 +94,6 @@ struct ConnectionFixture {
 	}
 };
 
-// A Conversation begins at this time. The tests choose every later one.
 constexpr Conversation::Time kStart{};
 std::vector<uint8_t> bytes(const display::UiSettings& settings) {
 	const std::span stored = device::bytes_of(settings);
@@ -168,7 +167,6 @@ void pictures_follow_the_watch_interval() {
 	step = conversation.step(kStart + 200ms, watching);
 	CHECK(step.picture.has_value());
 	CHECK(step.next == kStart + 400ms);
-	// A picture carries HELLO, so the next one is due a second after it.
 	step = conversation.step(kStart + 400ms, {});
 	CHECK(!step.picture);
 	CHECK(step.next == kStart + 1200ms);
@@ -281,7 +279,6 @@ void settings_are_read_written_and_erased() {
 		Conversation::Step step =
 			conversation.step(kStart, {.settings_key = key});
 		CHECK(step.settings == bytes({}));
-		// Nothing waits for the settings: the next request follows at once.
 		CHECK(step.next == kStart);
 
 		const std::vector<uint8_t> zoomed =

@@ -7,8 +7,6 @@
 #include "../../main/usb/usb_constants.h"
 #include "../remote/connection_phase.h"
 
-// Run airgrep_devices and airgrep_disconnect on a background queue.
-
 #ifdef __cplusplus
 extern "C" {
 #endif
@@ -20,7 +18,6 @@ typedef struct {
 	bool data;
 } airgrep_device;
 
-// The problem is why the bus could not be listed, or empty.
 size_t airgrep_devices(airgrep_device* devices, size_t capacity,
 					   char problem[256]);
 
@@ -32,7 +29,6 @@ typedef struct {
 	bool readable;
 	uint64_t uptime_seconds;
 	char firmware[128], board[128], chip[128];
-	// Health bits, and their names separated by commas.
 	uint32_t health;
 	bool health_failure;
 	char health_names[256];
@@ -54,10 +50,7 @@ void airgrep_disconnect(const airgrep_connection* connection);
 void airgrep_status_of(const airgrep_connection* connection,
 					   airgrep_status* status);
 void airgrep_watch(airgrep_connection* connection, uint32_t interval_ms);
-// The newest picture as text, NULL while there is no picture. Valid until the
-// next call for this connection.
 const char* airgrep_data_text(airgrep_connection* connection);
-// Either restart ends the connection.
 void airgrep_reboot(airgrep_connection* connection);
 void airgrep_enter_bootloader(airgrep_connection* connection);
 

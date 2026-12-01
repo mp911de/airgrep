@@ -6,8 +6,6 @@
 	<string>en</string>
 	<key>CFBundleDocumentTypes</key>
 	<array>
-		<!-- Any file can be dropped on the icon, so one that cannot be installed gets an answer.
-		     The application offers itself to open none. -->
 		<dict>
 			<key>CFBundleTypeName</key>
 			<string>Firmware or time zone data</string>

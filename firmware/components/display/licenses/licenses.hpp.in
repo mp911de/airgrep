@@ -2,8 +2,6 @@
 
 #include "display/view_state.hpp"
 
-// The software the device ships and its notices, read from the notice files
-// when the build is configured.
 namespace display {
 inline constexpr char kApacheNotice[] = R"NOTICE(@APACHE_NOTICE@)NOTICE";
 inline constexpr display::License kLicenses[] = {

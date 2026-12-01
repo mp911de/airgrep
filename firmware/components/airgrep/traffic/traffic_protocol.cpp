@@ -31,7 +31,6 @@ using csbee::Field;
 using csbee::integer;
 using csbee::split;
 
-// An empty measurement is allowed only when its validity flag is clear.
 template <typename T>
 bool measurement(Field field, bool valid, T& value) {
 	if (field.empty()) {
@@ -255,10 +254,6 @@ float turn_rate_dps(const Tracked& tracked) {
 		if (count < 3) {
 			return 0;
 		}
-		// Two legs that share the place in the middle, as long as the window
-		// allows: the noise of a place weighs less on a long leg. The course
-		// of a leg is the one in its middle, so the two lie half the window
-		// apart.
 		const int newest = moved[0];
 		const int middle = moved[count / 2];
 		const int oldest = moved[count - 1];

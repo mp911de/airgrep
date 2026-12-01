@@ -40,7 +40,6 @@ struct State {
 	bool ui_settings_changed = false;
 	settings::Settings device_settings = settings::defaults();
 	bool device_settings_changed = false;
-	// Asked on this display, not yet handed to the Connection.
 	std::vector<Conversation::Mute> mutes_to_send;
 	Backlight backlight;
 	device::DeviceState picture;
@@ -218,8 +217,6 @@ void refresh() {
 	const device::DeviceState& picture = state().picture;
 	const int64_t now_us = device::end_of_uptime_second_us(picture.hello);
 	const adsbee::Gnss& gnss = picture.states.adsbee.gnss_at(now_us);
-	// No picture carries the clock of the device. Until the GNSS knows UTC the
-	// clock of this computer stands in for it.
 	const int64_t utc_s =
 		gnss.utc_known
 			? state().day.time_since_epoch().count() * int64_t{86400} +
@@ -286,9 +283,6 @@ void refresh() {
 	display::update(view_state);
 }
 
-// In use here at once. The device takes them with the next follow and stores
-// them as a change on its own screen. A value the settings do not take changes
-// nothing.
 void change_device_settings(auto edit) {
 	settings::Settings changed = state().device_settings;
 	edit(changed);
@@ -371,6 +365,14 @@ display::Actions actions() {
 				state().ui_settings_changed = true;
 				refresh();
 			},
+		.set_pressure_unit =
+			[](display::PressureUnit unit) {
+				note(std::format("set_pressure_unit {}",
+								 std::to_underlying(unit)));
+				state().ui_settings.pressure_unit = unit;
+				state().ui_settings_changed = true;
+				refresh();
+			},
 		.set_time_zone_automatic =
 			[](bool on) {
 				note(std::format("set_time_zone_automatic {:d}", on));
@@ -428,7 +430,6 @@ void follow(Connection& connection, const std::string& serial,
 			refresh();
 		}
 	}
-	// The device shows its install screen before it restarts into the ROM.
 	if (connection.id() == state().connection_id && !state().installing &&
 		connection.entering_bootloader()) {
 		state().installing = true;
@@ -489,8 +490,6 @@ void follow(Connection& connection, const std::string& serial,
 	} else if (const auto& bytes = answered) {
 		state().awaited_settings = State::AwaitedSettings::device;
 		connection.read_settings(settings::kNvsKey);
-		// Bytes of another size or with a value this display does not take
-		// are those of other firmware: it keeps them, the display its own.
 		if (const auto read = display::UiSettings::decode(*bytes)) {
 			state().ui_settings = *read;
 			state().device_accepts_ui_settings = true;
