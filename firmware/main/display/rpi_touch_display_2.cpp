@@ -14,7 +14,6 @@
 #include "display/device_model.hpp"
 #include "display/display.hpp"
 #include "display/display_panel.hpp"
-#include "display/settings_adapter.hpp"
 #include "driver/i2c_master.h"
 #include "driver/ppa.h"
 #include "esp_check.h"
@@ -49,20 +48,6 @@ lv_color16_t* frame_buffer;
 display::ViewState view_state;
 brightness::ChargerScreen charger_screen;
 
-constexpr display::Actions kActions{
-	.set_theme = display::set_theme,
-	.set_track_history = display::set_track_history,
-	.set_symbol_style = display::set_symbol_style,
-	.set_conflict_indicator = display::set_conflict_indicator,
-	.set_radar_range = display::set_radar_range,
-	.set_brightness_mode = display::set_brightness_mode,
-	.set_brightness_step =
-		[](uint8_t step) {
-			display::set_brightness_step(step, view_state.light_sensor);
-		},
-	.set_pressure_unit = display::set_pressure_unit,
-};
-
 constexpr uint8_t kBacklightRegister = 3;
 constexpr uint8_t kBacklightEnable = 0x80;
 constexpr uint8_t kBrightestDuty = 31;
@@ -75,7 +60,7 @@ static_assert(std::size(kManualDuty) == display::kBrightnessSteps);
 
 uint8_t backlight_target_duty() {
 	return kManualDuty[view_state.settings.brightness_step_in_use(
-						   view_state.light_sensor) -
+						   view_state.backlight.light_sensor) -
 					   1];
 }
 
@@ -401,7 +386,6 @@ static void run_display(void*) {
 			}
 		}
 		view_state = *changed;
-		view_state.brightness_adjustable = true;
 		stale = true;
 		if (switched_on) {
 			ESP_ERROR_CHECK_WITHOUT_ABORT(show_black());
@@ -410,7 +394,7 @@ static void run_display(void*) {
 			set_duty(backlight_target_duty());
 		}
 	};
-	display::create(lvgl_display, display::with_device_settings(kActions));
+	display::create(lvgl_display, display::device_actions());
 	show_model(false);
 	show(view_state.mode);
 	lv_refr_now(lvgl_display);
@@ -439,7 +423,7 @@ static void run_display(void*) {
 		const bool charger_screen_shown = charger_screen.shown(
 			view_state.mode == display::Mode::charger,
 			lv_indev_get_state(input) == LV_INDEV_STATE_PRESSED,
-			view_state.health_bits, lv_tick_get());
+			view_state.health.bits, lv_tick_get());
 		const bool screen_lit =
 			installing_since ||
 			(view_state.mode != display::Mode::off && charger_screen_shown);

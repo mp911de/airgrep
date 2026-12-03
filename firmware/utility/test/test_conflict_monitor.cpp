@@ -174,8 +174,8 @@ void band_results_belong_to_their_round() {
 	CHECK_EQUAL(0u, device.state.bands[1].intervals().size());
 	CHECK_EQUAL(0u, device.state.bands[2].intervals().size());
 	const auto shown = device.model(true);
-	CHECK(shown.track_bands.empty());
-	CHECK(shown.speed_bands.empty());
+	CHECK(shown.traffic.track_bands.empty());
+	CHECK(shown.traffic.speed_bands.empty());
 }
 
 void a_band_that_never_runs_holds_nothing_up() {

@@ -119,7 +119,7 @@
 		<int name="traffic_title_y" value="4" />
 		<int name="traffic_pill_y" value="35" />
 		<int name="traffic_pill_pad_ver" value="1" />
-		<int name="baro_pill_pad_ver" value="1" help="The pill of the altimeter setting is 4 points higher and lower than font_title" />
+		<int name="readout_pill_pad_ver" value="1" help="The pill of the altimeter setting is 4 points higher and lower than font_title" />
 		<int name="suggestion_y" value="-2" help="Moves two labels of font_small, one on the other, onto lines of the design 4 points apart" />
 		<int name="text_line_top" value="1" help="From the top of a line of font_text 1.4 times its size down to its label" />
 		<int name="text_line_space" value="3" help="Between two labels of font_text, so that a line is 1.4 times its size" />
@@ -199,7 +199,7 @@
 		<int name="traffic_title_y" value="5" />
 		<int name="traffic_pill_y" value="52" />
 		<int name="traffic_pill_pad_ver" value="2" />
-		<int name="baro_pill_pad_ver" value="1" help="The pill of the altimeter setting is 4 points higher and lower than font_title" />
+		<int name="readout_pill_pad_ver" value="1" help="The pill of the altimeter setting is 4 points higher and lower than font_title" />
 		<int name="suggestion_y" value="-3" help="Moves two labels of font_small, one on the other, onto lines of the design 4 points apart" />
 		<int name="text_line_top" value="2" help="From the top of a line of font_text 1.4 times its size down to its label" />
 		<int name="text_line_space" value="4" help="Between two labels of font_text, so that a line is 1.4 times its size" />
@@ -382,9 +382,9 @@
 		<string name="subject_version" value="" />
 		<int name="subject_alert_phase" value="0" min_value="0" max_value="1" help="Toggles while an alert blinks, 0 is the bright half" />
 		<int name="subject_alert" value="0" min_value="0" max_value="1" help="1 while a target is at alert level" />
-		<int name="subject_baro" value="0" min_value="0" max_value="2" help="The barometric altitude in the header: 0 none, 1 with its setting, 2 as flight level" />
-		<string name="subject_baro_value" value="" help="The altitude in feet, or the flight level" />
-		<string name="subject_baro_setting" value="" help="The mode and its setting, as QNH1018, or FL" />
+		<int name="subject_altitude_readout" value="0" min_value="0" max_value="2" help="The Altitude readout in the header: 0 none, 1 with its setting, 2 as flight level" />
+		<string name="subject_altitude_readout_value" value="" help="The altitude in feet, or the flight level" />
+		<string name="subject_altitude_readout_setting" value="" help="The mode and its setting, as QNH1018, or FL" />
 		<int name="subject_altimeter_mode" value="2" min_value="0" max_value="2" help="What the mode control shows: 0 QNH, 1 QFE, 2 STD" />
 		<string name="subject_pressure_unit" value="" help="hPa or inHg" />
 	</subjects>

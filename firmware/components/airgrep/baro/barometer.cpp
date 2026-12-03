@@ -1,6 +1,6 @@
 #include "barometer.hpp"
 
-#include "earth/atmosphere.hpp"
+#include "earth/isa.hpp"
 #include "esp_log.h"
 #include "esp_timer.h"
 #include "events/events.hpp"
@@ -77,7 +77,7 @@ loop::Result read_measurement(loop::Handle, loop::Value&) {
 	state.pressure_hpa = decode_pressure(state.data[kDataPressureOffset],
 										 state.data[kDataPressureOffset + 1],
 										 state.data[kDataPressureOffset + 2]);
-	state.altitude_m = earth::pressure_altitude_m(state.pressure_hpa);
+	state.altitude_m = earth::isa::pressure_altitude_m(state.pressure_hpa);
 	state.updated_us = esp_timer_get_time();
 	State::update([](State& shared) { shared = state; });
 	busy = false;

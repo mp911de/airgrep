@@ -10,8 +10,8 @@
 #include <vector>
 
 #include "display/settings.hpp"
-#include "earth/atmosphere.hpp"
 #include "earth/great_circle.hpp"
+#include "earth/isa.hpp"
 #include "earth/units.hpp"
 #include "emulator.hpp"
 #include "settings/settings_model.hpp"
@@ -505,7 +505,7 @@ void move_own_ship(EmulatedDevice& device, std::optional<float> pressure_hpa,
 	if (pressure_hpa) {
 		baro_ft = -pressure_ft();
 		barometer.pressure_hpa = *pressure_hpa;
-		barometer.altitude_m = earth::pressure_altitude_m(*pressure_hpa);
+		barometer.altitude_m = earth::isa::pressure_altitude_m(*pressure_hpa);
 		baro_ft += pressure_ft();
 	}
 	if (msl_ft) {

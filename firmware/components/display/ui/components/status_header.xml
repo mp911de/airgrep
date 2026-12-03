@@ -184,7 +184,7 @@
 		</lv_obj>
 
 		<lv_obj
-			name="baro_value"
+			name="readout_value"
 			floating="true"
 			align="right_mid"
 			x="{0 - traffic_width - p24}"
@@ -193,7 +193,7 @@
 			flex_flow="row"
 			clickable="false"
 			scrollable="false"
-			hidden="{subject_baro EQ 0}"
+			hidden="{subject_altitude_readout EQ 0}"
 			style_flex_cross_place="center"
 			style_flex_track_place="center"
 			style_pad_column="{p8}"
@@ -205,24 +205,24 @@
 				style_image_recolor="{color_label_2}"
 				style_image_recolor_opa="100%"
 			/>
-			<lv_label text="{subject_baro_value}" style_text_font="font_title" />
+			<lv_label text="{subject_altitude_readout_value}" style_text_font="font_title" />
 		</lv_obj>
 		<lv_label
-			name="baro_setting"
+			name="readout_setting"
 			floating="true"
 			align="left_mid"
 			x="{stage_width - traffic_width - p24 + p8}"
-			text="{subject_baro_setting}"
-			hidden="{subject_baro EQ 0}"
+			text="{subject_altitude_readout_setting}"
+			hidden="{subject_altitude_readout EQ 0}"
 			style_text_font="font_title"
 			style_text_color="{color_pill_flarm_label}"
 			style_text_align="center"
-			style_min_width="{subject_baro EQ 2 ? p72 : 0}"
+			style_min_width="{subject_altitude_readout EQ 2 ? p72 : 0}"
 			style_radius="{p32}"
 			style_bg_color="{color_pill_flarm}"
 			style_bg_opa="100%"
 			style_pad_hor="{p14}"
-			style_pad_ver="{baro_pill_pad_ver}"
+			style_pad_ver="{readout_pill_pad_ver}"
 		/>
 
 		<lv_obj

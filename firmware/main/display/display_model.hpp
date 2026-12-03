@@ -16,20 +16,6 @@
 #include "wifi/wifi_protocol.hpp"
 
 namespace display {
-struct Clock {
-	uint8_t hour = 0, minute = 0;
-	char zone_abbreviation[8] = {};
-
-	bool operator==(const Clock&) const = default;
-};
-
-struct TimeZones {
-	bool automatic = true;
-	const char* in_use = "";
-	const char* detected = "";
-	std::span<const Zone> zones;
-};
-
 void list_zones(const tz_table& table, int64_t utc_s, std::vector<Zone>& zones);
 
 struct ConflictResults {
@@ -93,6 +79,8 @@ class Model {
 	void update(const ConflictResults& results);
 	void update(const Clock& clock);
 	void update(const TimeZones& time_zones);
+	void update(const Altimeter& altimeter);
+	void update(const Backlight& backlight);
 	void update(const ViewInputs& inputs);
 
 	const ViewState& view_state();

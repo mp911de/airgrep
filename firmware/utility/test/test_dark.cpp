@@ -28,10 +28,10 @@ uint32_t flushes_within(uint32_t ms) {
 display::ViewState view(display::Mode mode) {
 	display::ViewState shown;
 	shown.mode = mode;
-	shown.wifi_network = shown.wifi_password = "";
-	shown.battery = charger::BatteryStatus::charging;
-	shown.battery_percent = 64;
-	shown.battery_to_full_min = 80;
+	shown.wifi.network = shown.wifi.password = "";
+	shown.battery.status = charger::BatteryStatus::charging;
+	shown.battery.percent = 64;
+	shown.battery.to_full_min = 80;
 	return shown;
 }
 
@@ -43,8 +43,8 @@ void goes_dark_from(display::Mode lit) {
 	CHECK(flushes_within(100) > 0);
 	CHECK(std::ranges::all_of(pixels, [](uint16_t pixel) { return !pixel; }));
 	for (uint8_t second = 0; second < 30; second++) {
-		dark.minute = second;
-		dark.battery_percent = static_cast<uint8_t>(64 + second);
+		dark.clock.minute = second;
+		dark.battery.percent = static_cast<uint8_t>(64 + second);
 		display::update(dark);
 		CHECK_EQUAL(0u, flushes_within(1000));
 	}
@@ -62,17 +62,17 @@ void lit_charger_renders_what_changes() {
 	display::update(shown);
 	flushes_within(1000);
 	for (uint8_t second = 0; second < 30; second++) {
-		shown.minute = second;
-		shown.health_bits = second % 2;
-		shown.busiest_core_percent = second;
+		shown.clock.minute = second;
+		shown.health.bits = second % 2;
+		shown.health.busiest_core_percent = second;
 		display::update(shown);
 		CHECK_EQUAL(0u, flushes_within(1000));
 	}
-	shown.battery_to_full_min = 79;
+	shown.battery.to_full_min = 79;
 	display::update(shown);
 	CHECK_EQUAL(1u, flushes_within(1000));
 	CHECK(within(flushed, "line"));
-	shown.battery_percent = 65;
+	shown.battery.percent = 65;
 	display::update(shown);
 	CHECK_EQUAL(1u, flushes_within(1000));
 	CHECK(within(flushed, "well"));

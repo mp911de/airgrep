@@ -8,6 +8,8 @@
 #include <span>
 #include <string_view>
 
+#include "earth/altimeter.hpp"
+
 namespace display {
 inline constexpr uint16_t kSettingsVersion = 1;
 
@@ -26,7 +28,7 @@ inline constexpr uint8_t kBrightnessNeutralStep = 5;
 enum class Theme : uint8_t { light, dark };
 enum class SymbolStyle : uint8_t { planes, simple };
 enum class BrightnessMode : uint8_t { manual, automatic };
-enum class PressureUnit : uint8_t { hpa, inhg };
+using earth::PressureUnit;
 
 struct UiSettings {
 	uint16_t version = kSettingsVersion;

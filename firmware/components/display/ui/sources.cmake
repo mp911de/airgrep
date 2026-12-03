@@ -52,8 +52,17 @@ add_custom_command(OUTPUT "${greetings}"
                 --longest ${greeting_longest} --longest-named ${greeting_longest_named}
         DEPENDS "${greetings_tool}" "${greetings_catalog}"
         VERBATIM)
-set(variant_screen "${ui}/screen.cpp")
-set(variant_sources ${LV_EDITOR_PROJECT_SOURCES} ${fonts} ${images} "${greetings}")
+set(variant_screen "${ui}/screen/screen.cpp")
+set(variant_sources ${LV_EDITOR_PROJECT_SOURCES} ${fonts} ${images} "${greetings}"
+        "${ui}/screen/altimeter.cpp"
+        "${ui}/screen/entry.cpp"
+        "${ui}/screen/mode_screens.cpp"
+        "${ui}/screen/navigation.cpp"
+        "${ui}/screen/status.cpp"
+        "${ui}/screen/system_page.cpp"
+        "${ui}/screen/theme.cpp"
+        "${ui}/screen/time_zone.cpp"
+        "${ui}/screen/traffic.cpp")
 if(CONFIG_IDF_TARGET_ESP32S3)
     list(APPEND variant_sources
             "${ui}/widgets/radar/radar_labels_s3.S"

@@ -41,7 +41,7 @@ struct State {
 	settings::Settings device_settings = settings::defaults();
 	bool device_settings_changed = false;
 	std::vector<Conversation::Mute> mutes_to_send;
-	Backlight backlight;
+	display::Backlight backlight;
 	device::DeviceState picture;
 	uint64_t connection_id = 0;
 	enum class AwaitedSettings {
@@ -161,27 +161,30 @@ std::string explain(const device::DeviceState& picture, int64_t now_us,
 		"tracks {}  own address {}\nown ship: {}  speed {:.1f} kt  track "
 		"{:.1f}\nlisted {} of {} reports, {} inside the ring\nconflict "
 		"indicator {}  bands: track {}  altitude {}  speed {}\n",
-		view_state.hour, view_state.minute, view_state.zone_abbreviation,
-		view_state.settings.radar_range_nm, view_state.altitude_filter_ft,
+		view_state.clock.hour, view_state.clock.minute,
+		view_state.clock.zone_abbreviation, view_state.settings.radar_range_nm,
+		view_state.altitude_filter_ft,
 		view_state.settings.track_history ? "on" : "off",
-		view_state.own_address == settings::kNoAddress
+		view_state.own_ship.address == settings::kNoAddress
 			? "none"
-			: std::format("{:06X}", view_state.own_address),
-		view_state.fix == adsbee::Fix::none ? "no fix" : "fix",
+			: std::format("{:06X}", view_state.own_ship.address),
+		view_state.gnss.fix == adsbee::Fix::none ? "no fix" : "fix",
 		own.position.speed_kt, own.position.track_deg,
-		view_state.traffic.size(), reports.size(), view_state.traffic_inside,
+		view_state.traffic.targets.size(), reports.size(),
+		view_state.traffic.inside,
 		view_state.settings.conflict_indicator ? "on" : "off",
-		view_state.track_bands.size(), view_state.altitude_bands.size(),
-		view_state.speed_bands.size());
-	explain(text, "track", view_state.track_bands);
-	explain(text, "altitude", view_state.altitude_bands);
-	explain(text, "speed", view_state.speed_bands);
+		view_state.traffic.track_bands.size(),
+		view_state.traffic.altitude_bands.size(),
+		view_state.traffic.speed_bands.size());
+	explain(text, "track", view_state.traffic.track_bands);
+	explain(text, "altitude", view_state.traffic.altitude_bands);
+	explain(text, "speed", view_state.traffic.speed_bands);
 	for (size_t i = 0; i < reports.size(); i++) {
 		const traffic::Target& report = reports[i].target;
 		const display::RelativeTarget relative =
 			state().model.relate_to_own_ship(i);
 		const auto listed_target = std::ranges::find_if(
-			view_state.traffic, [&](const display::Target& target) {
+			view_state.traffic.targets, [&](const display::Target& target) {
 				return target.address == report.address &&
 					   target.source == report.source;
 			});
@@ -196,9 +199,10 @@ std::string explain(const device::DeviceState& picture, int64_t now_us,
 		text += std::format(
 			"{:<8} {:06X}  {}{}\n  {}  altitude {}  speed {}\n",
 			report.callsign[0] ? report.callsign : "-", report.address,
-			list_status(relative, listed_target == view_state.traffic.end()
-									  ? nullptr
-									  : &*listed_target),
+			list_status(relative,
+						listed_target == view_state.traffic.targets.end()
+							? nullptr
+							: &*listed_target),
 			conflict,
 			relative.position ? std::format("{:.2f} NM at {:05.1f} true",
 											relative.position->distance_nm,
@@ -273,9 +277,8 @@ void refresh() {
 		.greeting = state().greeting,
 		.licenses = display::kLicenses});
 	model.update(device_settings);
-	display::ViewState view_state = model.view_state();
-	view_state.brightness_adjustable = state().backlight.dimmable;
-	view_state.light_sensor = state().backlight.light_sensor;
+	model.update(state().backlight);
+	const display::ViewState& view_state = model.view_state();
 	state().explained = explain(picture, now_us, view_state);
 	for (const std::string& action : state().recent_actions) {
 		state().explained += "asked " + action + "\n";
@@ -418,11 +421,23 @@ display::Actions actions() {
 				});
 				refresh();
 			},
+		.set_altimeter =
+			[](display::Altimeter altimeter) {
+				note(std::format(
+					"set_altimeter {} {}", std::to_underlying(altimeter.mode),
+					altimeter.setting
+						? std::format(
+							  "{} {}", altimeter.setting->value,
+							  std::to_underlying(altimeter.setting->unit))
+						: "none"));
+				state().model.update(altimeter);
+				refresh();
+			},
 		.click = [] { state().clicked = true; }};
 }
 
 void follow(Connection& connection, const std::string& serial,
-			uint32_t greeting_seed, Backlight backlight) {
+			uint32_t greeting_seed, display::Backlight backlight) {
 	state().backlight = backlight;
 	if (const auto day = connection.day(); day != state().day) {
 		state().day = day;

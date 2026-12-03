@@ -177,7 +177,7 @@ bool airgrep_ui_check_target(uint32_t target);
 #define TRAFFIC_TITLE_Y (4)
 #define TRAFFIC_PILL_Y (35)
 #define TRAFFIC_PILL_PAD_VER (1)
-#define BARO_PILL_PAD_VER (1)
+#define READOUT_PILL_PAD_VER (1)
 #define SUGGESTION_Y (-2)
 /**
  * From the top of a line of font_text 1.4 times its size down to its label
@@ -277,7 +277,7 @@ bool airgrep_ui_check_target(uint32_t target);
 #define TRAFFIC_TITLE_Y (5)
 #define TRAFFIC_PILL_Y (52)
 #define TRAFFIC_PILL_PAD_VER (2)
-#define BARO_PILL_PAD_VER (1)
+#define READOUT_PILL_PAD_VER (1)
 #define SUGGESTION_Y (-3)
 /**
  * From the top of a line of font_text 1.4 times its size down to its label
@@ -426,9 +426,9 @@ extern lv_subject_t * subject_device_id;
 extern lv_subject_t * subject_version;
 extern lv_subject_t * subject_alert_phase;
 extern lv_subject_t * subject_alert;
-extern lv_subject_t * subject_baro;
-extern lv_subject_t * subject_baro_value;
-extern lv_subject_t * subject_baro_setting;
+extern lv_subject_t * subject_altitude_readout;
+extern lv_subject_t * subject_altitude_readout_value;
+extern lv_subject_t * subject_altitude_readout_setting;
 extern lv_subject_t * subject_altimeter_mode;
 extern lv_subject_t * subject_pressure_unit;
 

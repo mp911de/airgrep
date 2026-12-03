@@ -1,4 +1,4 @@
-set(srcs "atmosphere.cpp" "great_circle.cpp" "units.cpp")
+set(srcs "altimeter.cpp" "great_circle.cpp" "isa.cpp" "units.cpp")
 if (ESP_PLATFORM)
     idf_component_register(SRCS ${srcs} INCLUDE_DIRS "include")
     return()

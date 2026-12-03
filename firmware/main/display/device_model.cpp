@@ -38,9 +38,11 @@ enum ModelPart : uint32_t {
 	traffic = 4,
 	settings = 8,
 	device = 16,
+	altimeter = 32,
 };
 std::atomic<uint32_t> stale_parts{own_position | pressure_altitude | traffic |
 								  settings | device};
+constexpr Backlight kBacklight{.adjustable = true};
 
 void on_event(const events::Event& event, void*) {
 	switch (event.type) {
@@ -108,6 +110,9 @@ esp_err_t subscribe_model() {
 	nearest_traffic = allocate<traffic::Tracked>(traffic::kListed);
 	model = std::unique_ptr<Model>(new (std::nothrow) Model(
 		std::span(targets, targets ? traffic::kListed : 0)));
+	if (model) {
+		model->update(kBacklight);
+	}
 	return targets && nearest_traffic && model &&
 				   events::subscribe(
 					   events::mask_for(events::Type::gnss_position,
@@ -129,38 +134,63 @@ esp_err_t subscribe_model() {
 			   : ESP_ERR_NO_MEM;
 }
 
-Actions with_device_settings(Actions actions) {
-	actions.set_altitude_filter = [](uint16_t feet) {
-		device_settings_changed(settings::set_altitude_filter(feet));
+Actions device_actions() {
+	return {
+		.set_theme = set_theme,
+		.set_track_history = set_track_history,
+		.set_symbol_style = set_symbol_style,
+		.set_conflict_indicator = set_conflict_indicator,
+		.set_radar_range = set_radar_range,
+		.set_altitude_filter =
+			[](uint16_t feet) {
+				device_settings_changed(settings::set_altitude_filter(feet));
+			},
+		.set_brightness_mode = set_brightness_mode,
+		.set_brightness_step =
+			[](uint8_t step) {
+				set_brightness_step(step, kBacklight.light_sensor);
+			},
+		.set_pressure_unit = set_pressure_unit,
+		.set_time_zone_automatic =
+			[](bool on) {
+				device_settings_changed(settings::set_tz_detect(on));
+			},
+		.set_time_zone =
+			[](const char* zone) {
+				device_settings_changed(settings::set_zone(zone));
+			},
+		.set_muted =
+			[](traffic::TargetId target, bool muted) {
+				(void)loop::submit(
+					{"mute", [target, muted](loop::Handle, loop::Value&) {
+						 (void)traffic::set_muted(target.address, target.source,
+												  muted);
+						 return loop::Result::done;
+					 }});
+			},
+		.set_own_ship =
+			[](uint32_t address) {
+				device_settings_changed(settings::set_own_address(address));
+			},
+		.set_own_callsign =
+			[](const char* callsign) {
+				device_settings_changed(settings::set_own_callsign(callsign));
+			},
+		.set_altimeter =
+			[](Altimeter entered) {
+				model->update(entered);
+				stale_parts |= altimeter;
+			},
+		.click =
+			[] {
+				(void)loop::submit({"click", [](loop::Handle, loop::Value&) {
+										if (!buzzer_state().playing) {
+											(void)buzzer_play("short", 0);
+										}
+										return loop::Result::done;
+									}});
+			},
 	};
-	actions.set_time_zone_automatic = [](bool on) {
-		device_settings_changed(settings::set_tz_detect(on));
-	};
-	actions.set_time_zone = [](const char* zone) {
-		device_settings_changed(settings::set_zone(zone));
-	};
-	actions.set_own_ship = [](uint32_t address) {
-		device_settings_changed(settings::set_own_address(address));
-	};
-	actions.set_own_callsign = [](const char* callsign) {
-		device_settings_changed(settings::set_own_callsign(callsign));
-	};
-	actions.set_muted = [](traffic::TargetId target, bool muted) {
-		(void)loop::submit(
-			{"mute", [target, muted](loop::Handle, loop::Value&) {
-				 (void)traffic::set_muted(target.address, target.source, muted);
-				 return loop::Result::done;
-			 }});
-	};
-	actions.click = [] {
-		(void)loop::submit({"click", [](loop::Handle, loop::Value&) {
-								if (!buzzer_state().playing) {
-									(void)buzzer_play("short", 0);
-								}
-								return loop::Result::done;
-							}});
-	};
-	return actions;
 }
 
 const ViewState* update_model(bool starting, bool installing) {

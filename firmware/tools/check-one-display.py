@@ -11,7 +11,6 @@ comes from its content, not from the folder that the build put it in:
           display, and the font file is made for that pixel size
   image   as wide and as high as the PNG that globals.xml names for the target of this display
 
-A firmware build has a map, which names what was linked: every font and image of the target of its display. A display
 without the LVGL project, or a build without a display, compiles and links no font and no image of any display.
 Exit code 1 on a finding.
 """
@@ -84,6 +83,13 @@ def compiled(build):
     display = re.search(r'^CONFIG_AIRGREP_DISPLAY="([^"]*)"', text, re.M).group(1)
     chip = re.search(r'^CONFIG_IDF_TARGET="([^"]*)"', text, re.M).group(1)
     return chip, {display: [command for command in commands if "/esp-idf/display/" in str(command["object"])]}
+
+
+def without_panel(build):
+    """A firmware build whose panel is no_display_panel.cpp, for a display not yet on hardware: nothing calls the user
+    interface, so the linker drops all of it."""
+    return any(Path(command["file"]).name == "no_display_panel.cpp"
+               for command in json.loads((build / "compile_commands.json").read_text()))
 
 
 def check_without_interface(name, commands, build, platform):
@@ -214,7 +220,9 @@ class Display:
             return False
         fonts, images = self.check_fonts(), self.check_images()
         self.check_sources()
-        if self.platform != "host":
+        if self.platform != "host" and without_panel(self.build):
+            print(f"  ok       no panel on {self.platform}: the user interface is compiled, and nothing of it is linked")
+        elif self.platform != "host":
             if not (self.build / "airgrep.map").exists():
                 self.finding("linked: the build has no airgrep.map, it did not link")
                 return False

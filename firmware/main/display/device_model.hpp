@@ -6,5 +6,5 @@
 namespace display {
 esp_err_t subscribe_model();
 const ViewState* update_model(bool starting, bool installing);
-Actions with_device_settings(Actions actions);
+Actions device_actions();
 }

@@ -115,35 +115,35 @@ void battery_states() {
 	device.battery.rate = -10;
 	device.battery.charge_duration_hours = {.value = 4.5f, .valid = 1};
 	display::ViewState shown = device.map();
-	CHECK(shown.battery == BatteryStatus::discharging);
-	CHECK_EQUAL(78, shown.battery_percent);
-	CHECK(shown.battery_remaining_min == 270);
-	CHECK(!shown.battery_to_full_min);
+	CHECK(shown.battery.status == BatteryStatus::discharging);
+	CHECK_EQUAL(78, shown.battery.percent);
+	CHECK(shown.battery.remaining_min == 270);
+	CHECK(!shown.battery.to_full_min);
 
 	device.charger.readings.status1.charge = 3;
 	device.battery.rate = 20;
 	device.battery.charge_duration_hours = {.value = 1.25f, .valid = 1};
 	shown = device.map();
-	CHECK(shown.battery == BatteryStatus::charging);
-	CHECK(shown.battery_to_full_min == 75);
-	CHECK(!shown.battery_remaining_min);
+	CHECK(shown.battery.status == BatteryStatus::charging);
+	CHECK(shown.battery.to_full_min == 75);
+	CHECK(!shown.battery.remaining_min);
 
 	device.battery.charge_duration_hours = {};
-	CHECK(!device.map().battery_to_full_min);
+	CHECK(!device.map().battery.to_full_min);
 
 	device.charger.readings.status1.charge = charger::kChargeDone;
-	CHECK(device.map().battery == BatteryStatus::full);
+	CHECK(device.map().battery.status == BatteryStatus::full);
 
 	device.charger.battery_detected = BatteryDetected::absent;
-	CHECK(device.map().battery == BatteryStatus::absent);
+	CHECK(device.map().battery.status == BatteryStatus::absent);
 	device.charger.battery_detected = BatteryDetected::unknown;
 	device.battery.status = Status::off;
-	CHECK(device.map().battery == BatteryStatus::absent);
+	CHECK(device.map().battery.status == BatteryStatus::absent);
 
 	device.battery.soc = 104;
-	CHECK_EQUAL(100, device.map().battery_percent);
+	CHECK_EQUAL(100, device.map().battery.percent);
 	device.battery.soc = -3;
-	CHECK_EQUAL(0, device.map().battery_percent);
+	CHECK_EQUAL(0, device.map().battery.percent);
 }
 
 void gnss() {
@@ -152,9 +152,9 @@ void gnss() {
 	adsbee::Gnss& gnss = device.adsbee.last_gnss_report;
 	gnss.satellites_used = 11;
 	const display::ViewState shown = device.map();
-	CHECK(shown.fix == adsbee::Fix::fix_3d);
-	CHECK_EQUAL(11, shown.satellites);
-	CHECK(shown.antenna == GnssAntenna::unknown);
+	CHECK(shown.gnss.fix == adsbee::Fix::fix_3d);
+	CHECK_EQUAL(11, shown.gnss.satellites);
+	CHECK(shown.gnss.antenna == GnssAntenna::unknown);
 
 	const struct {
 		int8_t antenna, power;
@@ -167,7 +167,7 @@ void gnss() {
 	for (const auto& [antenna, power, expected] : antennas) {
 		gnss.antenna = static_cast<adsbee::AntennaStatus>(antenna);
 		gnss.antenna_power = static_cast<adsbee::AntennaPower>(power);
-		CHECK(device.map().antenna == expected);
+		CHECK(device.map().gnss.antenna == expected);
 	}
 
 	using enum adsbee::GnssSignalQuality;
@@ -178,24 +178,24 @@ void gnss() {
 				   {30, fair}, {39, fair}, {40, good}};
 	for (const auto& [cno, quality] : signals) {
 		gnss.max_cno_dbhz = cno;
-		CHECK(device.map().gnss_signal_quality == quality);
+		CHECK(device.map().gnss.signal_quality == quality);
 	}
 
 	gnss.satellites_used = -1;
-	CHECK_EQUAL(0, device.map().satellites);
+	CHECK_EQUAL(0, device.map().gnss.satellites);
 	device.adsbee.last_gnss_report_us = kNow - kStateMaxAgeUs - 1;
 	gnss.satellites_used = 11;
-	CHECK(device.map().fix == adsbee::Fix::none);
-	CHECK_EQUAL(0, device.map().satellites);
-	CHECK(device.map().gnss_signal_quality == none);
-	CHECK(device.map().antenna == GnssAntenna::unknown);
+	CHECK(device.map().gnss.fix == adsbee::Fix::none);
+	CHECK_EQUAL(0, device.map().gnss.satellites);
+	CHECK(device.map().gnss.signal_quality == none);
+	CHECK(device.map().gnss.antenna == GnssAntenna::unknown);
 	device.adsbee.last_gnss_report_us = 0;
-	CHECK(device.map().fix == adsbee::Fix::none);
+	CHECK(device.map().gnss.fix == adsbee::Fix::none);
 	device.adsbee.last_gnss_report_us = kNow;
 	gnss.position.fix = adsbee::Fix::fix_2d;
-	CHECK(device.map().fix == adsbee::Fix::fix_2d);
+	CHECK(device.map().gnss.fix == adsbee::Fix::fix_2d);
 	gnss.position.fix = adsbee::Fix::none;
-	CHECK(device.map().fix == adsbee::Fix::none);
+	CHECK(device.map().gnss.fix == adsbee::Fix::none);
 }
 
 void health_levels() {
@@ -220,17 +220,17 @@ void device_facts() {
 	display::ViewState shown = device.map();
 	CHECK(shown.mode == display::Mode::on);
 	CHECK(shown.muted);
-	CHECK(!shown.wifi_on);
-	CHECK_EQUAL(std::string_view("airgrep-0123456789ab"), shown.wifi_network);
-	CHECK_EQUAL(std::string_view(""), shown.wifi_password);
+	CHECK(!shown.wifi.on);
+	CHECK_EQUAL(std::string_view("airgrep-0123456789ab"), shown.wifi.network);
+	CHECK_EQUAL(std::string_view(""), shown.wifi.password);
 
 	device.wifi.slider_enabled = device.wifi.reported_known = true;
 	std::strcpy(device.wifi.last_reported_config.ssid, "airgrep-net");
 	std::strcpy(device.wifi.last_reported_config.password, "secret");
 	shown = device.map();
-	CHECK(shown.wifi_on);
-	CHECK_EQUAL(std::string_view("airgrep-net"), shown.wifi_network);
-	CHECK_EQUAL(std::string_view("secret"), shown.wifi_password);
+	CHECK(shown.wifi.on);
+	CHECK_EQUAL(std::string_view("airgrep-net"), shown.wifi.network);
+	CHECK_EQUAL(std::string_view("secret"), shown.wifi.password);
 
 	device.inputs.starting = true;
 	CHECK(device.map().mode == display::Mode::starting);
@@ -264,8 +264,8 @@ void placement() {
 	north.baro_rate_fpm = -640;
 	north.vertical_trend_samples = -3;
 	const display::ViewState shown = device.map();
-	CHECK_EQUAL(1u, shown.traffic.size());
-	const display::Target& target = shown.traffic[0];
+	CHECK_EQUAL(1u, shown.traffic.targets.size());
+	const display::Target& target = shown.traffic.targets[0];
 	CHECK_EQUAL(std::string_view("NORTH"), target.callsign);
 	CHECK(target.distance_nm > 2.99f && target.distance_nm < 3.01f);
 	CHECK_EQUAL(270, target.bearing_deg);
@@ -284,10 +284,10 @@ void relative_altitude_compares_heights_above_the_ellipsoid() {
 	north.gnss_alt_valid = true;
 	north.gnss_alt_ft = 2757;
 	north.baro_rate_valid = false;
-	CHECK(!device.map().traffic[0].relative_altitude_hundreds_ft);
+	CHECK(!device.map().traffic.targets[0].relative_altitude_hundreds_ft);
 	device.adsbee.last_gnss_report.position.geoid_separation_ft = 157;
-	CHECK(device.map().traffic[0].relative_altitude_hundreds_ft == -4);
-	CHECK(device.map().traffic[0].vertical_trend ==
+	CHECK(device.map().traffic.targets[0].relative_altitude_hundreds_ft == -4);
+	CHECK(device.map().traffic.targets[0].vertical_trend ==
 		  traffic::VerticalTrend::level);
 }
 
@@ -297,15 +297,29 @@ void altimeter_inputs() {
 	device.adsbee.last_gnss_report.position.altitude_ft = 2350;
 	const display::ViewState shown = device.map();
 	CHECK(shown.pressure_hpa == 932.3f);
-	CHECK(shown.gnss_msl_ft == 2350);
+	CHECK(shown.gnss.msl_ft == 2350);
 
 	device.adsbee.last_gnss_report.position.fix = adsbee::Fix::fix_2d;
-	CHECK(!device.map().gnss_msl_ft);
+	CHECK(!device.map().gnss.msl_ft);
 	device.barometer.pressure_hpa = 0;
 	CHECK(!device.map().pressure_hpa);
 	device.barometer.pressure_hpa = 932.3f;
 	device.barometer.status = Status::off;
 	CHECK(!device.map().pressure_hpa);
+}
+
+void altimeter_setting_survives_unit_change() {
+	Device device;
+	CHECK(device.map().altimeter == display::Altimeter{});
+
+	const display::Altimeter entered{
+		.mode = earth::AltimeterMode::qnh,
+		.setting = earth::AltimeterSetting{display::PressureUnit::hpa, 1021}};
+	device.model.update(entered);
+	CHECK(device.map().altimeter == entered);
+
+	device.inputs.settings.pressure_unit = display::PressureUnit::inhg;
+	CHECK(device.map().altimeter == entered);
 }
 
 void altitude_filter() {
@@ -317,18 +331,19 @@ void altitude_filter() {
 	display::ViewState shown = device.map();
 	CHECK_EQUAL(3000, shown.altitude_filter_ft);
 	const char* within[] = {"ABOVE", "BELOW", "UNKNOWN"};
-	CHECK_EQUAL(3u, shown.traffic.size());
-	for (size_t i = 0; i < shown.traffic.size(); i++) {
-		CHECK_EQUAL(std::string_view(within[i]), shown.traffic[i].callsign);
+	CHECK_EQUAL(3u, shown.traffic.targets.size());
+	for (size_t i = 0; i < shown.traffic.targets.size(); i++) {
+		CHECK_EQUAL(std::string_view(within[i]),
+					shown.traffic.targets[i].callsign);
 	}
 
 	device.inputs.device_settings.altitude_filter_ft = 1000;
 	shown = device.map();
-	CHECK_EQUAL(1u, shown.traffic.size());
-	CHECK_EQUAL(std::string_view("UNKNOWN"), shown.traffic[0].callsign);
+	CHECK_EQUAL(1u, shown.traffic.targets.size());
+	CHECK_EQUAL(std::string_view("UNKNOWN"), shown.traffic.targets[0].callsign);
 
 	device.inputs.device_settings.altitude_filter_ft = 0;
-	CHECK_EQUAL(4u, device.map().traffic.size());
+	CHECK_EQUAL(4u, device.map().traffic.targets.size());
 }
 
 void target_at_rest_beyond_ring_is_marked() {
@@ -339,13 +354,13 @@ void target_at_rest_beyond_ring_is_marked() {
 	device.add("INSIDE", 3, 3.5f, 3000);
 	device.add("FAR", 1, 9.9f, 3000);
 	const display::ViewState shown = device.map();
-	CHECK_EQUAL(3u, shown.traffic.size());
-	CHECK_EQUAL(1u, shown.traffic_inside);
-	CHECK_EQUAL(std::string_view("INSIDE"), shown.traffic[0].callsign);
-	CHECK_EQUAL(std::string_view("NEAR"), shown.traffic[1].callsign);
-	CHECK(shown.traffic[1].show_beyond_ring_marker);
-	CHECK_EQUAL(std::string_view("FAR"), shown.traffic[2].callsign);
-	CHECK(!shown.traffic[2].show_beyond_ring_marker);
+	CHECK_EQUAL(3u, shown.traffic.targets.size());
+	CHECK_EQUAL(1u, shown.traffic.inside);
+	CHECK_EQUAL(std::string_view("INSIDE"), shown.traffic.targets[0].callsign);
+	CHECK_EQUAL(std::string_view("NEAR"), shown.traffic.targets[1].callsign);
+	CHECK(shown.traffic.targets[1].show_beyond_ring_marker);
+	CHECK_EQUAL(std::string_view("FAR"), shown.traffic.targets[2].callsign);
+	CHECK(!shown.traffic.targets[2].show_beyond_ring_marker);
 }
 void alerting_result_overrides_target_at_rest() {
 	Device device;
@@ -358,11 +373,11 @@ void alerting_result_overrides_target_at_rest() {
 		{{2, traffic::Source::adsb}, {}}};
 	device.inputs.conflicts = results;
 	const auto shown = device.map();
-	CHECK_EQUAL(2u, shown.traffic.size());
-	CHECK_EQUAL(2u, shown.traffic[0].address);
-	CHECK(!shown.traffic[0].show_beyond_ring_marker);
-	CHECK_EQUAL(1u, shown.traffic[1].address);
-	CHECK(shown.traffic[1].show_beyond_ring_marker);
+	CHECK_EQUAL(2u, shown.traffic.targets.size());
+	CHECK_EQUAL(2u, shown.traffic.targets[0].address);
+	CHECK(!shown.traffic.targets[0].show_beyond_ring_marker);
+	CHECK_EQUAL(1u, shown.traffic.targets[1].address);
+	CHECK(shown.traffic.targets[1].show_beyond_ring_marker);
 }
 
 void conflict_bypasses_altitude_filter_and_sorts_first() {
@@ -370,18 +385,18 @@ void conflict_bypasses_altitude_filter_and_sorts_first() {
 	device.inputs.settings.radar_range_nm = 4;
 	device.add("NEAR", 2, 4.1f, 3000);
 	device.add("FAR", 1, 9.9f, 9000);
-	CHECK_EQUAL(1u, device.map().traffic.size());
+	CHECK_EQUAL(1u, device.map().traffic.targets.size());
 	conflicts::AlertingResult advisory{{1, traffic::Source::adsb},
 									   {.level = Level::advisory,
 										.within_s = 40,
 										.enters_corrective_volume = true}};
 	device.inputs.conflicts = {&advisory, 1};
 	const auto shown = device.map();
-	CHECK_EQUAL(2u, shown.traffic.size());
-	CHECK_EQUAL(1u, shown.traffic[0].address);
-	CHECK(shown.traffic[0].level == Level::advisory);
-	CHECK(shown.traffic[0].conflict_in_s == 40);
-	CHECK(shown.traffic[0].show_beyond_ring_marker);
+	CHECK_EQUAL(2u, shown.traffic.targets.size());
+	CHECK_EQUAL(1u, shown.traffic.targets[0].address);
+	CHECK(shown.traffic.targets[0].level == Level::advisory);
+	CHECK(shown.traffic.targets[0].conflict_in_s == 40);
+	CHECK(shown.traffic.targets[0].show_beyond_ring_marker);
 }
 
 void same_address_different_source() {
@@ -393,29 +408,29 @@ void same_address_different_source() {
 		{{1, traffic::Source::adsb_other}, {}}};
 	device.inputs.conflicts = results;
 	display::ViewState shown = device.map();
-	CHECK_EQUAL(1u, shown.traffic.size());
-	CHECK(shown.alert);
-	CHECK(!shown.traffic.empty() &&
-		  std::string_view(shown.traffic.front().callsign) == "ICAO");
+	CHECK_EQUAL(1u, shown.traffic.targets.size());
+	CHECK(shown.traffic.alert);
+	CHECK(!shown.traffic.targets.empty() &&
+		  std::string_view(shown.traffic.targets.front().callsign) == "ICAO");
 	CHECK(device.relate(1).exclusion_reason ==
 		  display::ExclusionReason::altitude_filter);
 
 	results[1].conflict.level = Level::advisory;
 	shown = device.map();
-	CHECK_EQUAL(2u, shown.traffic.size());
-	if (shown.traffic.size() != 2) {
+	CHECK_EQUAL(2u, shown.traffic.targets.size());
+	if (shown.traffic.targets.size() != 2) {
 		return;
 	}
-	CHECK(shown.traffic[0].source != shown.traffic[1].source);
-	CHECK(shown.traffic[0].level == Level::alert);
-	CHECK(shown.traffic[1].level == Level::advisory);
+	CHECK(shown.traffic.targets[0].source != shown.traffic.targets[1].source);
+	CHECK(shown.traffic.targets[0].level == Level::alert);
+	CHECK(shown.traffic.targets[1].level == Level::advisory);
 	for (traffic::Tracked& tracked : device.traffic) {
 		tracked.target.muted = true;
 	}
 	shown = device.map();
-	CHECK(!shown.alert);
-	CHECK(shown.traffic.size() == 2 && shown.traffic[0].muted &&
-		  shown.traffic[1].muted);
+	CHECK(!shown.traffic.alert);
+	CHECK(shown.traffic.targets.size() == 2 && shown.traffic.targets[0].muted &&
+		  shown.traffic.targets[1].muted);
 }
 
 void bands() {
@@ -431,25 +446,27 @@ void bands() {
 	device.inputs.speed_bands = speed;
 
 	display::ViewState shown = device.map();
-	CHECK_EQUAL(0u, shown.track_bands.size());
-	CHECK_EQUAL(0u, shown.altitude_bands.size());
-	CHECK_EQUAL(0u, shown.speed_bands.size());
+	CHECK_EQUAL(0u, shown.traffic.track_bands.size());
+	CHECK_EQUAL(0u, shown.traffic.altitude_bands.size());
+	CHECK_EQUAL(0u, shown.traffic.speed_bands.size());
 
 	device.inputs.settings.conflict_indicator = true;
 	shown = device.map();
-	CHECK_EQUAL(2u, shown.track_bands.size());
-	CHECK_EQUAL(-20, shown.track_bands[0].from);
-	CHECK_EQUAL(20, shown.track_bands[0].to);
-	CHECK(shown.track_bands[0].region == conflicts::BandRegion::corrective);
-	CHECK_EQUAL(1u, shown.altitude_bands.size());
-	CHECK_EQUAL(2u, shown.speed_bands.size());
-	CHECK(shown.speed_bands[1].region == conflicts::BandRegion::recovery);
+	CHECK_EQUAL(2u, shown.traffic.track_bands.size());
+	CHECK_EQUAL(-20, shown.traffic.track_bands[0].from);
+	CHECK_EQUAL(20, shown.traffic.track_bands[0].to);
+	CHECK(shown.traffic.track_bands[0].region ==
+		  conflicts::BandRegion::corrective);
+	CHECK_EQUAL(1u, shown.traffic.altitude_bands.size());
+	CHECK_EQUAL(2u, shown.traffic.speed_bands.size());
+	CHECK(shown.traffic.speed_bands[1].region ==
+		  conflicts::BandRegion::recovery);
 
 	device.adsbee.last_gnss_report.position.fix = adsbee::Fix::none;
 	shown = device.map();
-	CHECK_EQUAL(0u, shown.track_bands.size());
-	CHECK_EQUAL(0u, shown.altitude_bands.size());
-	CHECK_EQUAL(0u, shown.speed_bands.size());
+	CHECK_EQUAL(0u, shown.traffic.track_bands.size());
+	CHECK_EQUAL(0u, shown.traffic.altitude_bands.size());
+	CHECK_EQUAL(0u, shown.traffic.speed_bands.size());
 }
 
 struct HeadOnEncounter {
@@ -487,7 +504,7 @@ struct HeadOnEncounter {
 				conflicts.detect(device.conflict_input(), results).value_or(0);
 		}
 		device.inputs.conflicts = std::span(results).first(count);
-		return device.map().traffic[0];
+		return device.map().traffic.targets[0];
 	}
 };
 
@@ -541,11 +558,11 @@ void inside_ring_precedes_outside_alert() {
 		{{3, traffic::Source::adsb}, {.level = Level::advisory}}};
 	device.inputs.conflicts = results;
 	const display::ViewState shown = device.map();
-	CHECK_EQUAL(3u, shown.traffic.size());
-	CHECK_EQUAL(2u, shown.traffic_inside);
-	CHECK(shown.traffic[0].level == Level::advisory);
-	CHECK(shown.traffic[1].level == Level::other);
-	CHECK(shown.traffic[2].level == Level::alert);
+	CHECK_EQUAL(3u, shown.traffic.targets.size());
+	CHECK_EQUAL(2u, shown.traffic.inside);
+	CHECK(shown.traffic.targets[0].level == Level::advisory);
+	CHECK(shown.traffic.targets[1].level == Level::other);
+	CHECK(shown.traffic.targets[2].level == Level::alert);
 }
 
 void ring_hysteresis() {
@@ -561,16 +578,16 @@ void ring_hysteresis() {
 	for (const auto& [north_nm, inside] : path) {
 		target.latitude = from_own_ship(north_nm, 0).latitude;
 		const display::ViewState shown = device.map();
-		CHECK_EQUAL(1u, shown.traffic.size());
-		CHECK_EQUAL(inside, shown.traffic_inside);
-		CHECK_EQUAL(inside == 1, (shown.traffic[0].radar_position ==
+		CHECK_EQUAL(1u, shown.traffic.targets.size());
+		CHECK_EQUAL(inside, shown.traffic.inside);
+		CHECK_EQUAL(inside == 1, (shown.traffic.targets[0].radar_position ==
 								  display::RadarPosition::inside_ring));
 	}
 
 	target.latitude = from_own_ship(3.85f, 0).latitude;
-	CHECK_EQUAL(1u, device.map().traffic_inside);
+	CHECK_EQUAL(1u, device.map().traffic.inside);
 	device.inputs.settings.radar_range_nm = 2;
-	CHECK_EQUAL(0u, device.map().traffic_inside);
+	CHECK_EQUAL(0u, device.map().traffic.inside);
 }
 
 display::Target colocated_unconfigured_target(uint16_t track_deg) {
@@ -590,7 +607,7 @@ display::Target colocated_unconfigured_target(uint16_t track_deg) {
 					.value_or(0);
 	}
 	own.device.inputs.conflicts = std::span(own.results).first(count);
-	return own.device.map().traffic[0];
+	return own.device.map().traffic.targets[0];
 }
 
 void own_transponder() {
@@ -611,41 +628,43 @@ void unknown_altitude() {
 		return device.relate(0).relative_altitude_ft;
 	};
 	CHECK(!relative_altitude());
-	CHECK(!device.map().traffic[0].relative_altitude_hundreds_ft);
-	CHECK(!device.map().traffic[0].own_ship_candidate);
+	CHECK(!device.map().traffic.targets[0].relative_altitude_hundreds_ft);
+	CHECK(!device.map().traffic.targets[0].own_ship_candidate);
 
 	device.barometer.updated_us = kNow;
 	device.barometer.status = Status::off;
-	CHECK(!device.map().traffic[0].own_ship_candidate);
+	CHECK(!device.map().traffic.targets[0].own_ship_candidate);
 	device.barometer.status = Status::ok;
 	device.barometer.altitude_m = NAN;
 	CHECK(!relative_altitude());
-	CHECK(!device.map().traffic[0].relative_altitude_hundreds_ft);
+	CHECK(!device.map().traffic.targets[0].relative_altitude_hundreds_ft);
 
 	device.barometer.altitude_m = 0;
 	near.baro_alt_ft = 0;
 	CHECK(relative_altitude() == 0);
-	CHECK(device.map().traffic[0].relative_altitude_hundreds_ft == 0);
+	CHECK(device.map().traffic.targets[0].relative_altitude_hundreds_ft == 0);
 	near.baro_alt_ft = -99;
-	CHECK(device.map().traffic[0].relative_altitude_hundreds_ft == 0);
+	CHECK(device.map().traffic.targets[0].relative_altitude_hundreds_ft == 0);
 	near.baro_alt_ft = 200;
-	CHECK(device.map().traffic[0].own_ship_candidate);
+	CHECK(device.map().traffic.targets[0].own_ship_candidate);
 	near.baro_alt_ft = 201;
-	CHECK(!device.map().traffic[0].own_ship_candidate);
+	CHECK(!device.map().traffic.targets[0].own_ship_candidate);
 	near.baro_alt_ft = 37000;
 	CHECK(relative_altitude() == 37000);
-	CHECK(device.map().traffic[0].relative_altitude_hundreds_ft == 370);
+	CHECK(device.map().traffic.targets[0].relative_altitude_hundreds_ft == 370);
 	near.baro_alt_ft = INT32_MAX;
-	CHECK(device.map().traffic[0].relative_altitude_hundreds_ft == INT16_MAX);
+	CHECK(device.map().traffic.targets[0].relative_altitude_hundreds_ft ==
+		  INT16_MAX);
 	near.baro_alt_valid = false;
 	near.gnss_alt_valid = true;
 	near.gnss_alt_ft = INT32_MIN;
 	device.adsbee.last_gnss_report.position.altitude_ft = INT32_MAX;
 	device.adsbee.last_gnss_report.position.geoid_separation_ft = 157;
-	CHECK(device.map().traffic[0].relative_altitude_hundreds_ft == INT16_MIN);
+	CHECK(device.map().traffic.targets[0].relative_altitude_hundreds_ft ==
+		  INT16_MIN);
 
 	near.latitude = NAN;
-	CHECK_EQUAL(0u, device.map().traffic.size());
+	CHECK_EQUAL(0u, device.map().traffic.targets.size());
 }
 
 void selection() {
@@ -654,16 +673,16 @@ void selection() {
 	device.add("NOWHERE", 0x222222, 1, 3000).position_valid = false;
 	device.traffic.emplace_back();
 	display::ViewState shown = device.map();
-	CHECK_EQUAL(1u, shown.traffic.size());
-	CHECK(shown.traffic[0].own_ship_candidate);
+	CHECK_EQUAL(1u, shown.traffic.targets.size());
+	CHECK(shown.traffic.targets[0].own_ship_candidate);
 
 	device.inputs.device_settings.own_address = 0x3D2A7F;
-	CHECK_EQUAL(0u, device.map().traffic.size());
+	CHECK_EQUAL(0u, device.map().traffic.targets.size());
 
 	device.adsbee.last_gnss_report.position.fix = adsbee::Fix::none;
 	shown = device.map();
-	CHECK_EQUAL(1u, shown.traffic.size());
-	CHECK_EQUAL(std::string_view("NOWHERE"), shown.traffic[0].callsign);
+	CHECK_EQUAL(1u, shown.traffic.targets.size());
+	CHECK_EQUAL(std::string_view("NOWHERE"), shown.traffic.targets[0].callsign);
 }
 
 void order() {
@@ -675,26 +694,28 @@ void order() {
 	device.add("NEXT", 4, 1.5f, 3000);
 	device.add("GONE", 5, 9, 3000);
 	display::ViewState shown = device.map();
-	CHECK_EQUAL(4u, shown.traffic.size());
+	CHECK_EQUAL(4u, shown.traffic.targets.size());
 	const char* expected[] = {"NEAR", "NEXT", "MID", "FAR"};
-	for (size_t i = 0; i < shown.traffic.size(); i++) {
-		CHECK_EQUAL(std::string_view(expected[i]), shown.traffic[i].callsign);
+	for (size_t i = 0; i < shown.traffic.targets.size(); i++) {
+		CHECK_EQUAL(std::string_view(expected[i]),
+					shown.traffic.targets[i].callsign);
 	}
-	CHECK(!shown.alert);
+	CHECK(!shown.traffic.alert);
 	display::Model one_target(std::span(device.targets).first(1));
 	shown = device.map(one_target);
-	CHECK_EQUAL(1u, shown.traffic.size());
-	CHECK_EQUAL(std::string_view("NEAR"), shown.traffic[0].callsign);
+	CHECK_EQUAL(1u, shown.traffic.targets.size());
+	CHECK_EQUAL(std::string_view("NEAR"), shown.traffic.targets[0].callsign);
 
 	device.adsbee.last_gnss_report.position.fix = adsbee::Fix::none;
 	shown = device.map();
 	const char* reported[] = {"FAR", "NEAR", "MID", "NEXT"};
-	CHECK_EQUAL(4u, shown.traffic.size());
-	for (size_t i = 0; i < shown.traffic.size(); i++) {
-		CHECK_EQUAL(std::string_view(reported[i]), shown.traffic[i].callsign);
+	CHECK_EQUAL(4u, shown.traffic.targets.size());
+	for (size_t i = 0; i < shown.traffic.targets.size(); i++) {
+		CHECK_EQUAL(std::string_view(reported[i]),
+					shown.traffic.targets[i].callsign);
 	}
-	CHECK_EQUAL(0u, shown.traffic_inside);
-	CHECK(shown.traffic.front().radar_position ==
+	CHECK_EQUAL(0u, shown.traffic.inside);
+	CHECK(shown.traffic.targets.front().radar_position ==
 		  display::RadarPosition::unknown);
 }
 
@@ -707,9 +728,9 @@ void equal_distance_sorts_by_address() {
 		device.add("MIDDLE", 2, 1, 3000);
 		device.add("LAST", last, 1, 3000);
 		const auto shown = device.map();
-		CHECK_EQUAL(3u, shown.traffic.size());
+		CHECK_EQUAL(3u, shown.traffic.targets.size());
 		for (size_t i = 0; i < 3; i++) {
-			CHECK_EQUAL(i + 1, shown.traffic[i].address);
+			CHECK_EQUAL(i + 1, shown.traffic.targets[i].address);
 		}
 	}
 }
@@ -734,7 +755,7 @@ void tracks() {
 			traffic::kFlagPosition | traffic::kFlagSpeed |
 				traffic::kFlagBaroAlt};
 	}
-	display::Target shown = device.map().traffic[0];
+	display::Target shown = device.map().traffic.targets[0];
 	CHECK_EQUAL(10, shown.tail_count);
 	CHECK(near(-2, shown.tail[0].right_nm));
 	CHECK(near(1, shown.tail[0].ahead_nm));
@@ -745,26 +766,26 @@ void tracks() {
 	CHECK_EQUAL(0, shown.turn_dps);
 
 	tracked.past[4].sample = traffic::Sample::none;
-	CHECK_EQUAL(4, device.map().traffic[0].tail_count);
+	CHECK_EQUAL(4, device.map().traffic.targets[0].tail_count);
 	tracked.past[4].sample = traffic::Sample::held;
-	CHECK_EQUAL(10, device.map().traffic[0].tail_count);
+	CHECK_EQUAL(10, device.map().traffic.targets[0].tail_count);
 
 	target.source = traffic::Source::flarm;
 	target.flarm_turn_rate_dps = 6;
-	CHECK_EQUAL(6, device.map().traffic[0].turn_dps);
+	CHECK_EQUAL(6, device.map().traffic.targets[0].turn_dps);
 
 	for (const bool missing_speed : {true, false}) {
 		target.speed_valid = !missing_speed;
 		target.direction_valid = missing_speed;
-		shown = device.map().traffic[0];
+		shown = device.map().traffic.targets[0];
 		CHECK(!shown.predicted);
 		CHECK_EQUAL(10, shown.tail_count);
 	}
 	target.speed_valid = target.direction_valid = true;
 	target.speed_kt = conflicts::minimum_track_speed_kt - 1;
-	CHECK(!device.map().traffic[0].predicted);
+	CHECK(!device.map().traffic.targets[0].predicted);
 	target.speed_kt = conflicts::minimum_track_speed_kt;
-	CHECK(device.map().traffic[0].predicted);
+	CHECK(device.map().traffic.targets[0].predicted);
 	target.speed_kt = 120;
 }
 
@@ -777,7 +798,7 @@ void add_moving_target(Device& device) {
 	sample.longitude = target.longitude;
 	sample.valid_fields = traffic::kFlagPosition;
 	sample.sample = traffic::Sample::fresh;
-	const auto shown = device.map().traffic[0];
+	const auto shown = device.map().traffic.targets[0];
 	CHECK_EQUAL(1, shown.tail_count);
 	CHECK(shown.predicted);
 }
@@ -797,8 +818,8 @@ void retained_targets_keep_their_own_history() {
 		}
 	}
 	auto shown = device.map();
-	for (size_t i = 0; i < shown.traffic.size(); ++i) {
-		const auto& target = shown.traffic[i];
+	for (size_t i = 0; i < shown.traffic.targets.size(); ++i) {
+		const auto& target = shown.traffic.targets[i];
 		CHECK_EQUAL(6u - i, target.address);
 		CHECK_EQUAL(target.address, target.tail_count);
 		CHECK(near(-target.distance_nm, target.tail[0].right_nm));
@@ -809,15 +830,15 @@ void retained_targets_keep_their_own_history() {
 	}
 	device.traffic.back().target.muted = true;
 	shown = device.map();
-	CHECK_EQUAL(6u, shown.traffic.front().address);
-	CHECK_EQUAL(0, shown.traffic.front().tail_count);
+	CHECK_EQUAL(6u, shown.traffic.targets.front().address);
+	CHECK_EQUAL(0, shown.traffic.targets.front().tail_count);
 }
 
 void track_history_off_hides_track() {
 	Device device;
 	add_moving_target(device);
 	device.inputs.settings.track_history = false;
-	const auto shown = device.map().traffic[0];
+	const auto shown = device.map().traffic.targets[0];
 	CHECK_EQUAL(0, shown.tail_count);
 	CHECK(!shown.predicted);
 }
@@ -826,7 +847,7 @@ void muted_target_hides_track() {
 	Device device;
 	add_moving_target(device);
 	device.traffic.back().target.muted = true;
-	const auto shown = device.map().traffic[0];
+	const auto shown = device.map().traffic.targets[0];
 	CHECK_EQUAL(0, shown.tail_count);
 	CHECK(!shown.predicted);
 }
@@ -835,7 +856,7 @@ void lost_fix_hides_track() {
 	Device device;
 	add_moving_target(device);
 	device.adsbee.last_gnss_report.position.fix = adsbee::Fix::none;
-	const auto shown = device.map().traffic[0];
+	const auto shown = device.map().traffic.targets[0];
 	CHECK_EQUAL(0, shown.tail_count);
 	CHECK(!shown.predicted);
 }
@@ -850,6 +871,7 @@ int main() {
 		TEST(device_facts),
 		TEST(placement),
 		TEST(altimeter_inputs),
+		TEST(altimeter_setting_survives_unit_change),
 		TEST(altitude_filter),
 		TEST(target_at_rest_beyond_ring_is_marked),
 		TEST(alerting_result_overrides_target_at_rest),

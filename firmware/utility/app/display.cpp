@@ -56,7 +56,7 @@ void follow(airgrep_connection* connection, const char* serial) {
 	static const uint32_t greeting_seed = std::random_device{}();
 	remote::view::follow(connection->connection, serial ? serial : "",
 						 connection->fixture_ms ? 0 : greeting_seed,
-						 {.dimmable = connection->panel.dimmable,
+						 {.adjustable = connection->panel.dimmable,
 						  .light_sensor = connection->panel.light_sensor});
 }
 

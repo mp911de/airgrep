@@ -230,25 +230,26 @@ void Model::place_traffic() {
 
 void Model::update(const adsbee::StateData& gnss_receiver, int64_t now_us) {
 	const adsbee::Gnss& gnss = gnss_receiver.gnss_at(now_us);
-	view_state_.satellites =
+	view_state_.gnss.satellites =
 		static_cast<uint8_t>(std::max<int8_t>(gnss.satellites_used, 0));
-	view_state_.gnss_signal_quality = gnss.signal_quality();
-	view_state_.antenna = gnss.reported_antenna();
+	view_state_.gnss.signal_quality = gnss.signal_quality();
+	view_state_.gnss.antenna = gnss.reported_antenna();
 }
 
 void Model::update(const ConflictResults& results) { conflicts_ = results; }
 
-void Model::update(const Clock& clock) {
-	view_state_.hour = clock.hour;
-	view_state_.minute = clock.minute;
-	view_state_.zone_abbreviation = clock.zone_abbreviation;
-}
+void Model::update(const Clock& clock) { view_state_.clock = clock; }
 
 void Model::update(const TimeZones& time_zones) {
-	view_state_.time_zone_automatic = time_zones.automatic;
-	view_state_.zone = time_zones.in_use;
-	view_state_.zone_detected = time_zones.detected;
-	view_state_.zones = time_zones.zones;
+	view_state_.time_zones = time_zones;
+}
+
+void Model::update(const Altimeter& altimeter) {
+	view_state_.altimeter = altimeter;
+}
+
+void Model::update(const Backlight& backlight) {
+	view_state_.backlight = backlight;
 }
 
 void Model::update(const ViewInputs& inputs) {
@@ -256,33 +257,34 @@ void Model::update(const ViewInputs& inputs) {
 	const auto duration = minutes(inputs.battery.charge_duration_hours);
 	view_state_.mode =
 		screen_mode(inputs.mode, inputs.starting, inputs.installing);
-	view_state_.device_name = inputs.device_name;
-	view_state_.version = inputs.version;
+	view_state_.device = {.name = inputs.device_name,
+						  .version = inputs.version,
+						  .id = inputs.device_id};
 	view_state_.greeting_seed = inputs.greeting;
-	view_state_.device_id = inputs.device_id;
-	view_state_.battery =
-		inputs.charger.battery_status(inputs.battery.battery());
-	view_state_.battery_percent = static_cast<uint8_t>(
-		std::clamp(std::lround(inputs.battery.soc), 0L, 100L));
-	view_state_.health_bits = inputs.health;
-	view_state_.busiest_core_percent = inputs.busiest_core_percent;
-	view_state_.wifi_on = inputs.wifi.slider_enabled;
+	view_state_.battery = {
+		.status = inputs.charger.battery_status(inputs.battery.battery()),
+		.percent = static_cast<uint8_t>(
+			std::clamp(std::lround(inputs.battery.soc), 0L, 100L)),
+		.remaining_min = charging ? std::nullopt : duration,
+		.to_full_min = charging ? duration : std::nullopt};
+	view_state_.health = {.bits = inputs.health,
+						  .busiest_core_percent = inputs.busiest_core_percent};
+	view_state_.wifi = {
+		.on = inputs.wifi.slider_enabled,
+		.network = inputs.wifi.reported_known
+					   ? inputs.wifi.last_reported_config.ssid
+					   : inputs.device_id,
+		.password = inputs.wifi.reported_known
+						? inputs.wifi.last_reported_config.password
+						: ""};
 	view_state_.muted = inputs.expander.input.mute;
-	view_state_.wifi_network = inputs.wifi.reported_known
-								   ? inputs.wifi.last_reported_config.ssid
-								   : inputs.device_id;
-	view_state_.wifi_password = inputs.wifi.reported_known
-									? inputs.wifi.last_reported_config.password
-									: "";
-	view_state_.battery_remaining_min = charging ? std::nullopt : duration;
-	view_state_.battery_to_full_min = charging ? duration : std::nullopt;
 	view_state_.licenses = inputs.licenses;
 }
 
 void Model::update(const settings::Settings& device_settings) {
 	view_state_.altitude_filter_ft = device_settings.altitude_filter_ft;
-	view_state_.own_address = device_settings.own_address;
-	view_state_.own_callsign = device_settings.own_callsign;
+	view_state_.own_ship = {.address = device_settings.own_address,
+							.callsign = device_settings.own_callsign};
 }
 
 RelativeTarget Model::relate_to_own_ship(size_t traffic_index) {
@@ -299,7 +301,7 @@ RelativeTarget Model::relate_to_own_ship(size_t traffic_index) {
 		pressure_reading_ ? std::optional(pressure_reading_->altitude_m)
 						  : std::nullopt,
 		own_position_);
-	if (report.address == view_state_.own_address) {
+	if (report.address == view_state_.own_ship.address) {
 		relative.exclusion_reason = ExclusionReason::own_ship;
 		return relative;
 	}
@@ -391,28 +393,30 @@ const ViewState& Model::view_state() {
 		targets_inside_ring_.push_back({member.address, member.source});
 	}
 
-	view_state_.fix = gnss.fix;
+	view_state_.gnss.fix = gnss.fix;
 	view_state_.pressure_hpa =
 		pressure_reading_ && pressure_reading_->pressure_hpa > 0
 			? std::optional(pressure_reading_->pressure_hpa)
 			: std::nullopt;
-	view_state_.gnss_msl_ft = gnss.fix == adsbee::Fix::fix_3d
+	view_state_.gnss.msl_ft = gnss.fix == adsbee::Fix::fix_3d
 								  ? std::optional(gnss.altitude_ft)
 								  : std::nullopt;
-	view_state_.alert = std::ranges::any_of(traffic, [](const Target& target) {
-		return target.level == Level::alert && !target.muted;
-	});
-	view_state_.traffic = traffic;
-	view_state_.traffic_inside = inside;
 
 	const bool show_bands = settings.conflict_indicator && fix;
-	view_state_.track_bands = show_bands ? conflicts_.track_bands
-										 : std::span<const conflicts::Band>{};
-	view_state_.altitude_bands = show_bands
-									 ? conflicts_.altitude_bands
-									 : std::span<const conflicts::Band>{};
-	view_state_.speed_bands = show_bands ? conflicts_.speed_bands
-										 : std::span<const conflicts::Band>{};
+	const auto shown = [show_bands](std::span<const conflicts::Band> bands) {
+		return show_bands ? bands : std::span<const conflicts::Band>{};
+	};
+	view_state_.traffic = {
+		.targets = traffic,
+		.inside = inside,
+		.alert = std::ranges::any_of(traffic,
+									 [](const Target& target) {
+										 return target.level == Level::alert &&
+												!target.muted;
+									 }),
+		.track_bands = shown(conflicts_.track_bands),
+		.altitude_bands = shown(conflicts_.altitude_bands),
+		.speed_bands = shown(conflicts_.speed_bands)};
 	return view_state_;
 }
 }

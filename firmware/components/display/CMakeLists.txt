@@ -11,8 +11,8 @@ if (CONFIG_AIRGREP_DISPLAY)
         set(linker_fragments ${variant_linker_fragments})
     endif ()
 endif ()
-idf_component_register(SRCS ${srcs} INCLUDE_DIRS ${includes} REQUIRES daidalus airgrep
-        esp_driver_ppa esp_mm PRIV_REQUIRES earth
+idf_component_register(SRCS ${srcs} INCLUDE_DIRS ${includes} REQUIRES daidalus airgrep earth
+        esp_driver_ppa esp_mm
         LDFRAGMENTS ${linker_fragments})
 if (variant_sources)
     target_include_directories(${COMPONENT_LIB} PRIVATE ${variant_includes})

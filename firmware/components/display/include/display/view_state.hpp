@@ -10,6 +10,7 @@
 #include "conflicts/conflicts.hpp"
 #include "display/offset.h"
 #include "display/settings.hpp"
+#include "earth/altimeter.hpp"
 #include "settings/settings_model.hpp"
 #include "traffic/traffic_protocol.hpp"
 
@@ -61,46 +62,98 @@ struct Zone {
 	int16_t offset_min;
 };
 
+struct OwnShip {
+	uint32_t address = settings::kNoAddress;
+	const char* callsign = "";
+};
+
+struct Clock {
+	uint8_t hour = 0, minute = 0;
+	char zone_abbreviation[8] = {};
+
+	bool operator==(const Clock&) const = default;
+};
+
+struct TimeZones {
+	bool automatic = true;
+	const char* in_use = "";
+	const char* detected = "";
+	std::span<const Zone> zones;
+};
+
+struct Battery {
+	charger::BatteryStatus status{};
+	uint8_t percent{};
+	std::optional<uint16_t> remaining_min;
+	std::optional<uint16_t> to_full_min;
+};
+
+struct Health {
+	uint32_t bits = 0;
+	std::optional<uint8_t> busiest_core_percent;
+};
+
+struct Gnss {
+	adsbee::Fix fix{};
+	uint8_t satellites{};
+	adsbee::GnssSignalQuality signal_quality{};
+	adsbee::GnssAntenna antenna{};
+	// Above mean sea level, with a 3D fix only.
+	std::optional<int32_t> msl_ft;
+};
+
+// The setting is kept as the pilot entered it, in the unit entered. It is
+// converted to another unit for display only, so switching units never
+// changes it.
+struct Altimeter {
+	earth::AltimeterMode mode = earth::AltimeterMode::std;
+	std::optional<earth::AltimeterSetting> setting;
+
+	bool operator==(const Altimeter&) const = default;
+};
+
+struct Wifi {
+	bool on{};
+	const char* network = "";
+	const char* password = "";
+};
+
+struct Backlight {
+	bool adjustable = false;
+	bool light_sensor = false;
+};
+
+struct Device {
+	const char* name = "";
+	const char* version = "";
+	const char* id = "";
+};
+
+struct Traffic {
+	std::span<const Target> targets;
+	size_t inside = 0;
+	bool alert{};
+	std::span<const conflicts::Band> track_bands, altitude_bands, speed_bands;
+};
+
 struct ViewState {
 	UiSettings settings;
 	Mode mode = Mode::on;
-	const char* device_name = "";
-	const char* version = "";
+	Device device;
 	uint32_t greeting_seed = 0;
-	const char* device_id = "";
-	uint8_t hour{};
-	uint8_t minute{};
-	const char* zone_abbreviation = "";
-	bool time_zone_automatic = true;
-	const char* zone = "";
-	const char* zone_detected = "";
-	std::span<const Zone> zones;
-	charger::BatteryStatus battery{};
-	uint8_t battery_percent{};
-	uint32_t health_bits = 0;
-	std::optional<uint8_t> busiest_core_percent;
-	uint16_t altitude_filter_ft = 3000;
-	bool brightness_adjustable = false;
-	bool light_sensor = false;
-	adsbee::Fix fix{};
+	Clock clock;
+	TimeZones time_zones;
+	Battery battery;
+	Health health;
+	Gnss gnss;
 	std::optional<float> pressure_hpa;
-	// Above mean sea level, with a 3D fix only.
-	std::optional<int32_t> gnss_msl_ft;
-	uint8_t satellites{};
-	adsbee::GnssSignalQuality gnss_signal_quality{};
-	adsbee::GnssAntenna antenna{};
-	bool alert{};
-	bool wifi_on{};
+	Altimeter altimeter;
+	Backlight backlight;
+	Wifi wifi;
 	bool muted{};
-	const char* wifi_network{};
-	const char* wifi_password{};
-	std::optional<uint16_t> battery_remaining_min{};
-	std::optional<uint16_t> battery_to_full_min{};
-	uint32_t own_address = settings::kNoAddress;
-	const char* own_callsign = "";
-	std::span<const Target> traffic;
-	size_t traffic_inside = 0;
-	std::span<const conflicts::Band> track_bands, altitude_bands, speed_bands;
+	uint16_t altitude_filter_ft = 3000;
+	OwnShip own_ship;
+	Traffic traffic;
 	// Lives as long as the program. The display reads it once.
 	std::span<const License> licenses;
 };
@@ -121,6 +174,7 @@ struct Actions {
 					  bool muted) = [](traffic::TargetId, bool) {};
 	void (*set_own_ship)(uint32_t address) = [](uint32_t) {};
 	void (*set_own_callsign)(const char* callsign) = [](const char*) {};
+	void (*set_altimeter)(Altimeter altimeter) = [](Altimeter) {};
 	void (*click)() = [] {};
 };
 }

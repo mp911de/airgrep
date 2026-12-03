@@ -8,8 +8,8 @@
 #include <numbers>
 
 #include "display/settings.hpp"
-#include "earth/atmosphere.hpp"
 #include "earth/great_circle.hpp"
+#include "earth/isa.hpp"
 #include "earth/units.hpp"
 #include "maneuvers.hpp"
 #include "system/power_mode.h"
@@ -392,7 +392,7 @@ void fly(EmulatedDevice& device, double elapsed_flight_s) {
 	device.states.barometer.altitude_m =
 		static_cast<float>(kAltitudeFt / earth::feet_per_metre);
 	device.states.barometer.pressure_hpa =
-		earth::pressure_hpa(device.states.barometer.altitude_m);
+		earth::isa::pressure_hpa(device.states.barometer.altitude_m);
 	device.states.barometer.temperature_c = 21;
 	device.states.barometer.updated_us = now_us;
 
