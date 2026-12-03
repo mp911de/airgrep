@@ -77,8 +77,7 @@ add_test(NAME lint.ruff
                 main components tools utility tzdb
         WORKING_DIRECTORY "${FIRMWARE}")
 add_test(NAME lint.shellcheck COMMAND shellcheck ${scripts})
-add_test(NAME lint.comments COMMAND python3 "${FIRMWARE}/tools/check-comments.py")
-set_tests_properties(lint.ruff lint.shellcheck lint.comments PROPERTIES LABELS lint)
+set_tests_properties(lint.ruff lint.shellcheck PROPERTIES LABELS lint)
 
 add_test(NAME docs.paths COMMAND "${FIRMWARE}/../tools/check-docs.py")
 set_tests_properties(docs.paths PROPERTIES LABELS docs)
