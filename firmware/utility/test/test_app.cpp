@@ -86,24 +86,26 @@ void shows_the_device() {
 	CHECK_EQUAL(std::string("ON"), status.mode);
 	CHECK_EQUAL(std::string("OK (0x0)"), status.health_names);
 
-	auto run = [&](int ticks) {
-		for (int i = 0; i < ticks; i++) {
-			display->follow(connection, AIRGREP_EMULATED);
-			display->step(16);
-		}
+	auto update_display = [&] {
+		display->follow(connection, AIRGREP_EMULATED);
+		display->step(16);
 	};
+	CHECK(eventually([&] {
+		update_display();
+		const char* explained = display->explained();
+		return std::strstr(explained, "range 16 NM") &&
+			   std::strstr(explained, "conflict indicator on");
+	}));
 	airgrep_watch(connection, 100);
 	CHECK(eventually([&] {
-		run(1);
+		update_display();
 		airgrep_status_of(connection, &status);
 		return status.pictures_read > 0 &&
 			   std::strstr(display->explained(), "of 10 reports");
 	}));
 	CHECK(!display->muted());
-	CHECK(std::strstr(display->explained(), "range 16 NM"));
-	CHECK(std::strstr(display->explained(), "conflict indicator on"));
 	CHECK(eventually([&] {
-		run(1);
+		update_display();
 		return shows_guidance_bands(display->explained());
 	}));
 
