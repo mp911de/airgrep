@@ -644,9 +644,14 @@ function battery(state = 'discharging', percent = 78) {
 }
 // The same moment in each sample zone: the time of day and the short name the header shows.
 const CLOCK = { 'Etc/UTC': ['14:32', 'UTC'], 'Europe/Berlin': ['15:32', 'CET'] };
-// Proposed: the barometric altitude in the header, STD after every start. baro: mode, ft, the setting in hPa and its unit.
+// The barometric altitude in the header, STD after every start. baro: mode, ft, the setting in hPa and its unit.
+// OWN_FT: the pressure altitude of the own ship on every screen that does not name one.
 // With it the header has three touch zones: the right one holds sound, Wi-Fi and battery, the middle one reaches up to it.
-const HEADER_RIGHT_ZONE = 216, FT_PER_HPA = 27.3, HPA_PER_INHG = 33.8639;
+const OWN_FT = 3000, HEADER_RIGHT_ZONE = 216, HPA_PER_INHG = 33.8639;
+// The ISA troposphere of firmware/components/earth/isa.cpp, in feet.
+const ISA_HPA = 1013.25, ISA_SCALE_FT = 288.15 / 0.0065 / 0.3048, ISA_EXPONENT = 8.31446 * 0.0065 / (9.80665 * 0.0289644);
+const isaPressure = (ft, setting = ISA_HPA) => setting * (1 - ft / ISA_SCALE_FT) ** (1 / ISA_EXPONENT);
+const isaAltitude = (hpa, setting) => ISA_SCALE_FT * (1 - (hpa / setting) ** ISA_EXPONENT);
 const flightLevel = ft => String(Math.round(ft / 100)).padStart(3, '0');
 const pressureSetting = (hpa, unit) => unit === 'inHg' ? (hpa / HPA_PER_INHG).toFixed(2) : String(Math.floor(hpa));
 function baroReadout({ mode, ft, hpa, unit = 'hPa' }) {
@@ -656,15 +661,15 @@ function baroReadout({ mode, ft, hpa, unit = 'hPa' }) {
 }
 const headerZones = () => [[0, STAGE_WIDTH / 3], [STAGE_WIDTH / 3, STAGE_WIDTH - HEADER_RIGHT_ZONE], [STAGE_WIDTH - HEADER_RIGHT_ZONE, STAGE_WIDTH]]
 	.map(([from, to]) => `<div class="zone-third" style="left:${from}px;width:${to - from}px">${touchZone()}</div>`).join('');
-function header({ fix = 'fix3d', causes = [], wifiOn = true, muted = false, batteryState = 'discharging', percent = 78, zone = fix === 'fix3d' || fix === 'fix2d' ? 'Europe/Berlin' : 'Etc/UTC', baro = null } = {}) {
+function header({ fix = 'fix3d', causes = [], wifiOn = true, muted = false, batteryState = 'discharging', percent = 78, zone = fix === 'fix3d' || fix === 'fix2d' ? 'Europe/Berlin' : 'Etc/UTC', baro = { mode: 'STD', ft: OWN_FT } } = {}) {
 	const [icon, cls] = GPS[gpsState(fix, causes)];
 	const [time, name] = CLOCK[zone];
 	return `<div class="hdr">
 		<div class="half"><span class="time">${time}</span><span class="zone">${name}</span><span class="dot ${level(causes)}"></span>
-			<span class="gps">${sym(icon, cls)}</span>${baro ? '' : touchZone()}</div>
+			<span class="gps">${sym(icon, cls)}</span></div>
 		<div class="half r">${sym(muted ? 'speaker_off' : 'speaker', 'spk')}${sym(wifiOn ? 'wifi' : 'wifi_off', 'wifi')}
-			${battery(batteryState, percent)}${baro ? '' : touchZone()}</div>
-		${baro ? baroReadout(baro) + headerZones() : ''}
+			${battery(batteryState, percent)}</div>
+		${baroReadout(baro)}${headerZones()}
 	</div>`;
 }
 
@@ -900,7 +905,7 @@ const BEYOND_LISTED = 10;
 // The header of the table, the table below it, a row and the band in px.
 const HEAD_HEIGHT = 32, TABLE_HEIGHT = 384, ROW_HEIGHT = 64, BAND_HEIGHT = 32;
 // only: the callsigns of the scene, all of the scenario without it.
-function home(scenario, gps = 'fix3d', { first = 0, open = {}, muted = [], scrolling = false, range = 4, tracks = false, causes = [], only = null, language = 'en', bands = null, simple = false, baro = null } = {}) {
+function home(scenario, gps = 'fix3d', { first = 0, open = {}, muted = [], scrolling = false, range = 4, tracks = false, causes = [], only = null, language = 'en', bands = null, simple = false, baro = undefined } = {}) {
 	const fix = (gps === 'fix3d' || gps === 'fix2d') && !noReceiver(causes);
 	// Without a position nothing tells inside from beyond: the table lists every Target in the order of the reports,
 	// the radar shows no traffic, and there is no band and no section.
@@ -1087,13 +1092,13 @@ const ALTITUDE_ZERO = '0 ft shows traffic at every altitude.';
 // setting: whole hPa rounded down, QNH from the GNSS height, QFE from the pressure here, STD 1013.25. QNH has none
 // without a fix. A tap on a setting fills the field and keeps the mode. The unit switches between hPa and inHg.
 // pa: pressure altitude in ft, gnss: GNSS height in ft or null without a fix.
-function altimeter(mode, typed = null, { pa = 2210, gnss = 2350, unit = 'hPa' } = {}) {
+function altimeter(mode, typed = null, { pa = 2210, gnss = 2340, unit = 'hPa' } = {}) {
 	const std = mode === 'STD', inhg = unit === 'inHg';
-	const reading = hpa => Math.round((pa + (hpa - 1013.25) * FT_PER_HPA) / 10) * 10;
+	const here = isaPressure(pa);
+	const reading = hpa => Math.round(isaAltitude(here, hpa) / 10) * 10;
 	const draft = typed?.length === 4 ? (inhg ? Math.round(+typed / 100 * HPA_PER_INHG) : +typed) : null;
-	const baro = draft && !std ? { mode, ft: reading(draft), hpa: draft, unit } : { mode: 'STD', ft: pa };
-	const here = 1013.25 - pa / FT_PER_HPA;
-	const suggested = { QNH: gnss === null ? null : Math.floor(here + gnss / FT_PER_HPA), QFE: Math.floor(here), STD: 1013.25 };
+	const baro = { mode: 'STD', ft: pa };
+	const suggested = { QNH: gnss === null ? null : Math.floor(here / isaPressure(gnss, 1)), QFE: Math.floor(here), STD: 1013.25 };
 	const column = m => {
 		const hpa = suggested[m];
 		if (hpa === null) return '<span></span>';
