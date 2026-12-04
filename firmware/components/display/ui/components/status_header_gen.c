@@ -47,6 +47,8 @@ static void status_header_readout_setting_text_binding_cb(lv_observer_t * observ
 static void status_header_readout_setting_hidden_binding_cb(lv_observer_t * observer, lv_subject_t * subject);
 static void status_header_readout_setting_style_text_color_binding_cb(lv_observer_t * observer, lv_subject_t * subject);
 static void status_header_readout_setting_style_min_width_binding_cb(lv_observer_t * observer, lv_subject_t * subject);
+static void status_header_readout_setting_style_pad_left_binding_cb(lv_observer_t * observer, lv_subject_t * subject);
+static void status_header_readout_setting_style_pad_right_binding_cb(lv_observer_t * observer, lv_subject_t * subject);
 static void status_header_readout_setting_style_bg_color_binding_cb(lv_observer_t * observer, lv_subject_t * subject);
 
 lv_obj_t * status_header_create(lv_obj_t * parent)
@@ -319,7 +321,8 @@ lv_obj_t * status_header_create(lv_obj_t * parent)
         lv_obj_set_style_radius(readout_setting, P32, 0);
         lv_subject_add_observer_obj(color_pill_flarm, status_header_readout_setting_style_bg_color_binding_cb, readout_setting, NULL);
         lv_obj_set_style_bg_opa(readout_setting, (255 * 100 / 100), 0);
-        lv_obj_set_style_pad_hor(readout_setting, P14, 0);
+        lv_subject_add_observer_obj(subject_altitude_readout, status_header_readout_setting_style_pad_left_binding_cb, readout_setting, NULL);
+        lv_subject_add_observer_obj(subject_altitude_readout, status_header_readout_setting_style_pad_right_binding_cb, readout_setting, NULL);
         lv_obj_set_style_pad_ver(readout_setting, READOUT_PILL_PAD_VER, 0);
 
         lv_obj_t * touch_left = lv_obj_create(lv_obj_0);
@@ -690,6 +693,20 @@ static void status_header_readout_setting_style_min_width_binding_cb(lv_observer
     LV_UNUSED(subject);
     lv_obj_t * obj = lv_observer_get_target_obj(observer);
     lv_obj_set_style_min_width(obj, lv_subject_get_int(subject_altitude_readout) == 2 ? P72 : 0, 0);
+}
+
+static void status_header_readout_setting_style_pad_left_binding_cb(lv_observer_t * observer, lv_subject_t * subject)
+{
+    LV_UNUSED(subject);
+    lv_obj_t * obj = lv_observer_get_target_obj(observer);
+    lv_obj_set_style_pad_left(obj, lv_subject_get_int(subject_altitude_readout) == 2 ? P14 + FL_PILL_NUDGE : P14, 0);
+}
+
+static void status_header_readout_setting_style_pad_right_binding_cb(lv_observer_t * observer, lv_subject_t * subject)
+{
+    LV_UNUSED(subject);
+    lv_obj_t * obj = lv_observer_get_target_obj(observer);
+    lv_obj_set_style_pad_right(obj, lv_subject_get_int(subject_altitude_readout) == 2 ? P14 - FL_PILL_NUDGE : P14, 0);
 }
 
 static void status_header_readout_setting_style_bg_color_binding_cb(lv_observer_t * observer, lv_subject_t * subject)

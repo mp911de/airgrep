@@ -221,7 +221,8 @@
 			style_radius="{p32}"
 			style_bg_color="{color_pill_flarm}"
 			style_bg_opa="100%"
-			style_pad_hor="{p14}"
+			style_pad_left="{subject_altitude_readout EQ 2 ? p14 + fl_pill_nudge : p14}"
+			style_pad_right="{subject_altitude_readout EQ 2 ? p14 - fl_pill_nudge : p14}"
 			style_pad_ver="{readout_pill_pad_ver}"
 		/>
 

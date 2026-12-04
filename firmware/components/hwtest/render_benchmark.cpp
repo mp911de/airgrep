@@ -22,14 +22,14 @@ enum class Scene { quiet, traffic, recovery };
 void update(Scene scene, unsigned step, bool history = true) {
 	display::ViewState model;
 	model.settings.track_history = scene != Scene::quiet && history;
-	model.hour = 12;
-	model.minute = static_cast<uint8_t>(step % 60);
-	model.fix = adsbee::Fix::fix_3d;
-	model.satellites = 12;
-	model.battery = charger::BatteryStatus::discharging;
-	model.battery_percent = 80;
-	model.wifi_network = "";
-	model.wifi_password = "";
+	model.clock.hour = 12;
+	model.clock.minute = static_cast<uint8_t>(step % 60);
+	model.gnss.fix = adsbee::Fix::fix_3d;
+	model.gnss.satellites = 12;
+	model.battery.status = charger::BatteryStatus::discharging;
+	model.battery.percent = 80;
+	model.wifi.network = "";
+	model.wifi.password = "";
 	std::array<display::Target, 12> targets{};
 	if (scene != Scene::quiet) {
 		for (unsigned i = 0; i < targets.size(); ++i) {
@@ -54,14 +54,14 @@ void update(Scene scene, unsigned step, bool history = true) {
 								  target.distance_nm * ahead + behind * right};
 			}
 		}
-		model.traffic = targets;
-		model.traffic_inside = targets.size();
+		model.traffic.targets = targets;
+		model.traffic.inside = targets.size();
 	}
 	constexpr conflicts::Band bands[] = {
 		{0, 360, conflicts::BandRegion::recovery}};
 	if (scene == Scene::recovery) {
 		model.settings.conflict_indicator = true;
-		model.track_bands = bands;
+		model.traffic.track_bands = bands;
 	}
 	display::update(model);
 }

@@ -2,6 +2,7 @@
 	<consts>
 		<int name="hairline" value="1" />
 		<int name="header_letter_space" value="1" help="Of the uppercase headers, one pixel on every display" />
+		<int name="fl_pill_nudge" value="1" help="LVGL centers a text with integer division and drops the half pixel the browser of the sketch rounds up: FL leaves an odd remainder in its pill on every display" />
 		<color name="pressed" value="0x808080" />
 		<int name="pressed_opacity_u8" value="64" />
 		<color name="light_bg" value="0xffffff" />

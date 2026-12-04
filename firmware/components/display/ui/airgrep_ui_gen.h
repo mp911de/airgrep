@@ -44,6 +44,7 @@ bool airgrep_ui_check_target(uint32_t target);
  * Of the uppercase headers, one pixel on every display
  */
 #define HEADER_LETTER_SPACE (1)
+#define FL_PILL_NUDGE (1)
 #define PRESSED (lv_color_hex(0x808080))
 #define PRESSED_OPACITY_U8 (64)
 #define LIGHT_BG (lv_color_hex(0xffffff))
